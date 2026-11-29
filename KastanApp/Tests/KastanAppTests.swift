@@ -6691,7 +6691,8 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(selection, .stationTimetables)
         XCTAssertEqual(item.menuFormRepresentation?.submenu?.items.last?.state, .on)
 
-        window.setContentSize(NSSize(width: 950, height: 540))
+        // The labels fit once the other controls have room, without reserving space for a title.
+        window.setContentSize(NSSize(width: wideControl.fittingSize.width + 300, height: 540))
         let restoredControl = try XCTUnwrap(item.view as? NSSegmentedControl)
         XCTAssertEqual(labels.indices.compactMap(restoredControl.label(forSegment:)), labels)
         XCTAssertEqual(restoredControl.selectedSegment, 2)

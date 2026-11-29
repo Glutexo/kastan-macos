@@ -523,16 +523,15 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
             allowsDataSourceSelection && dataSourceDescriptors.count > 1
         }
 
-        /// Reserves room for the window buttons, a readable title, and the toolbar's other controls.
+        /// Reserves room for the window buttons and the toolbar's other controls.
         private func shouldShowModeIcons(labelsWidth: CGFloat) -> Bool {
             guard let window else { return false }
             let windowButtonsWidth: CGFloat = 80
-            let titleAllowance: CGFloat = 120
             let toolbarInsets: CGFloat = 24
             let toolbarButtonWidth: CGFloat = 42
             let toolbarButtonCount: CGFloat = connectionBatch == nil ? 2 : 4
             let sourcePickerWidth = showsDataSourceSelector ? (dataSourceControl?.fittingSize.width ?? 0) : 0
-            let requiredWidth = labelsWidth + windowButtonsWidth + titleAllowance + toolbarInsets
+            let requiredWidth = labelsWidth + windowButtonsWidth + toolbarInsets
                 + toolbarButtonCount * toolbarButtonWidth + sourcePickerWidth
             return window.frame.width < requiredWidth
         }

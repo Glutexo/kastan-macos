@@ -233,8 +233,9 @@ one ordinary provider is registered.
   numbered-weekday clause is linked in these notes; notes describing whether a service runs remain linked in full.
   Web addresses and phone numbers in timetable notes, service information, and route-stop notes open as links.
 - A genuine AppKit toolbar centers a complete mode control for switching between Connections, Departures, and
-  Station Timetables while preserving each search's state. Stable toolbar identifiers and visibility priorities
-  keep that control intact, and its natural width follows the localized labels without stretching the final
+  Station Timetables while preserving each search's state. The main window keeps the search title in the native
+  tab and Window menu and leaves the toolbar row available for controls. Stable toolbar identifiers and visibility
+  priorities keep the mode control intact, and its natural width follows the localized labels without stretching the final
   segment. macOS moves secondary actions into its native overflow menu when a compact window cannot show them
   directly. The same actions remain available from the app menus. Search-mode commands stay in View, while
   Favorite timetables belongs to Window and remains available from every app window. These actions open the

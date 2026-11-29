@@ -1389,6 +1389,7 @@ struct KastanApp: App {
             )
         }
         .defaultSize(width: Self.defaultMainWindowWidth, height: 720)
+        .windowToolbarStyle(.unified(showsTitle: false))
         .commands {
             AppWindowCommands(
                 dataSources: dataSources,

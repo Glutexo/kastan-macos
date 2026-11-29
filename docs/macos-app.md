@@ -426,7 +426,9 @@ one ordinary provider is registered.
   menus, station-timetable departure menus, detail toolbars, and the File menu. Holding Option changes that action
   everywhere to Download ICS File and saves the same calendar through the native macOS save panel. Print opens the
   original IDOS PDF in the macOS print dialog from the same locations. Command-P also opens this dialog in a connection
-  or service detail window. Use the dialog's PDF menu to open it in Preview or save it as a PDF.
+  or service detail window or from an open service preview. With a result's action menu open, Command-P prints that
+  connection, service, or station-timetable departure. Use the dialog's PDF menu to open the document in Preview or
+  save it as a PDF.
   Holding Option changes that action everywhere to Download PDF File and saves the original
   document through the native save panel. The originating result control or service row shows progress while
   Kaštan prepares an export without separating that control from the other service-window actions.

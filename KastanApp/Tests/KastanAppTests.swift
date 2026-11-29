@@ -398,6 +398,26 @@ final class KastanAppTests: XCTestCase {
         XCTAssertFalse(try XCTUnwrap(printItems.first).isAlternate)
     }
 
+    func testContextualPrintShortcutOnlyAppliesWhileItsMenuIsOpen() {
+        let menu = NSMenu()
+        let print = NSMenuItem(title: PDFExportAction.print.localizedTitle, action: nil, keyEquivalent: "")
+        let download = NSMenuItem(title: PDFExportAction.download.localizedTitle, action: nil, keyEquivalent: "")
+        print.keyEquivalentModifierMask = [.shift]
+        download.isAlternate = true
+        menu.addItem(print)
+        menu.addItem(download)
+
+        NotificationCenter.default.post(name: NSMenu.didBeginTrackingNotification, object: menu)
+        XCTAssertEqual(print.keyEquivalent, "p")
+        XCTAssertEqual(print.keyEquivalentModifierMask, [.command])
+        XCTAssertTrue(download.keyEquivalent.isEmpty)
+
+        NotificationCenter.default.post(name: NSMenu.didEndTrackingNotification, object: menu)
+        XCTAssertTrue(print.keyEquivalent.isEmpty)
+        XCTAssertEqual(print.keyEquivalentModifierMask, [.shift])
+        XCTAssertTrue(download.isAlternate)
+    }
+
     func testCloseWindowTargetsEveryTabInTheSelectedWindow() {
         XCTAssertEqual(
             AppWindowActions.closeTargets(selected: "selected", tabGroup: ["first", "selected"]),

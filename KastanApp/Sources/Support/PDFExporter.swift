@@ -34,6 +34,8 @@ enum PDFExportAction: Equatable {
     case print
     case download
 
+    static let printShortcut = KeyboardShortcut("p")
+
     static func preferred(for modifierFlags: NSEvent.ModifierFlags) -> Self {
         modifierFlags.contains(.option) ? .download : .print
     }
@@ -62,6 +64,57 @@ enum PDFExportAction: Equatable {
             "printer"
         case .download:
             "arrow.down.doc"
+        }
+    }
+}
+
+/// Routes Command-P to a visible result popover, whose controls are hosted outside the window's command context.
+struct PreviewPrintShortcut: NSViewRepresentable {
+    let print: () -> Void
+
+    func makeNSView(context: Context) -> AttachmentView {
+        AttachmentView()
+    }
+
+    func updateNSView(_ view: AttachmentView, context: Context) {
+        view.print = print
+    }
+
+    static func dismantleNSView(_ view: AttachmentView, coordinator: Void) {
+        view.removeMonitor()
+    }
+
+    final class AttachmentView: NSView {
+        var print: (() -> Void)?
+        private var eventMonitor: Any?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            removeMonitor()
+            guard let window else { return }
+
+            let owner = window.parent ?? NSApplication.shared.keyWindow
+            eventMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self, weak owner] event in
+                let modifiers = event.modifierFlags.intersection([.command, .option, .shift, .control])
+                let keyWindow = event.window ?? NSApplication.shared.keyWindow
+                guard let self, let window = self.window, window.isVisible,
+                      keyWindow === window || (owner != nil && keyWindow === owner),
+                      modifiers == .command,
+                      event.charactersIgnoringModifiers == String(PDFExportAction.printShortcut.key.character)
+                else { return event }
+
+                if !event.isARepeat {
+                    self.print?()
+                }
+                return nil
+            }
+        }
+
+        func removeMonitor() {
+            if let eventMonitor {
+                NSEvent.removeMonitor(eventMonitor)
+                self.eventMonitor = nil
+            }
         }
     }
 }

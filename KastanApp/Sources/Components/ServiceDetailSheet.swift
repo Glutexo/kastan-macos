@@ -866,6 +866,15 @@ struct ServiceDetailView: View {
             }
         }
         .focusedSceneValue(\.resultDetailCommandContext, resultDetailCommandContext)
+        .background {
+            if presentation == .preview, actionAvailability.canExportPDF {
+                PreviewPrintShortcut {
+                    guard model.service != nil else { return }
+                    Task { await model.performPDFAction(.print) }
+                }
+                .frame(width: 0, height: 0)
+            }
+        }
         .task {
             await model.load()
         }

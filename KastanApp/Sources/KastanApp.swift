@@ -554,6 +554,7 @@ final class ApplicationMainMenu: NSObject {
     static let shared = ApplicationMainMenu()
     private var cleanupScheduled = false
     private var mockDataSourceDisplayName: String?
+    private var contextualPrintItem: (menu: NSMenu, item: NSMenuItem, modifiers: NSEvent.ModifierFlags)?
 
     func install(mockDataSourceDisplayName: String? = nil) {
         self.mockDataSourceDisplayName = mockDataSourceDisplayName
@@ -569,6 +570,12 @@ final class ApplicationMainMenu: NSObject {
             name: NSMenu.didBeginTrackingNotification,
             object: nil
         )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(menuDidEndTracking(_:)),
+            name: NSMenu.didEndTrackingNotification,
+            object: nil
+        )
 
         scheduleCleanup()
     }
@@ -581,13 +588,32 @@ final class ApplicationMainMenu: NSObject {
         scheduleCleanup()
     }
 
-    /// Reapplies native alternates synchronously after SwiftUI lazily rebuilds a provider submenu.
+    /// Scopes result-menu shortcuts to open menus and refreshes native alternates in the menu bar.
     @objc private func menuDidBeginTracking(_ notification: Notification) {
-        guard let menu = notification.object as? NSMenu,
-              Self.menu(menu, belongsTo: NSApplication.shared.mainMenu)
+        guard let menu = notification.object as? NSMenu else { return }
+        if Self.menu(menu, belongsTo: NSApplication.shared.mainMenu) {
+            configureMockDataSourceAlternates(in: menu)
+            return
+        }
+
+        let printTitle = PDFExportAction.print.localizedTitle
+        guard contextualPrintItem == nil,
+              let item = menu.items.first(where: { $0.title == printTitle && $0.keyEquivalent.isEmpty })
         else { return }
 
-        configureMockDataSourceAlternates(in: menu)
+        contextualPrintItem = (menu, item, item.keyEquivalentModifierMask)
+        item.keyEquivalent = String(PDFExportAction.printShortcut.key.character)
+        item.keyEquivalentModifierMask = [.command]
+    }
+
+    @objc private func menuDidEndTracking(_ notification: Notification) {
+        guard let menu = notification.object as? NSMenu,
+              let tracked = contextualPrintItem, menu === tracked.menu
+        else { return }
+
+        tracked.item.keyEquivalent = ""
+        tracked.item.keyEquivalentModifierMask = tracked.modifiers
+        contextualPrintItem = nil
     }
 
     private func scheduleCleanup() {
@@ -1171,7 +1197,7 @@ struct ConnectionBatchCommands: Commands {
                     } label: {
                         Label(action.localizedTitle(for: batch), systemImage: action.systemImage)
                     }
-                    .keyboardShortcut(action == .print ? KeyboardShortcut("p") : nil)
+                    .keyboardShortcut(action == .print ? PDFExportAction.printShortcut : nil)
                 }
             }
         }
@@ -1207,7 +1233,7 @@ struct ResultDetailCommands: Commands {
             if context?.availability.canExportPDF != false {
                 PDFExportButton(
                     placement: .menu,
-                    printShortcut: batch == nil ? KeyboardShortcut("p") : nil
+                    printShortcut: batch == nil ? PDFExportAction.printShortcut : nil
                 ) { pdfExportAction in
                     context?.performPDFAction(pdfExportAction)
                 } label: { pdfExportAction in

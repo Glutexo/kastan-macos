@@ -69,15 +69,18 @@ enum PDFExportAction: Equatable {
 /// Presents Print as the primary action and Download PDF File while Option is held.
 struct PDFExportButton<Label: View>: View {
     let placement: OptionAlternateButtonPlacement
+    let printShortcut: KeyboardShortcut?
     let perform: (PDFExportAction) -> Void
     let label: (PDFExportAction) -> Label
 
     init(
         placement: OptionAlternateButtonPlacement,
+        printShortcut: KeyboardShortcut? = nil,
         perform: @escaping (PDFExportAction) -> Void,
         @ViewBuilder label: @escaping (PDFExportAction) -> Label
     ) {
         self.placement = placement
+        self.printShortcut = printShortcut
         self.perform = perform
         self.label = label
     }
@@ -87,6 +90,7 @@ struct PDFExportButton<Label: View>: View {
             placement: placement,
             primaryAction: PDFExportAction.print,
             alternateAction: PDFExportAction.download,
+            primaryShortcut: printShortcut,
             title: { $0.title },
             perform: perform,
             label: label

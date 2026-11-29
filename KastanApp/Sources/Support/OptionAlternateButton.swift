@@ -52,6 +52,7 @@ struct OptionAlternateButton<Action, Label: View>: View {
     let primaryAction: Action
     let alternateAction: Action
     let shiftAlternateAction: Action?
+    let primaryShortcut: KeyboardShortcut?
     let title: (Action) -> LocalizedStringKey
     let isEnabled: (Action) -> Bool
     let perform: (Action) -> Void
@@ -62,6 +63,7 @@ struct OptionAlternateButton<Action, Label: View>: View {
         primaryAction: Action,
         alternateAction: Action,
         shiftAlternateAction: Action? = nil,
+        primaryShortcut: KeyboardShortcut? = nil,
         title: @escaping (Action) -> LocalizedStringKey,
         isEnabled: @escaping (Action) -> Bool = { _ in true },
         perform: @escaping (Action) -> Void,
@@ -71,6 +73,7 @@ struct OptionAlternateButton<Action, Label: View>: View {
         self.primaryAction = primaryAction
         self.alternateAction = alternateAction
         self.shiftAlternateAction = shiftAlternateAction
+        self.primaryShortcut = primaryShortcut
         self.title = title
         self.isEnabled = isEnabled
         self.perform = perform
@@ -81,7 +84,7 @@ struct OptionAlternateButton<Action, Label: View>: View {
     var body: some View {
         if #available(macOS 15.0, *), placement.usesNativeAlternateWhenAvailable {
             if let shiftAlternateAction {
-                button(for: primaryAction)
+                button(for: primaryAction, shortcut: primaryShortcut)
                     .modifierKeyAlternate(.option) {
                         button(for: alternateAction)
                     }
@@ -89,7 +92,7 @@ struct OptionAlternateButton<Action, Label: View>: View {
                         button(for: shiftAlternateAction)
                     }
             } else {
-                button(for: primaryAction)
+                button(for: primaryAction, shortcut: primaryShortcut)
                     .modifierKeyAlternate(.option) {
                         button(for: alternateAction)
                     }
@@ -105,7 +108,7 @@ struct OptionAlternateButton<Action, Label: View>: View {
         }
     }
 
-    private func button(for action: Action) -> some View {
+    private func button(for action: Action, shortcut: KeyboardShortcut? = nil) -> some View {
         Button {
             perform(action)
         } label: {
@@ -114,6 +117,7 @@ struct OptionAlternateButton<Action, Label: View>: View {
         .accessibilityLabel(title(action))
         .help(title(action))
         .disabled(!isEnabled(action))
+        .keyboardShortcut(shortcut)
     }
 
     /// Resolves modifiers again on activation so the action remains correct between live presentation updates.
@@ -126,6 +130,7 @@ struct OptionAlternateButton<Action, Label: View>: View {
         .accessibilityLabel(title(presentedAction))
         .help(title(presentedAction))
         .disabled(!isEnabled(presentedAction))
+        .keyboardShortcut(modifierFlags.contains(.option) ? nil : primaryShortcut)
     }
 
     /// Chooses the deeper alternate only when both Option and Shift are held.

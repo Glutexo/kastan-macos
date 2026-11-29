@@ -295,7 +295,9 @@ one ordinary provider is registered.
   held. When Connections has results, the main window toolbar and the File menu offer Share All and Print All.
   They use every loaded result, including earlier or later results added to the list. Checking a connection scopes
   both commands to the selection and puts its count in their labels, such as Share 2 selected connections and
-  Print 2 selected connections. Sharing opens the macOS picker with one text itinerary and each available permanent link.
+  Print 2 selected connections. Press Command-P in the results window to print the current selection or all loaded
+  connections when none are selected. Sharing opens the macOS picker with one text itinerary and each available
+  permanent link.
   Printing opens the macOS print dialog, where its PDF menu can open the itinerary in Preview or save it as a PDF.
   Both actions follow the displayed order. Loading earlier or later results keeps the selection, and starting a new
   search clears it.
@@ -423,8 +425,9 @@ one ordinary provider is registered.
   details. Add to Calendar opens the generated event in the user's calendar application from result menus, service
   menus, station-timetable departure menus, detail toolbars, and the File menu. Holding Option changes that action
   everywhere to Download ICS File and saves the same calendar through the native macOS save panel. Print opens the
-  original IDOS PDF in the macOS print dialog from the same locations. Use the dialog's PDF menu to open it in Preview
-  or save it as a PDF. Holding Option changes that action everywhere to Download PDF File and saves the original
+  original IDOS PDF in the macOS print dialog from the same locations. Command-P also opens this dialog in a connection
+  or service detail window. Use the dialog's PDF menu to open it in Preview or save it as a PDF.
+  Holding Option changes that action everywhere to Download PDF File and saves the original
   document through the native save panel. The originating result control or service row shows progress while
   Kaštan prepares an export without separating that control from the other service-window actions.
   If loading, opening, or saving fails, an alert names the attempted action and preserves the complete error message

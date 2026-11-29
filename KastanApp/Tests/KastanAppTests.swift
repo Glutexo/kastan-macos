@@ -387,6 +387,17 @@ final class KastanAppTests: XCTestCase {
         )
     }
 
+    func testFileMenuReservesCommandPForPrintingWithoutAConnectionBatch() throws {
+        let mainMenu = try XCTUnwrap(NSApplication.shared.mainMenu)
+        let shortcutModifiers: NSEvent.ModifierFlags = [.command, .option, .shift, .control]
+        let printItems = mainMenu.items.compactMap(\.submenu).flatMap(\.items).filter {
+            $0.keyEquivalent == "p" && $0.keyEquivalentModifierMask.intersection(shortcutModifiers) == .command
+        }
+
+        XCTAssertEqual(printItems.map(\.title), [AppLocalization.string("Print…")])
+        XCTAssertFalse(try XCTUnwrap(printItems.first).isAlternate)
+    }
+
     func testCloseWindowTargetsEveryTabInTheSelectedWindow() {
         XCTAssertEqual(
             AppWindowActions.closeTargets(selected: "selected", tabGroup: ["first", "selected"]),

@@ -1171,6 +1171,7 @@ struct ConnectionBatchCommands: Commands {
                     } label: {
                         Label(action.localizedTitle(for: batch), systemImage: action.systemImage)
                     }
+                    .keyboardShortcut(action == .print ? KeyboardShortcut("p") : nil)
                 }
             }
         }
@@ -1180,6 +1181,7 @@ struct ConnectionBatchCommands: Commands {
 /// Mirrors every result-detail toolbar action in the application's single File menu command group.
 struct ResultDetailCommands: Commands {
     @FocusedValue(\.resultDetailCommandContext) private var context
+    @FocusedValue(\.connectionBatch) private var batch
 
     var body: some Commands {
         CommandGroup(after: .importExport) {
@@ -1203,7 +1205,10 @@ struct ResultDetailCommands: Commands {
                 .disabled(context?.isEnabled(.addToCalendar) != true)
             }
             if context?.availability.canExportPDF != false {
-                PDFExportButton(placement: .menu) { pdfExportAction in
+                PDFExportButton(
+                    placement: .menu,
+                    printShortcut: batch == nil ? KeyboardShortcut("p") : nil
+                ) { pdfExportAction in
                     context?.performPDFAction(pdfExportAction)
                 } label: { pdfExportAction in
                     actionLabel(.printPDF, pdfExportAction: pdfExportAction)

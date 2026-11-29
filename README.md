@@ -5,7 +5,7 @@
 A native SwiftUI app for connections, station boards, and urban public-transport timetables on macOS 13 or newer.
 It uses the [Kaštan Swift library](https://github.com/Glutexo/kastan) to search IDOS.
 
-![Kaštan for macOS in Czech showing two selected Frýdek-Místek–Valašské Meziříčí connections, their transfer counts, and the share and print buttons in the toolbar](docs/images/kastan-macos-connections.png)
+![Kaštan for macOS in Czech with Share and Print in the toolbar, the Frýdek-Místek–Valašské Meziříčí route in the search summary, and two selected connections with their transfer counts](docs/images/kastan-macos-connections.png)
 
 See [downloads](https://github.com/Glutexo/kastan-macos/releases) for app releases. Downloads up to and including
 0.10.0 are available in the [original repository](https://github.com/Glutexo/kastan/releases/tag/v0.10.0).

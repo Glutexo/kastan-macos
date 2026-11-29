@@ -6727,13 +6727,21 @@ final class KastanAppTests: XCTestCase {
         }
 
         let expectedIDs: [NSToolbarItem.Identifier] = [.shareConnectionBatch, .printConnectionBatch]
+        let utilityIDs: [NSToolbarItem.Identifier] = [.favoriteTimetables, .appInformation]
         func batchItems() -> [NSToolbarItem] {
             coordinator.toolbar.items.filter { expectedIDs.contains($0.itemIdentifier) }
         }
 
         XCTAssertTrue(batchItems().isEmpty)
+        XCTAssertFalse(coordinator.toolbar.items.contains { $0.itemIdentifier == .space })
         let connection = connection(id: "toolbar-batch")
         updateBatch(ConnectionBatch(connections: [connection], isSelection: false))
+        let groupedIDs = expectedIDs + [.space] + utilityIDs
+        XCTAssertEqual(Array(coordinator.toolbar.items.map(\.itemIdentifier).suffix(groupedIDs.count)), groupedIDs)
+        XCTAssertEqual(
+            Array(coordinator.toolbarDefaultItemIdentifiers(coordinator.toolbar).suffix(groupedIDs.count)),
+            groupedIDs
+        )
         let allItems = batchItems()
         XCTAssertEqual(allItems.map(\.itemIdentifier), expectedIDs)
         XCTAssertEqual(allItems.map(\.label), ["Share All", "Print All…"].map { AppLocalization.string($0) })
@@ -6757,6 +6765,8 @@ final class KastanAppTests: XCTestCase {
 
         updateBatch(nil)
         XCTAssertTrue(batchItems().isEmpty)
+        XCTAssertFalse(coordinator.toolbar.items.contains { $0.itemIdentifier == .space })
+        XCTAssertEqual(Array(coordinator.toolbar.items.map(\.itemIdentifier).suffix(utilityIDs.count)), utilityIDs)
     }
 
     func testMainWindowToolbarPreservesSavedWindowFrame() {

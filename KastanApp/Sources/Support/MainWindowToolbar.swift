@@ -299,6 +299,7 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
             identifiers += [.flexibleSpace, .searchMode, .flexibleSpace]
             if connectionBatch != nil {
                 identifiers += ConnectionBatchAction.allCases.map(\.toolbarIdentifier)
+                identifiers.append(.space)
             }
             identifiers += [.favoriteTimetables, .appInformation]
             return identifiers
@@ -310,7 +311,7 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
                 identifiers.append(.dataSource)
             }
             identifiers += ConnectionBatchAction.allCases.map(\.toolbarIdentifier)
-            identifiers += [.favoriteTimetables, .appInformation]
+            identifiers += [.space, .favoriteTimetables, .appInformation]
             return identifiers
         }
 
@@ -459,6 +460,14 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
         private func updateConnectionBatchItems() {
             guard window != nil else { return }
 
+            let spacerIndex = toolbar.items.firstIndex { $0.itemIdentifier == .space }
+            if connectionBatch != nil, spacerIndex == nil,
+               let index = toolbar.items.firstIndex(where: { $0.itemIdentifier == .favoriteTimetables }) {
+                toolbar.insertItem(withItemIdentifier: .space, at: index)
+            } else if connectionBatch == nil, let spacerIndex {
+                toolbar.removeItem(at: spacerIndex)
+            }
+
             for action in ConnectionBatchAction.allCases {
                 let index = toolbar.items.firstIndex { $0.itemIdentifier == action.toolbarIdentifier }
                 if let connectionBatch {
@@ -470,7 +479,7 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
                         item.toolTip = title
                         item.image?.accessibilityDescription = title
                         item.menuFormRepresentation?.title = title
-                    } else if let index = toolbar.items.firstIndex(where: { $0.itemIdentifier == .favoriteTimetables }) {
+                    } else if let index = toolbar.items.firstIndex(where: { $0.itemIdentifier == .space }) {
                         toolbar.insertItem(withItemIdentifier: action.toolbarIdentifier, at: index)
                     }
                 } else if let index {
@@ -529,10 +538,11 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
             let windowButtonsWidth: CGFloat = 80
             let toolbarInsets: CGFloat = 24
             let toolbarButtonWidth: CGFloat = 42
-            let toolbarButtonCount: CGFloat = connectionBatch == nil ? 2 : 4
+            let toolbarGroupSpacing: CGFloat = 16
+            let batchGroupWidth = connectionBatch == nil ? 0 : 2 * toolbarButtonWidth + toolbarGroupSpacing
             let sourcePickerWidth = showsDataSourceSelector ? (dataSourceControl?.fittingSize.width ?? 0) : 0
             let requiredWidth = labelsWidth + windowButtonsWidth + toolbarInsets
-                + toolbarButtonCount * toolbarButtonWidth + sourcePickerWidth
+                + 2 * toolbarButtonWidth + batchGroupWidth + sourcePickerWidth
             return window.frame.width < requiredWidth
         }
 

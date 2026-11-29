@@ -866,6 +866,15 @@ struct ServiceDetailView: View {
             }
         }
         .focusedSceneValue(\.resultDetailCommandContext, resultDetailCommandContext)
+        .safeAreaInset(edge: .top, alignment: .trailing, spacing: 0) {
+            if presentation == .preview, actionAvailability.canExportPDF, model.service != nil {
+                serviceActionControl(.printPDF, url: nil)
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .padding(.top, 8)
+                    .padding(.trailing, 24)
+            }
+        }
         .background {
             if presentation == .preview, actionAvailability.canExportPDF {
                 PreviewPrintShortcut {

@@ -27,6 +27,21 @@ enum ResultPrinting {
         operation.jobTitle = title
         return operation
     }
+
+    /// Paginates the same itinerary as printing and returns its PDF before presenting a save panel.
+    static func pdfData(for text: String, title: String) throws -> Data {
+        let destination = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).pdf")
+        defer { try? FileManager.default.removeItem(at: destination) }
+
+        let operation = operation(for: text, title: title)
+        operation.showsPrintPanel = false
+        operation.showsProgressPanel = false
+        operation.printInfo.jobDisposition = .save
+        operation.printInfo.dictionary()[NSPrintInfo.AttributeKey.jobSavingURL] = destination
+
+        guard operation.run() else { throw PDFPrintError.cannotCreatePDF }
+        return try Data(contentsOf: destination)
+    }
 }
 
 /// Describes whether an IDOS PDF should open in the print dialog or be downloaded directly.
@@ -213,9 +228,15 @@ struct WorkspacePDFExporter: PDFExporting {
 
 enum PDFPrintError: LocalizedError {
     case invalidDocument
+    case cannotCreatePDF
 
     var errorDescription: String? {
-        AppLocalization.string("The PDF could not be prepared for printing.")
+        switch self {
+        case .invalidDocument:
+            AppLocalization.string("The PDF could not be prepared for printing.")
+        case .cannotCreatePDF:
+            AppLocalization.string("The PDF could not be created.")
+        }
     }
 }
 

@@ -60,6 +60,7 @@
 "Download attachment %@" = "Download attachment %@";
 "Download ICS File" = "Download ICS File";
 "Download PDF File" = "Download PDF File";
+"Download All as PDF…" = "Download All as PDF…";
 "Duration" = "Duration";
 "Done" = "Done";
 "Does not run" = "Does not run";
@@ -240,6 +241,7 @@
 "Print…" = "Print…";
 "Print All…" = "Print All…";
 "The PDF could not be prepared for printing." = "The PDF could not be prepared for printing.";
+"The PDF could not be created." = "The PDF could not be created.";
 "Share Text" = "Share Text";
 "Shortest" = "Shortest";
 "Show alternating row backgrounds" = "Show alternating row backgrounds";

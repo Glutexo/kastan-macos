@@ -82,6 +82,22 @@
 			<string>Print %lld selected connections…</string>
 		</dict>
 	</dict>
+	<key>Download %lld selected connections as PDF…</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@connections@</string>
+		<key>connections</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Download %lld selected connection as PDF…</string>
+			<key>other</key>
+			<string>Download %lld selected connections as PDF…</string>
+		</dict>
+	</dict>
 	<key>%lld transfers</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

@@ -621,6 +621,7 @@ private struct ProviderSearchWorkspaceView: View {
     @Environment(\.openWindow) private var openWindow
     @ObservedObject var workspace: AppDataSourceWorkspace
     @ObservedObject var connectionsModel: ConnectionsViewModel
+    @State private var optionIsPressed = NSEvent.modifierFlags.contains(.option)
     let dataSourceDescriptors: [TransitDataSourceDescriptor]
     @Binding var selectedDataSourceID: TransitDataSourceID
     let allowsDataSourceSelection: Bool
@@ -642,9 +643,12 @@ private struct ProviderSearchWorkspaceView: View {
                     dataSourceDescriptors: dataSourceDescriptors,
                     allowsDataSourceSelection: allowsDataSourceSelection,
                     connectionBatch: batch,
+                    pdfAction: optionIsPressed ? .download : .print,
                     openFavoriteTimetables: { openWindow(id: AppWindow.favoriteTimetables) },
                     openAppInformation: { openWindow(id: AppWindow.information) }
                 )
+                OptionModifierMonitor(isPressed: $optionIsPressed)
+                    .frame(width: 0, height: 0)
             }
             .focusedSceneValue(\.appSectionSelection, $workspace.selection)
             .focusedSceneValue(\.availableAppSections, Set(workspace.availableSections))

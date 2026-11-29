@@ -1183,7 +1183,7 @@ extension FocusedValues {
     }
 }
 
-/// Adds the toolbar's sharing and printing commands to File for the focused connection results.
+/// Mirrors sharing and the print/download pair in File for the focused connection results.
 struct ConnectionBatchCommands: Commands {
     @FocusedValue(\.connectionBatch) private var batch
 
@@ -1191,16 +1191,28 @@ struct ConnectionBatchCommands: Commands {
         CommandGroup(after: .importExport) {
             if let batch {
                 Divider()
-                ForEach(ConnectionBatchAction.allCases, id: \.self) { action in
-                    Button {
-                        action.perform(batch)
-                    } label: {
-                        Label(action.localizedTitle(for: batch), systemImage: action.systemImage)
-                    }
-                    .keyboardShortcut(action == .print ? PDFExportAction.printShortcut : nil)
+                Button {
+                    ConnectionBatchAction.share.perform(batch)
+                } label: {
+                    label(for: .share, batch: batch)
+                }
+                OptionAlternateButton(
+                    placement: .menu,
+                    primaryAction: ConnectionBatchAction.print,
+                    alternateAction: ConnectionBatchAction.downloadPDF,
+                    primaryShortcut: PDFExportAction.printShortcut,
+                    title: { LocalizedStringKey($0.localizedTitle(for: batch)) }
+                ) { action in
+                    action.perform(batch)
+                } label: { action in
+                    label(for: action, batch: batch)
                 }
             }
         }
+    }
+
+    private func label(for action: ConnectionBatchAction, batch: ConnectionBatch) -> some View {
+        Label(action.localizedTitle(for: batch), systemImage: action.systemImage)
     }
 }
 

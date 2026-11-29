@@ -3159,21 +3159,23 @@ final class KastanAppTests: XCTestCase {
             let batch = ConnectionBatch(connections: Array(repeating: connection, count: count), isSelection: true)
             XCTAssertEqual(
                 ConnectionBatchAction.allCases.map { $0.localizedTitle(for: batch, bundle: czech) },
-                ["Sdílet \(czechSelection)", "Vytisknout \(czechSelection)…"]
+                ["Sdílet \(czechSelection)", "Vytisknout \(czechSelection)…", "Stáhnout \(czechSelection) jako PDF…"]
             )
             XCTAssertEqual(
                 ConnectionBatchAction.allCases.map { $0.localizedTitle(for: batch, bundle: english) },
-                ["Share \(englishSelection)", "Print \(englishSelection)…"]
+                ["Share \(englishSelection)", "Print \(englishSelection)…", "Download \(englishSelection) as PDF…"]
             )
         }
     }
 
-    func testPrintingLongConnectionSelectionPaginatesTheWholeItinerary() throws {
+    func testPrintingAndDownloadingLongConnectionSelectionPaginateTheSameItinerary() throws {
         let destination = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).pdf")
         defer { try? FileManager.default.removeItem(at: destination) }
 
         let lines = (1...160).map { "\($0). Praha 23:42 → Pardubice 00:54" }
-        let operation = ResultPrinting.operation(for: lines.joined(separator: "\n"), title: "Selected Connections")
+        let text = lines.joined(separator: "\n")
+        let title = "Selected Connections"
+        let operation = ResultPrinting.operation(for: text, title: title)
         operation.showsPrintPanel = false
         operation.showsProgressPanel = false
         operation.printInfo.jobDisposition = .save
@@ -3186,6 +3188,10 @@ final class KastanAppTests: XCTestCase {
         for line in lines {
             XCTAssertTrue(printed.contains(line), "Missing printed line \(line)")
         }
+        let downloadData = try ResultPrinting.pdfData(for: text, title: title)
+        let download = try XCTUnwrap(PDFDocument(data: downloadData))
+        XCTAssertEqual(download.pageCount, document.pageCount)
+        XCTAssertEqual(download.string, printed)
     }
 
     func testConnectionHTMLForMailEscapesIDOSAndIntroductoryContent() throws {
@@ -6754,13 +6760,14 @@ final class KastanAppTests: XCTestCase {
         coordinator.install(on: window)
         defer { coordinator.uninstall() }
 
-        func updateBatch(_ batch: ConnectionBatch?) {
+        func updateBatch(_ batch: ConnectionBatch?, pdfAction: PDFExportAction = .print) {
             coordinator.update(
                 selection: selection,
                 sections: AppSection.allCases,
                 dataSourceSelection: .constant(.idos),
                 dataSourceDescriptors: [.idos],
                 connectionBatch: batch,
+                pdfAction: pdfAction,
                 openFavoriteTimetables: {},
                 openAppInformation: {}
             )
@@ -6794,7 +6801,7 @@ final class KastanAppTests: XCTestCase {
             )
             updateBatch(selectedBatch)
             let selectionItems = batchItems()
-            let selectedTitles = ConnectionBatchAction.allCases.map { $0.localizedTitle(for: selectedBatch) }
+            let selectedTitles = ConnectionBatchAction.toolbarActions.map { $0.localizedTitle(for: selectedBatch) }
             XCTAssertEqual(selectionItems.map(\.label), selectedTitles)
             XCTAssertEqual(selectionItems.compactMap(\.toolTip), selectedTitles)
             XCTAssertEqual(selectionItems.compactMap { $0.menuFormRepresentation?.title }, selectedTitles)
@@ -6802,6 +6809,17 @@ final class KastanAppTests: XCTestCase {
                 XCTAssertIdentical(original, updated)
             }
         }
+
+        let selected = ConnectionBatch(connections: [connection], isSelection: true)
+        let pdfItem = try XCTUnwrap(allItems.last)
+        updateBatch(selected, pdfAction: .download)
+        XCTAssertIdentical(batchItems().last, pdfItem)
+        let downloadTitle = ConnectionBatchAction.downloadPDF.localizedTitle(for: selected)
+        XCTAssertEqual(pdfItem.label, downloadTitle)
+        XCTAssertEqual(pdfItem.toolTip, downloadTitle)
+        XCTAssertEqual(pdfItem.menuFormRepresentation?.title, downloadTitle)
+        updateBatch(selected)
+        XCTAssertEqual(pdfItem.label, ConnectionBatchAction.print.localizedTitle(for: selected))
 
         updateBatch(nil)
         XCTAssertTrue(batchItems().isEmpty)

@@ -92,6 +92,24 @@
 			<string>Vytisknout %lld vybraných spojení…</string>
 		</dict>
 	</dict>
+	<key>Download %lld selected connections as PDF…</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@connections@</string>
+		<key>connections</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Stáhnout %lld vybrané spojení jako PDF…</string>
+			<key>few</key>
+			<string>Stáhnout %lld vybraná spojení jako PDF…</string>
+			<key>other</key>
+			<string>Stáhnout %lld vybraných spojení jako PDF…</string>
+		</dict>
+	</dict>
 	<key>%lld transfers</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

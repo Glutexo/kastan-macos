@@ -60,6 +60,7 @@
 "Download attachment %@" = "Stáhnout přílohu %@";
 "Download ICS File" = "Stáhnout soubor ICS";
 "Download PDF File" = "Stáhnout soubor PDF";
+"Download All as PDF…" = "Stáhnout vše jako PDF…";
 "Duration" = "Doba jízdy";
 "Done" = "Hotovo";
 "Does not run" = "Nejede";
@@ -240,6 +241,7 @@
 "Print…" = "Vytisknout…";
 "Print All…" = "Vytisknout vše…";
 "The PDF could not be prepared for printing." = "PDF se nepodařilo připravit k tisku.";
+"The PDF could not be created." = "PDF se nepodařilo vytvořit.";
 "Share Text" = "Sdílet text";
 "Shortest" = "Nejrychlejší";
 "Show alternating row backgrounds" = "Střídat barvy pozadí řádků";

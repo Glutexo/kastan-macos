@@ -299,6 +299,8 @@ one ordinary provider is registered.
   connections when none are selected. Sharing opens the macOS picker with one text itinerary and each available
   permanent link.
   Printing opens the macOS print dialog, where its PDF menu can open the itinerary in Preview or save it as a PDF.
+  Hold Option in the toolbar or File menu to download the same itinerary directly as a PDF. The download uses the
+  same selection and pagination as printing.
   Both actions follow the displayed order. Loading earlier or later results keeps the selection, and starting a new
   search clears it.
 - Connection cards and complete connections offer Send by Email when IDOS supplies the data needed for that result.
@@ -429,7 +431,7 @@ one ordinary provider is registered.
   or service detail window or from an open service preview. With a result's action menu open, Command-P prints that
   connection, service, or station-timetable departure. Use the dialog's PDF menu to open the document in Preview or
   save it as a PDF.
-  Holding Option changes that action everywhere to Download PDF File and saves the original
+  A service preview has the same print control. Hold Option to switch to Download PDF File and save the original
   document through the native save panel. The originating result control or service row shows progress while
   Kaštan prepares an export without separating that control from the other service-window actions.
   If loading, opening, or saving fails, an alert names the attempted action and preserves the complete error message

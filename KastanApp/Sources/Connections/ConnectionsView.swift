@@ -6,6 +6,13 @@ import SwiftUI
 enum ConnectionBatchAction: CaseIterable, Hashable {
     case share
     case print
+    case downloadPDF
+
+    static let toolbarActions: [Self] = [.share, .print]
+
+    init(pdfAction: PDFExportAction) {
+        self = pdfAction == .print ? .print : .downloadPDF
+    }
 
     func localizedTitle(for batch: ConnectionBatch, bundle: Bundle = .main) -> String {
         let keys = switch self {
@@ -13,6 +20,8 @@ enum ConnectionBatchAction: CaseIterable, Hashable {
             (all: "Share All", selection: "Share %lld selected connections")
         case .print:
             (all: "Print All…", selection: "Print %lld selected connections…")
+        case .downloadPDF:
+            (all: "Download All as PDF…", selection: "Download %lld selected connections as PDF…")
         }
         if batch.isSelection {
             return AppLocalization.plural(keys.selection, count: batch.connections.count, bundle: bundle)
@@ -23,7 +32,8 @@ enum ConnectionBatchAction: CaseIterable, Hashable {
     var systemImage: String {
         switch self {
         case .share: "square.and.arrow.up"
-        case .print: "printer"
+        case .print: PDFExportAction.print.systemImage
+        case .downloadPDF: PDFExportAction.download.systemImage
         }
     }
 
@@ -33,12 +43,24 @@ enum ConnectionBatchAction: CaseIterable, Hashable {
         case .share:
             let text = CLIPlainTextPresentation().connections(batch, includesLinks: true)
             ResultSharingServicePickerPresenter.shared.show(text: text)
-        case .print:
-            // Launch the modal print operation after the File or overflow menu has dismissed.
+        case .print, .downloadPDF:
+            // Open the system dialog after the File or overflow menu has dismissed.
             DispatchQueue.main.async {
                 guard NSPrintOperation.current == nil else { return }
                 let text = CLIPlainTextPresentation().connections(batch, includesLinks: false)
-                _ = ResultPrinting.operation(for: text, title: AppLocalization.string(batch.titleKey)).run()
+                let title = AppLocalization.string(batch.titleKey)
+                if self == .print {
+                    _ = ResultPrinting.operation(for: text, title: title).run()
+                } else {
+                    Task { @MainActor in
+                        do {
+                            let data = try ResultPrinting.pdfData(for: text, title: title)
+                            try await WorkspacePDFExporter().save(pdfData: data, suggestedFileName: "\(title).pdf")
+                        } catch {
+                            NSApplication.shared.presentError(error)
+                        }
+                    }
+                }
             }
         }
     }

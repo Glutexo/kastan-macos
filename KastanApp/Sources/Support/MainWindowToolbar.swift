@@ -19,7 +19,7 @@ private extension ConnectionBatchAction {
     var toolbarIdentifier: NSToolbarItem.Identifier {
         switch self {
         case .share: .shareConnectionBatch
-        case .print: .printConnectionBatch
+        case .print, .downloadPDF: .printConnectionBatch
         }
     }
 }
@@ -99,6 +99,7 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
     let dataSourceDescriptors: [TransitDataSourceDescriptor]
     let allowsDataSourceSelection: Bool
     let connectionBatch: ConnectionBatch?
+    let pdfAction: PDFExportAction
     let openFavoriteTimetables: @MainActor () -> Void
     let openAppInformation: @MainActor () -> Void
 
@@ -109,6 +110,7 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
         dataSourceDescriptors: [TransitDataSourceDescriptor] = [.idos],
         allowsDataSourceSelection: Bool = true,
         connectionBatch: ConnectionBatch? = nil,
+        pdfAction: PDFExportAction = .print,
         openFavoriteTimetables: @escaping @MainActor () -> Void,
         openAppInformation: @escaping @MainActor () -> Void
     ) {
@@ -118,6 +120,7 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
         self.dataSourceDescriptors = dataSourceDescriptors
         self.allowsDataSourceSelection = allowsDataSourceSelection
         self.connectionBatch = connectionBatch
+        self.pdfAction = pdfAction
         self.openFavoriteTimetables = openFavoriteTimetables
         self.openAppInformation = openAppInformation
     }
@@ -130,6 +133,7 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
             dataSourceDescriptors: dataSourceDescriptors,
             allowsDataSourceSelection: allowsDataSourceSelection,
             connectionBatch: connectionBatch,
+            pdfAction: pdfAction,
             openFavoriteTimetables: openFavoriteTimetables,
             openAppInformation: openAppInformation
         )
@@ -150,6 +154,7 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
             dataSourceDescriptors: dataSourceDescriptors,
             allowsDataSourceSelection: allowsDataSourceSelection,
             connectionBatch: connectionBatch,
+            pdfAction: pdfAction,
             openFavoriteTimetables: openFavoriteTimetables,
             openAppInformation: openAppInformation
         )
@@ -179,6 +184,7 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
         private var dataSourceDescriptors: [TransitDataSourceDescriptor]
         private var allowsDataSourceSelection: Bool
         private var connectionBatch: ConnectionBatch?
+        private var pdfAction: PDFExportAction
         private var openFavoriteTimetables: () -> Void
         private var openAppInformation: () -> Void
         private weak var window: NSWindow?
@@ -204,6 +210,7 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
             dataSourceDescriptors: [TransitDataSourceDescriptor] = [.idos],
             allowsDataSourceSelection: Bool = true,
             connectionBatch: ConnectionBatch? = nil,
+            pdfAction: PDFExportAction = .print,
             openFavoriteTimetables: @escaping () -> Void,
             openAppInformation: @escaping () -> Void
         ) {
@@ -213,6 +220,7 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
             self.dataSourceDescriptors = dataSourceDescriptors
             self.allowsDataSourceSelection = allowsDataSourceSelection
             self.connectionBatch = connectionBatch
+            self.pdfAction = pdfAction
             self.openFavoriteTimetables = openFavoriteTimetables
             self.openAppInformation = openAppInformation
             super.init()
@@ -225,18 +233,21 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
             dataSourceDescriptors: [TransitDataSourceDescriptor],
             allowsDataSourceSelection: Bool = true,
             connectionBatch: ConnectionBatch? = nil,
+            pdfAction: PDFExportAction = .print,
             openFavoriteTimetables: @escaping () -> Void,
             openAppInformation: @escaping () -> Void
         ) {
             let sectionsChanged = self.sections != sections
             let descriptorsChanged = self.dataSourceDescriptors != dataSourceDescriptors
             let availabilityChanged = self.allowsDataSourceSelection != allowsDataSourceSelection
+            let pdfActionChanged = self.pdfAction != pdfAction
             self.selection = selection
             self.sections = sections
             self.dataSourceSelection = dataSourceSelection
             self.dataSourceDescriptors = dataSourceDescriptors
             self.allowsDataSourceSelection = allowsDataSourceSelection
             self.connectionBatch = connectionBatch
+            self.pdfAction = pdfAction
             self.openFavoriteTimetables = openFavoriteTimetables
             self.openAppInformation = openAppInformation
             if sectionsChanged {
@@ -249,7 +260,7 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
             updateModeMenuState()
             updateDataSourceControlState()
             updateDataSourceMenuState()
-            updateConnectionBatchItems()
+            updateConnectionBatchItems(pdfActionChanged: pdfActionChanged)
             updateModePresentation()
         }
 
@@ -298,7 +309,7 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
             }
             identifiers += [.flexibleSpace, .searchMode, .flexibleSpace]
             if connectionBatch != nil {
-                identifiers += ConnectionBatchAction.allCases.map(\.toolbarIdentifier)
+                identifiers += ConnectionBatchAction.toolbarActions.map(\.toolbarIdentifier)
                 identifiers.append(.space)
             }
             identifiers += [.favoriteTimetables, .appInformation]
@@ -310,7 +321,7 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
             if showsDataSourceSelector {
                 identifiers.append(.dataSource)
             }
-            identifiers += ConnectionBatchAction.allCases.map(\.toolbarIdentifier)
+            identifiers += ConnectionBatchAction.toolbarActions.map(\.toolbarIdentifier)
             identifiers += [.space, .favoriteTimetables, .appInformation]
             return identifiers
         }
@@ -328,7 +339,10 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
             case .shareConnectionBatch:
                 makeConnectionBatchToolbarItem(.share, selector: #selector(shareConnectionBatch(_:)))
             case .printConnectionBatch:
-                makeConnectionBatchToolbarItem(.print, selector: #selector(printConnectionBatch(_:)))
+                makeConnectionBatchToolbarItem(
+                    ConnectionBatchAction(pdfAction: pdfAction),
+                    selector: #selector(performConnectionBatchPDFAction(_:))
+                )
             case .favoriteTimetables:
                 makeActionToolbarItem(
                     identifier: itemIdentifier,
@@ -457,7 +471,7 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
         }
 
         /// Keeps the native items stable when the scope changes and removes them when results are unavailable.
-        private func updateConnectionBatchItems() {
+        private func updateConnectionBatchItems(pdfActionChanged: Bool) {
             guard window != nil else { return }
 
             let spacerIndex = toolbar.items.firstIndex { $0.itemIdentifier == .space }
@@ -468,15 +482,21 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
                 toolbar.removeItem(at: spacerIndex)
             }
 
-            for action in ConnectionBatchAction.allCases {
+            for action in ConnectionBatchAction.toolbarActions {
                 let index = toolbar.items.firstIndex { $0.itemIdentifier == action.toolbarIdentifier }
                 if let connectionBatch {
                     if let index {
                         let item = toolbar.items[index]
-                        let title = action.localizedTitle(for: connectionBatch)
+                        let presentedAction = action == .print ? ConnectionBatchAction(pdfAction: pdfAction) : action
+                        let title = presentedAction.localizedTitle(for: connectionBatch)
                         item.label = title
                         item.paletteLabel = title
                         item.toolTip = title
+                        if action == .print, pdfActionChanged {
+                            let image = NSImage(systemSymbolName: presentedAction.systemImage, accessibilityDescription: title)
+                            item.image = image
+                            item.menuFormRepresentation?.image = image
+                        }
                         item.image?.accessibilityDescription = title
                         item.menuFormRepresentation?.title = title
                     } else if let index = toolbar.items.firstIndex(where: { $0.itemIdentifier == .space }) {
@@ -665,8 +685,10 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
             if let connectionBatch { ConnectionBatchAction.share.perform(connectionBatch) }
         }
 
-        @objc private func printConnectionBatch(_ sender: Any?) {
-            if let connectionBatch { ConnectionBatchAction.print.perform(connectionBatch) }
+        @objc private func performConnectionBatchPDFAction(_ sender: Any?) {
+            guard let connectionBatch else { return }
+            let action = PDFExportAction.preferred(for: NSEvent.modifierFlags)
+            ConnectionBatchAction(pdfAction: action).perform(connectionBatch)
         }
     }
 }

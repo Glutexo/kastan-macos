@@ -1067,7 +1067,7 @@ struct StationTimetableDeparturePreviewConfiguration {
         return ResultDetailAction.availableActions(
             canSendByEmail: false,
             canAddToCalendar: availability.canAddToCalendar,
-            canOpenPDF: availability.canOpenPDF
+            canExportPDF: availability.canExportPDF
         )
     }
 }
@@ -1285,7 +1285,7 @@ private struct StationTimetableDepartureTime: View {
                 )
             }
             .disabled(isPerformingContextAction)
-        case .openPDF:
+        case .printPDF:
             PDFExportButton(placement: .menu) { pdfExportAction in
                 performServiceAction(preview: preview) { model in
                     await model.performPDFAction(pdfExportAction)

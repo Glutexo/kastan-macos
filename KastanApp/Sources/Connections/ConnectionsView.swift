@@ -2210,7 +2210,7 @@ struct ConnectionDetailView: View {
                     ResultDetailAction.availableActions(
                         canSendByEmail: actionAvailability.canSendByEmail,
                         canAddToCalendar: actionAvailability.canAddToCalendar,
-                        canOpenPDF: actionAvailability.canOpenPDF
+                        canExportPDF: actionAvailability.canExportPDF
                     )
                 ) { action in
                     connectionActionControl(action, url: connectionActionURL)
@@ -2330,7 +2330,7 @@ struct ConnectionDetailView: View {
                 )
             }
             .disabled(isPerformingAction)
-        case .openPDF:
+        case .printPDF:
             PDFExportButton(placement: .toolbar) { pdfExportAction in
                 Task {
                     await actionsModel.performPDFAction(
@@ -2376,7 +2376,7 @@ struct ConnectionDetailView: View {
     private func exportActionLabel(
         _ action: ResultDetailAction,
         calendarExportAction: CalendarExportAction = .addToCalendar,
-        pdfExportAction: PDFExportAction = .openInPreview,
+        pdfExportAction: PDFExportAction = .print,
         isPerforming: Bool
     ) -> some View {
         if isPerforming {
@@ -2395,7 +2395,7 @@ struct ConnectionDetailView: View {
         _ action: ResultDetailAction,
         emailAction: ConnectionEmailAction = .sendViaIDOS,
         calendarExportAction: CalendarExportAction = .addToCalendar,
-        pdfExportAction: PDFExportAction = .openInPreview,
+        pdfExportAction: PDFExportAction = .print,
         sharingAction: ResultSharingAction = .link
     ) -> some View {
         Label(

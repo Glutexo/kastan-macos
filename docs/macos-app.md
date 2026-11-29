@@ -296,8 +296,9 @@ one ordinary provider is registered.
   They use every loaded result, including earlier or later results added to the list. Checking a connection scopes
   both commands to the selection and puts its count in their labels, such as Share 2 selected connections and
   Print 2 selected connections. Sharing opens the macOS picker with one text itinerary and each available permanent link.
-  Printing opens the macOS print dialog, where the itinerary can also be saved as a PDF. Both actions follow the
-  displayed order. Loading earlier or later results keeps the selection, and starting a new search clears it.
+  Printing opens the macOS print dialog, where its PDF menu can open the itinerary in Preview or save it as a PDF.
+  Both actions follow the displayed order. Loading earlier or later results keeps the selection, and starting a new
+  search clears it.
 - Connection cards and complete connections offer Send by Email when IDOS supplies the data needed for that result.
   Activating it normally opens a confirmation sheet with IDOS's localized default message and generated PDF and
   calendar attachment names, extends the IDOS website attribution with Kaštan's GitHub project URL, and keeps the
@@ -421,11 +422,11 @@ one ordinary provider is registered.
 - Localized IDOS calendar and PDF exports matching the app language for connection results and dated service
   details. Add to Calendar opens the generated event in the user's calendar application from result menus, service
   menus, station-timetable departure menus, detail toolbars, and the File menu. Holding Option changes that action
-  everywhere to Download ICS File and saves the same calendar through the native macOS save panel. Open PDF in Preview
-  opens the generated document in Apple's Preview application from the same locations. Holding Option changes that
-  action everywhere to Download PDF File and saves the document through its own native panel. The originating result
-  control or service row shows progress while Kaštan prepares an export without separating that control from the
-  other service-window actions.
+  everywhere to Download ICS File and saves the same calendar through the native macOS save panel. Print opens the
+  original IDOS PDF in the macOS print dialog from the same locations. Use the dialog's PDF menu to open it in Preview
+  or save it as a PDF. Holding Option changes that action everywhere to Download PDF File and saves the original
+  document through the native save panel. The originating result control or service row shows progress while
+  Kaštan prepares an export without separating that control from the other service-window actions.
   If loading, opening, or saving fails, an alert names the attempted action and preserves the complete error message
   even after a transient menu closes or its result is outside the visible scroll position. When IDOS publishes a
   dated-service link that cannot be reopened, Kaštan resolves the same run from its date and complete route before
@@ -516,8 +517,8 @@ The individual `make dmg` target can still package an app with local changes dur
 
 The app target is sandboxed and permits outgoing network connections for IDOS. Location access is requested only
 after the user clicks a Here shortcut or searches with the exact localized My location phrase. The first request
-opens the localized macOS permission prompt, and the decision can later be changed in System Settings. Calendar and
-PDF files, including attachments passed to Mail, are written to a temporary app directory before macOS opens them;
+opens the localized macOS permission prompt, and the decision can later be changed in System Settings. Calendar files
+and PDF attachments opened from an email draft are written to a temporary app directory before macOS opens them;
 downloaded PDF and ICS files and downloaded email attachments can be written only to a location explicitly selected
 by the user.
 

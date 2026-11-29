@@ -969,7 +969,7 @@ struct SearchEditCommands: Commands {
 enum ResultDetailAction: CaseIterable, Hashable, Identifiable {
     case sendByEmail
     case addToCalendar
-    case openPDF
+    case printPDF
     case share
 
     var id: Self { self }
@@ -980,8 +980,8 @@ enum ResultDetailAction: CaseIterable, Hashable, Identifiable {
             ConnectionEmailAction.sendViaIDOS.title
         case .addToCalendar:
             "Add to Calendar"
-        case .openPDF:
-            PDFExportAction.openInPreview.title
+        case .printPDF:
+            PDFExportAction.print.title
         case .share:
             ResultSharingAction.link.title
         }
@@ -993,8 +993,8 @@ enum ResultDetailAction: CaseIterable, Hashable, Identifiable {
             ConnectionEmailAction.sendViaIDOS.systemImage
         case .addToCalendar:
             "calendar.badge.plus"
-        case .openPDF:
-            PDFExportAction.openInPreview.systemImage
+        case .printPDF:
+            PDFExportAction.print.systemImage
         case .share:
             ResultSharingAction.link.systemImage
         }
@@ -1004,7 +1004,7 @@ enum ResultDetailAction: CaseIterable, Hashable, Identifiable {
     func title(
         emailAction: ConnectionEmailAction = .sendViaIDOS,
         calendarExportAction: CalendarExportAction = .addToCalendar,
-        pdfExportAction: PDFExportAction = .openInPreview,
+        pdfExportAction: PDFExportAction = .print,
         sharingAction: ResultSharingAction = .link
     ) -> LocalizedStringKey {
         switch self {
@@ -1012,7 +1012,7 @@ enum ResultDetailAction: CaseIterable, Hashable, Identifiable {
             emailAction.title
         case .addToCalendar:
             calendarExportAction.title
-        case .openPDF:
+        case .printPDF:
             pdfExportAction.title
         case .share:
             sharingAction.title
@@ -1022,7 +1022,7 @@ enum ResultDetailAction: CaseIterable, Hashable, Identifiable {
     func systemImage(
         emailAction: ConnectionEmailAction = .sendViaIDOS,
         calendarExportAction: CalendarExportAction = .addToCalendar,
-        pdfExportAction: PDFExportAction = .openInPreview,
+        pdfExportAction: PDFExportAction = .print,
         sharingAction: ResultSharingAction = .link
     ) -> String {
         switch self {
@@ -1030,7 +1030,7 @@ enum ResultDetailAction: CaseIterable, Hashable, Identifiable {
             emailAction.systemImage
         case .addToCalendar:
             calendarExportAction.systemImage
-        case .openPDF:
+        case .printPDF:
             pdfExportAction.systemImage
         case .share:
             sharingAction.systemImage
@@ -1041,7 +1041,7 @@ enum ResultDetailAction: CaseIterable, Hashable, Identifiable {
     static func availableActions(
         canSendByEmail: Bool,
         canAddToCalendar: Bool = true,
-        canOpenPDF: Bool = true
+        canExportPDF: Bool = true
     ) -> [Self] {
         allCases.filter { action in
             switch action {
@@ -1049,8 +1049,8 @@ enum ResultDetailAction: CaseIterable, Hashable, Identifiable {
                 canSendByEmail
             case .addToCalendar:
                 canAddToCalendar
-            case .openPDF:
-                canOpenPDF
+            case .printPDF:
+                canExportPDF
             case .share:
                 true
             }
@@ -1062,18 +1062,18 @@ enum ResultDetailAction: CaseIterable, Hashable, Identifiable {
 struct ResultDetailActionAvailability: Equatable {
     let canSendByEmail: Bool
     let canAddToCalendar: Bool
-    let canOpenPDF: Bool
+    let canExportPDF: Bool
 
     /// Mail composition needs an email draft and at least one attachment format advertised by the provider.
     var canComposeConnectionEmailInMail: Bool {
-        canSendByEmail && (canAddToCalendar || canOpenPDF)
+        canSendByEmail && (canAddToCalendar || canExportPDF)
     }
 
     static func connection(_ descriptor: TransitDataSourceDescriptor) -> Self {
         Self(
             canSendByEmail: descriptor.supports(.connectionEmail),
             canAddToCalendar: descriptor.supports(.connectionCalendarExport),
-            canOpenPDF: descriptor.supports(.connectionPDFExport)
+            canExportPDF: descriptor.supports(.connectionPDFExport)
         )
     }
 
@@ -1081,7 +1081,7 @@ struct ResultDetailActionAvailability: Equatable {
         Self(
             canSendByEmail: false,
             canAddToCalendar: descriptor.supports(.serviceCalendarExport),
-            canOpenPDF: descriptor.supports(.servicePDFExport)
+            canExportPDF: descriptor.supports(.servicePDFExport)
         )
     }
 }
@@ -1105,7 +1105,7 @@ struct ResultDetailCommandContext {
         availability: ResultDetailActionAvailability = .init(
             canSendByEmail: true,
             canAddToCalendar: true,
-            canOpenPDF: true
+            canExportPDF: true
         ),
         performEmailAction: ((ConnectionEmailAction) -> Void)? = nil,
         performCalendarAction: @escaping (CalendarExportAction) -> Void,
@@ -1129,8 +1129,8 @@ struct ResultDetailCommandContext {
             return availability.canSendByEmail && hasLoadedResult && performEmailAction != nil
         case .addToCalendar:
             return availability.canAddToCalendar && hasLoadedResult
-        case .openPDF:
-            return availability.canOpenPDF && hasLoadedResult
+        case .printPDF:
+            return availability.canExportPDF && hasLoadedResult
         case .share:
             return hasLoadedResult && (permanentLink != nil || shareText?.isEmpty == false)
         }
@@ -1202,13 +1202,13 @@ struct ResultDetailCommands: Commands {
                 }
                 .disabled(context?.isEnabled(.addToCalendar) != true)
             }
-            if context?.availability.canOpenPDF != false {
+            if context?.availability.canExportPDF != false {
                 PDFExportButton(placement: .menu) { pdfExportAction in
                     context?.performPDFAction(pdfExportAction)
                 } label: { pdfExportAction in
-                    actionLabel(.openPDF, pdfExportAction: pdfExportAction)
+                    actionLabel(.printPDF, pdfExportAction: pdfExportAction)
                 }
-                .disabled(context?.isEnabled(.openPDF) != true)
+                .disabled(context?.isEnabled(.printPDF) != true)
             }
 
             ResultShareButton(
@@ -1226,7 +1226,7 @@ struct ResultDetailCommands: Commands {
         _ action: ResultDetailAction,
         emailAction: ConnectionEmailAction = .sendViaIDOS,
         calendarExportAction: CalendarExportAction = .addToCalendar,
-        pdfExportAction: PDFExportAction = .openInPreview,
+        pdfExportAction: PDFExportAction = .print,
         sharingAction: ResultSharingAction = .link
     ) -> some View {
         Label(

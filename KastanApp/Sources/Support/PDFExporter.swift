@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import PDFKit
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -28,19 +29,19 @@ enum ResultPrinting {
     }
 }
 
-/// Describes whether a PDF export should open in Preview or remain as a downloaded file.
+/// Describes whether an IDOS PDF should open in the print dialog or be downloaded directly.
 enum PDFExportAction: Equatable {
-    case openInPreview
+    case print
     case download
 
     static func preferred(for modifierFlags: NSEvent.ModifierFlags) -> Self {
-        modifierFlags.contains(.option) ? .download : .openInPreview
+        modifierFlags.contains(.option) ? .download : .print
     }
 
     var titleKey: String {
         switch self {
-        case .openInPreview:
-            "Open PDF in Preview"
+        case .print:
+            "Print…"
         case .download:
             "Download PDF File"
         }
@@ -57,15 +58,15 @@ enum PDFExportAction: Equatable {
 
     var systemImage: String {
         switch self {
-        case .openInPreview:
-            "doc.text.magnifyingglass"
+        case .print:
+            "printer"
         case .download:
             "arrow.down.doc"
         }
     }
 }
 
-/// Presents Open PDF in Preview as the primary action and Download PDF File while Option is held.
+/// Presents Print as the primary action and Download PDF File while Option is held.
 struct PDFExportButton<Label: View>: View {
     let placement: OptionAlternateButtonPlacement
     let perform: (PDFExportAction) -> Void
@@ -84,7 +85,7 @@ struct PDFExportButton<Label: View>: View {
     var body: some View {
         OptionAlternateButton(
             placement: placement,
-            primaryAction: PDFExportAction.openInPreview,
+            primaryAction: PDFExportAction.print,
             alternateAction: PDFExportAction.download,
             title: { $0.title },
             perform: perform,
@@ -93,37 +94,32 @@ struct PDFExportButton<Label: View>: View {
     }
 }
 
-/// Opens generated IDOS PDF data in Apple's Preview application.
+/// Presents a generated IDOS PDF in the native print dialog.
 @MainActor
-protocol PDFOpening {
-    func open(pdfData: Data, suggestedFileName: String) async throws
+protocol PDFPrinting {
+    func print(pdfData: Data, suggestedFileName: String) throws
 }
 
-/// Preserves each PDF in an isolated temporary directory before handing it directly to Preview.
+/// Prints the provider's PDF pages through PDFKit, including the system's PDF menu.
 @MainActor
-struct WorkspacePDFOpener: PDFOpening {
-    private static let previewBundleIdentifier = "com.apple.Preview"
+struct SystemPDFPrinter: PDFPrinting {
+    func print(pdfData: Data, suggestedFileName: String) throws {
+        guard NSPrintOperation.current == nil else { return }
 
-    func open(pdfData: Data, suggestedFileName: String) async throws {
-        let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("Kastan", isDirectory: true)
-            .appendingPathComponent("PDFExports", isDirectory: true)
-            .appendingPathComponent(UUID().uuidString, isDirectory: true)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let file = directory.appendingPathComponent(suggestedFileName)
-        try pdfData.write(to: file, options: .atomic)
-
-        guard let preview = NSWorkspace.shared.urlForApplication(
-            withBundleIdentifier: Self.previewBundleIdentifier
-        ) else {
-            throw PDFOpenError.previewUnavailable
+        guard let document = PDFDocument(data: pdfData), document.pageCount > 0,
+              let operation = document.printOperation(
+                for: NSPrintInfo.shared.copy() as? NSPrintInfo,
+                scalingMode: .pageScaleDownToFit,
+                autoRotate: true
+              ) else {
+            throw PDFPrintError.invalidDocument
         }
 
-        _ = try await NSWorkspace.shared.open(
-            [file],
-            withApplicationAt: preview,
-            configuration: NSWorkspace.OpenConfiguration()
-        )
+        operation.jobTitle = (suggestedFileName as NSString).deletingPathExtension
+        operation.showsPrintPanel = true
+        withExtendedLifetime(document) {
+            _ = operation.run()
+        }
     }
 }
 
@@ -158,11 +154,11 @@ struct WorkspacePDFExporter: PDFExporting {
     }
 }
 
-enum PDFOpenError: LocalizedError {
-    case previewUnavailable
+enum PDFPrintError: LocalizedError {
+    case invalidDocument
 
     var errorDescription: String? {
-        AppLocalization.string("Preview is not available.")
+        AppLocalization.string("The PDF could not be prepared for printing.")
     }
 }
 

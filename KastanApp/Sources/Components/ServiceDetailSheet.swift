@@ -19,7 +19,7 @@ final class ServiceDetailViewModel: ObservableObject {
     private let client: any TransitDataSource
     private let calendarImporter: any CalendarImporting
     private let calendarSaver: any CalendarSaving
-    private let pdfOpener: any PDFOpening
+    private let pdfPrinter: any PDFPrinting
     private let pdfExporter: any PDFExporting
     private var activeLoadTask: Task<TransitServiceDetail, Error>?
     private var activeLoadIdentifier: UUID?
@@ -30,7 +30,7 @@ final class ServiceDetailViewModel: ObservableObject {
         client: any TransitDataSource,
         calendarImporter: any CalendarImporting = WorkspaceCalendarImporter(),
         calendarSaver: any CalendarSaving = WorkspaceCalendarSaver(),
-        pdfOpener: any PDFOpening = WorkspacePDFOpener(),
+        pdfPrinter: any PDFPrinting = SystemPDFPrinter(),
         pdfExporter: any PDFExporting = WorkspacePDFExporter()
     ) {
         self.id = id
@@ -38,7 +38,7 @@ final class ServiceDetailViewModel: ObservableObject {
         self.client = client
         self.calendarImporter = calendarImporter
         self.calendarSaver = calendarSaver
-        self.pdfOpener = pdfOpener
+        self.pdfPrinter = pdfPrinter
         self.pdfExporter = pdfExporter
     }
 
@@ -185,7 +185,7 @@ final class ServiceDetailViewModel: ObservableObject {
         }
     }
 
-    /// Fetches the dated service's PDF and either opens it in Preview or lets the user retain its file.
+    /// Fetches the dated service's PDF and prints or saves that document.
     func performPDFAction(_ action: PDFExportAction) async {
         guard !isPerformingExport else { return }
         isProcessingPDF = true
@@ -212,8 +212,8 @@ final class ServiceDetailViewModel: ObservableObject {
                 to: service.stops.last?.name ?? service.name
             )
             switch action {
-            case .openInPreview:
-                try await pdfOpener.open(pdfData: data, suggestedFileName: fileName)
+            case .print:
+                try pdfPrinter.print(pdfData: data, suggestedFileName: fileName)
             case .download:
                 try await pdfExporter.save(pdfData: data, suggestedFileName: fileName)
             }
@@ -857,7 +857,7 @@ struct ServiceDetailView: View {
                         ResultDetailAction.availableActions(
                             canSendByEmail: actionAvailability.canSendByEmail,
                             canAddToCalendar: actionAvailability.canAddToCalendar,
-                            canOpenPDF: actionAvailability.canOpenPDF
+                            canExportPDF: actionAvailability.canExportPDF
                         )
                     ) { action in
                         serviceActionControl(action, url: serviceActionURL)
@@ -926,7 +926,7 @@ struct ServiceDetailView: View {
                 )
             }
             .disabled(model.isPerformingExport)
-        case .openPDF:
+        case .printPDF:
             PDFExportButton(placement: .toolbar) { pdfExportAction in
                 Task { await model.performPDFAction(pdfExportAction) }
             } label: { pdfExportAction in
@@ -953,7 +953,7 @@ struct ServiceDetailView: View {
     private func exportActionLabel(
         _ action: ResultDetailAction,
         calendarExportAction: CalendarExportAction = .addToCalendar,
-        pdfExportAction: PDFExportAction = .openInPreview,
+        pdfExportAction: PDFExportAction = .print,
         isPerforming: Bool
     ) -> some View {
         ZStack {
@@ -973,7 +973,7 @@ struct ServiceDetailView: View {
     private func serviceActionLabel(
         _ action: ResultDetailAction,
         calendarExportAction: CalendarExportAction = .addToCalendar,
-        pdfExportAction: PDFExportAction = .openInPreview,
+        pdfExportAction: PDFExportAction = .print,
         sharingAction: ResultSharingAction = .link
     ) -> some View {
         Label(

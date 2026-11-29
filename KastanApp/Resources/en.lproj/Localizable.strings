@@ -188,7 +188,6 @@
 "Open attachment %@" = "Open attachment %@";
 "Open in new tab" = "Open in new tab";
 "Open in new window" = "Open in new window";
-"Open PDF in Preview" = "Open PDF in Preview";
 "Open service at %@" = "Open service at %@";
 "Open station timetable" = "Open station timetable";
 "Open station timetable in new tab" = "Open station timetable in new tab";
@@ -205,7 +204,6 @@
 "Powered by public IDOS web data" = "Powered by public IDOS web data";
 "Prefer" = "Prefer";
 "Preparing email…" = "Preparing email…";
-"Preview is not available." = "Preview is not available.";
 "Preview service" = "Preview service";
 "public transport" = "public transport";
 "Recognized conditions" = "Recognized conditions";
@@ -239,7 +237,9 @@
 "Selected Connections" = "Selected Connections";
 "All Connections" = "All Connections";
 "Share All" = "Share All";
+"Print…" = "Print…";
 "Print All…" = "Print All…";
+"The PDF could not be prepared for printing." = "The PDF could not be prepared for printing.";
 "Share Text" = "Share Text";
 "Shortest" = "Shortest";
 "Show alternating row backgrounds" = "Show alternating row backgrounds";

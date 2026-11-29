@@ -669,7 +669,7 @@ final class ConnectionsViewModel: ObservableObject {
     private let rememberTimetable: (TransitTimetable) -> Void
     private let calendarImporter: any CalendarImporting
     private let calendarSaver: any CalendarSaving
-    private let pdfOpener: any PDFOpening
+    private let pdfPrinter: any PDFPrinting
     private let pdfExporter: any PDFExporting
     private let emailMailComposer: any ConnectionEmailMailComposing
     private let currentLocationProvider: any CurrentLocationProviding
@@ -688,7 +688,7 @@ final class ConnectionsViewModel: ObservableObject {
         rememberTimetable: @escaping (TransitTimetable) -> Void = { _ in },
         calendarImporter: any CalendarImporting = WorkspaceCalendarImporter(),
         calendarSaver: any CalendarSaving = WorkspaceCalendarSaver(),
-        pdfOpener: any PDFOpening = WorkspacePDFOpener(),
+        pdfPrinter: any PDFPrinting = SystemPDFPrinter(),
         pdfExporter: any PDFExporting = WorkspacePDFExporter(),
         emailMailComposer: any ConnectionEmailMailComposing = WorkspaceConnectionEmailMailComposer(),
         currentLocationProvider: any CurrentLocationProviding = SystemCurrentLocationProvider()
@@ -706,7 +706,7 @@ final class ConnectionsViewModel: ObservableObject {
         timetable = selectedTimetable
         self.calendarImporter = calendarImporter
         self.calendarSaver = calendarSaver
-        self.pdfOpener = pdfOpener
+        self.pdfPrinter = pdfPrinter
         self.pdfExporter = pdfExporter
         self.emailMailComposer = emailMailComposer
         self.currentLocationProvider = currentLocationProvider
@@ -2018,7 +2018,7 @@ final class ConnectionsViewModel: ObservableObject {
         }
     }
 
-    /// Fetches one native IDOS PDF and either opens it in Preview or lets the user retain its file.
+    /// Fetches one native IDOS PDF and prints or saves that document.
     func performPDFAction(
         _ action: PDFExportAction,
         for connection: TransitConnection
@@ -2038,8 +2038,8 @@ final class ConnectionsViewModel: ObservableObject {
                 to: connection.arrivalStation
             )
             switch action {
-            case .openInPreview:
-                try await pdfOpener.open(pdfData: data, suggestedFileName: fileName)
+            case .print:
+                try pdfPrinter.print(pdfData: data, suggestedFileName: fileName)
             case .download:
                 try await pdfExporter.save(pdfData: data, suggestedFileName: fileName)
             }

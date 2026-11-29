@@ -22,7 +22,7 @@ enum ResultContextAction: Hashable, Identifiable {
         availability: ResultDetailActionAvailability = .init(
             canSendByEmail: true,
             canAddToCalendar: true,
-            canOpenPDF: true
+            canExportPDF: true
         )
     ) -> [Self] {
         let navigation: [Self]
@@ -34,14 +34,14 @@ enum ResultContextAction: Hashable, Identifiable {
             details = ResultDetailAction.availableActions(
                 canSendByEmail: availability.canSendByEmail,
                 canAddToCalendar: availability.canAddToCalendar,
-                canOpenPDF: availability.canOpenPDF
+                canExportPDF: availability.canExportPDF
             )
         case .service:
             navigation = [.preview]
             details = ResultDetailAction.availableActions(
                 canSendByEmail: false,
                 canAddToCalendar: availability.canAddToCalendar,
-                canOpenPDF: availability.canOpenPDF
+                canExportPDF: availability.canExportPDF
             )
         }
 
@@ -64,7 +64,7 @@ struct ResultContextActionLabel: View {
         target: ResultContextTarget,
         emailAction: ConnectionEmailAction = .sendViaIDOS,
         calendarExportAction: CalendarExportAction = .addToCalendar,
-        pdfExportAction: PDFExportAction = .openInPreview,
+        pdfExportAction: PDFExportAction = .print,
         sharingAction: ResultSharingAction = .link,
         isConnectionSelected: Bool = false
     ) {
@@ -200,7 +200,7 @@ struct ConnectionContextMenuContent: View {
                 )
             }
             .disabled(isPerformingAction)
-        case .detail(.openPDF):
+        case .detail(.printPDF):
             PDFExportButton(
                 placement: .menu,
                 perform: performPDFAction
@@ -301,7 +301,7 @@ struct ServiceContextMenuContent: View {
                 )
             }
             .disabled(detailActionsAreDisabled)
-        case .detail(.openPDF):
+        case .detail(.printPDF):
             PDFExportButton(placement: .menu) { pdfExportAction in
                 Task { await model.performPDFAction(pdfExportAction) }
             } label: { pdfExportAction in

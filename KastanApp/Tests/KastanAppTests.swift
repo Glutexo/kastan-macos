@@ -36,7 +36,7 @@ final class KastanAppTests: XCTestCase {
             "Compose in Mail",
             "Add to Calendar",
             "Download ICS File",
-            "Open PDF in Preview",
+            "Print…",
             "Download PDF File",
             "Share Link",
             "Share Text",
@@ -367,7 +367,7 @@ final class KastanAppTests: XCTestCase {
             "Compose in Mail",
             "Add to Calendar",
             "Download ICS File",
-            "Open PDF in Preview",
+            "Print…",
             "Download PDF File",
             "Share Link",
             "Share Text",
@@ -2001,7 +2001,7 @@ final class KastanAppTests: XCTestCase {
 
         XCTAssertEqual(
             configuration.contextActions,
-            [.addToCalendar, .openPDF, .share]
+            [.addToCalendar, .printPDF, .share]
         )
     }
 
@@ -2350,12 +2350,12 @@ final class KastanAppTests: XCTestCase {
 
         XCTAssertEqual(
             ResultDetailAction.allCases,
-            [.sendByEmail, .addToCalendar, .openPDF, .share]
+            [.sendByEmail, .addToCalendar, .printPDF, .share]
         )
         let keys = [
             "Send by Email",
             "Add to Calendar",
-            "Open PDF in Preview",
+            "Print…",
             "Share Link",
         ]
         XCTAssertEqual(
@@ -2363,7 +2363,7 @@ final class KastanAppTests: XCTestCase {
             [
                 "Poslat na e-mail",
                 "Přidat do Kalendáře",
-                "Otevřít PDF v Náhledu",
+                "Vytisknout…",
                 "Sdílet odkaz",
             ]
         )
@@ -2479,7 +2479,7 @@ final class KastanAppTests: XCTestCase {
             [
                 "envelope",
                 "calendar.badge.plus",
-                "doc.text.magnifyingglass",
+                "printer",
                 "square.and.arrow.up",
             ]
         )
@@ -2489,7 +2489,7 @@ final class KastanAppTests: XCTestCase {
         )
         XCTAssertEqual(
             ResultDetailAction.availableActions(canSendByEmail: false),
-            [.addToCalendar, .openPDF, .share]
+            [.addToCalendar, .printPDF, .share]
         )
     }
 
@@ -2507,20 +2507,20 @@ final class KastanAppTests: XCTestCase {
             ResultDetailActionAvailability(
                 canSendByEmail: false,
                 canAddToCalendar: true,
-                canOpenPDF: false
+                canExportPDF: false
             )
         )
         XCTAssertEqual(
             ResultDetailAction.availableActions(
                 canSendByEmail: connectionAvailability.canSendByEmail,
                 canAddToCalendar: connectionAvailability.canAddToCalendar,
-                canOpenPDF: connectionAvailability.canOpenPDF
+                canExportPDF: connectionAvailability.canExportPDF
             ),
             [.addToCalendar, .share]
         )
         XCTAssertFalse(connectionAvailability.canComposeConnectionEmailInMail)
         XCTAssertFalse(serviceAvailability.canAddToCalendar)
-        XCTAssertFalse(serviceAvailability.canOpenPDF)
+        XCTAssertFalse(serviceAvailability.canExportPDF)
 
         let emailWithOneAttachment = ResultDetailActionAvailability.connection(
             TransitDataSourceDescriptor(
@@ -2682,24 +2682,33 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(addToCalendar.fittingSize, download.fittingSize)
     }
 
-    func testOptionChangesPDFOpeningToDownload() {
-        XCTAssertEqual(PDFExportAction.preferred(for: []), .openInPreview)
-        XCTAssertEqual(PDFExportAction.preferred(for: [.command]), .openInPreview)
+    func testOptionChangesPDFPrintingToDownload() {
+        XCTAssertEqual(PDFExportAction.preferred(for: []), .print)
+        XCTAssertEqual(PDFExportAction.preferred(for: [.command]), .print)
         XCTAssertEqual(PDFExportAction.preferred(for: [.option]), .download)
-        XCTAssertEqual(PDFExportAction.openInPreview.systemImage, "doc.text.magnifyingglass")
+        XCTAssertEqual(PDFExportAction.print.systemImage, "printer")
         XCTAssertEqual(PDFExportAction.download.systemImage, "arrow.down.doc")
         XCTAssertEqual(
-            ResultDetailAction.openPDF.systemImage(pdfExportAction: .download),
+            ResultDetailAction.printPDF.systemImage(pdfExportAction: .download),
             PDFExportAction.download.systemImage
         )
     }
 
+    func testPDFPrinterRejectsInvalidDataBeforeOpeningPrintDialog() {
+        XCTAssertThrowsError(try SystemPDFPrinter().print(
+            pdfData: Data("Not a PDF".utf8),
+            suggestedFileName: "Connection.pdf"
+        )) { error in
+            XCTAssertEqual(error as? PDFPrintError, .invalidDocument)
+        }
+    }
+
     func testPDFToolbarKeepsItsWidthWhenOptionChangesAction() {
-        let openInPreview = NSHostingView(
+        let print = NSHostingView(
             rootView: OptionAlternateButtonLabel(
-                primaryAction: PDFExportAction.openInPreview,
+                primaryAction: PDFExportAction.print,
                 alternateAction: PDFExportAction.download,
-                presentedAction: .openInPreview,
+                presentedAction: .print,
                 reservesAlternateWidth: true
             ) { action in
                 Label(action.title, systemImage: action.systemImage)
@@ -2708,7 +2717,7 @@ final class KastanAppTests: XCTestCase {
         )
         let download = NSHostingView(
             rootView: OptionAlternateButtonLabel(
-                primaryAction: PDFExportAction.openInPreview,
+                primaryAction: PDFExportAction.print,
                 alternateAction: PDFExportAction.download,
                 presentedAction: .download,
                 reservesAlternateWidth: true
@@ -2718,7 +2727,7 @@ final class KastanAppTests: XCTestCase {
             }
         )
 
-        XCTAssertEqual(openInPreview.fittingSize, download.fittingSize)
+        XCTAssertEqual(print.fittingSize, download.fittingSize)
     }
 
     func testResultContextMenusKeepConnectionAndServiceActionsDistinct() throws {
@@ -2730,7 +2739,7 @@ final class KastanAppTests: XCTestCase {
                 .separator,
                 .detail(.sendByEmail),
                 .detail(.addToCalendar),
-                .detail(.openPDF),
+                .detail(.printPDF),
                 .detail(.share),
             ]
         )
@@ -2740,7 +2749,7 @@ final class KastanAppTests: XCTestCase {
                 availability: ResultDetailActionAvailability(
                     canSendByEmail: false,
                     canAddToCalendar: true,
-                    canOpenPDF: true
+                    canExportPDF: true
                 )
             ),
             [
@@ -2748,7 +2757,7 @@ final class KastanAppTests: XCTestCase {
                 .openInNewWindow,
                 .separator,
                 .detail(.addToCalendar),
-                .detail(.openPDF),
+                .detail(.printPDF),
                 .detail(.share),
             ]
         )
@@ -2758,7 +2767,7 @@ final class KastanAppTests: XCTestCase {
                 .preview,
                 .separator,
                 .detail(.addToCalendar),
-                .detail(.openPDF),
+                .detail(.printPDF),
                 .detail(.share),
             ]
         )
@@ -2955,7 +2964,7 @@ final class KastanAppTests: XCTestCase {
             availability: ResultDetailActionAvailability(
                 canSendByEmail: false,
                 canAddToCalendar: false,
-                canOpenPDF: false
+                canExportPDF: false
             ),
             performEmailAction: { _ in },
             performCalendarAction: { _ in },
@@ -2969,7 +2978,7 @@ final class KastanAppTests: XCTestCase {
         XCTAssertFalse(textOnly.isEnabled(.sendByEmail))
         XCTAssertFalse(unsupportedExports.isEnabled(.sendByEmail))
         XCTAssertFalse(unsupportedExports.isEnabled(.addToCalendar))
-        XCTAssertFalse(unsupportedExports.isEnabled(.openPDF))
+        XCTAssertFalse(unsupportedExports.isEnabled(.printPDF))
         XCTAssertTrue(unsupportedExports.isEnabled(.share))
     }
 
@@ -9855,22 +9864,22 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(language, AppLanguagePreference.idosLanguage)
     }
 
-    func testServicePDFOpensDocumentReturnedByIDOSInPreview() async {
+    func testServicePDFPrintsDocumentReturnedByIDOS() async {
         let client = MockIDOSClient()
-        let opener = RecordingPDFOpener()
+        let printer = RecordingPDFPrinter()
         let exporter = RecordingPDFExporter()
         let model = ServiceDetailViewModel(
             id: "service-1",
             client: client,
-            pdfOpener: opener,
+            pdfPrinter: printer,
             pdfExporter: exporter
         )
 
-        await model.performPDFAction(.openInPreview)
+        await model.performPDFAction(.print)
 
-        XCTAssertEqual(opener.pdfData, Data("%PDF-1.4\nKaštan".utf8))
-        XCTAssertTrue(opener.suggestedFileName?.contains("Ostrava-Svinov") == true)
-        XCTAssertTrue(opener.suggestedFileName?.hasSuffix(".pdf") == true)
+        XCTAssertEqual(printer.pdfData, Data("%PDF-1.4\nKaštan".utf8))
+        XCTAssertTrue(printer.suggestedFileName?.contains("Ostrava-Svinov") == true)
+        XCTAssertTrue(printer.suggestedFileName?.hasSuffix(".pdf") == true)
         XCTAssertNil(exporter.pdfData)
         let serviceID = await client.lastPDFServiceID
         let language = await client.lastServicePDFLanguage
@@ -9880,20 +9889,20 @@ final class KastanAppTests: XCTestCase {
         XCTAssertNil(model.actionError)
     }
 
-    func testServicePDFDownloadSavesWithoutOpeningPreview() async {
+    func testServicePDFDownloadSavesWithoutPrinting() async {
         let client = MockIDOSClient()
-        let opener = RecordingPDFOpener()
+        let printer = RecordingPDFPrinter()
         let exporter = RecordingPDFExporter()
         let model = ServiceDetailViewModel(
             id: "service-1",
             client: client,
-            pdfOpener: opener,
+            pdfPrinter: printer,
             pdfExporter: exporter
         )
 
         await model.performPDFAction(.download)
 
-        XCTAssertNil(opener.pdfData)
+        XCTAssertNil(printer.pdfData)
         XCTAssertEqual(exporter.pdfData, Data("%PDF-1.4\nKaštan".utf8))
         XCTAssertTrue(exporter.suggestedFileName?.contains("Ostrava-Svinov") == true)
         XCTAssertTrue(exporter.suggestedFileName?.hasSuffix(".pdf") == true)
@@ -9901,13 +9910,13 @@ final class KastanAppTests: XCTestCase {
         XCTAssertNil(model.actionError)
     }
 
-    func testConnectionPDFOpensDocumentReturnedByIDOSInPreview() async {
+    func testConnectionPDFPrintsDocumentReturnedByIDOS() async {
         let client = MockIDOSClient()
-        let opener = RecordingPDFOpener()
+        let printer = RecordingPDFPrinter()
         let exporter = RecordingPDFExporter()
         let model = ConnectionsViewModel(
             client: client,
-            pdfOpener: opener,
+            pdfPrinter: printer,
             pdfExporter: exporter
         )
         let connection = IDOSConnection(
@@ -9920,10 +9929,10 @@ final class KastanAppTests: XCTestCase {
             legs: []
         )
 
-        await model.performPDFAction(.openInPreview, for: connection)
+        await model.performPDFAction(.print, for: connection)
 
-        XCTAssertEqual(opener.pdfData, Data("%PDF-1.4\nKaštan".utf8))
-        XCTAssertTrue(opener.suggestedFileName?.hasSuffix(".pdf") == true)
+        XCTAssertEqual(printer.pdfData, Data("%PDF-1.4\nKaštan".utf8))
+        XCTAssertTrue(printer.suggestedFileName?.hasSuffix(".pdf") == true)
         XCTAssertNil(exporter.pdfData)
         let exportedLanguage = await client.lastPDFLanguage
         XCTAssertEqual(exportedLanguage, AppLanguagePreference.idosLanguage)
@@ -9931,13 +9940,13 @@ final class KastanAppTests: XCTestCase {
         XCTAssertNil(model.processingPDFConnectionID)
     }
 
-    func testConnectionPDFDownloadUsesRouteFileNameWithoutOpeningPreview() async {
+    func testConnectionPDFDownloadUsesRouteFileNameWithoutPrinting() async {
         let client = MockIDOSClient()
-        let opener = RecordingPDFOpener()
+        let printer = RecordingPDFPrinter()
         let exporter = RecordingPDFExporter()
         let model = ConnectionsViewModel(
             client: client,
-            pdfOpener: opener,
+            pdfPrinter: printer,
             pdfExporter: exporter
         )
         let connection = IDOSConnection(
@@ -9952,7 +9961,7 @@ final class KastanAppTests: XCTestCase {
 
         await model.performPDFAction(.download, for: connection)
 
-        XCTAssertNil(opener.pdfData)
+        XCTAssertNil(printer.pdfData)
         XCTAssertEqual(exporter.pdfData, Data("%PDF-1.4\nKaštan".utf8))
         XCTAssertTrue(exporter.suggestedFileName?.contains("Praha") == true)
         XCTAssertTrue(exporter.suggestedFileName?.contains("Brno") == true)
@@ -11770,11 +11779,11 @@ private final class RecordingCalendarSaver: CalendarSaving {
 }
 
 @MainActor
-private final class RecordingPDFOpener: PDFOpening {
+private final class RecordingPDFPrinter: PDFPrinting {
     private(set) var pdfData: Data?
     private(set) var suggestedFileName: String?
 
-    func open(pdfData: Data, suggestedFileName: String) async throws {
+    func print(pdfData: Data, suggestedFileName: String) throws {
         self.pdfData = pdfData
         self.suggestedFileName = suggestedFileName
     }

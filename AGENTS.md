@@ -19,6 +19,7 @@ Pravidla budeme prubezne rozsirovat.
 - Tag vydani vytvor az po uspesnem dokonceni CI pro presny commit, ktery ma tag oznacovat.
 - Po kazde zmene zkontroluj, zda reprezentativni snimek aplikace v README zustava aktualni. Pokud ho zmena zneaktualni, zaloz pred odevzdanim GitHub issue pro jeho obnoveni.
 - Reprezentativni snimek aplikace v README nesmi nikdy obsahovat spoje dopravce RegioJet.
+- Snimky aplikace do README vzdy porizuj s rozhranim Kastanu v anglictine.
 - Snimky do README porizuj systemovym nastrojem Snimek obrazovky nad oknem Kastanu. Pouzij Shift-Command-4,
   mezernik a klikni na okno. Snimani spoustej primo z macOS bez zadosti o opravneni k zaznamu obrazovky pro
   Kastan nebo jeho testovaci instanci. Vzdy ponech cely stin okna a pruhledne pozadi kolem nej. Pri orezu

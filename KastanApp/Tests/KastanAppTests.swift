@@ -2626,6 +2626,23 @@ final class KastanAppTests: XCTestCase {
         XCTAssertGreaterThan(view.fittingSize.height, 48)
     }
 
+    func testTrafficRestrictionKeepsDistinctLinksWithTheSameLabel() throws {
+        let labels = ["Dlouhá Třebová - Třebovice v Čechách", "Lipník n.Bečvou - Drahotuše", "Lipník n.Bečvou - Drahotuše"]
+        let destinations = try [427467, 439603, 454109].map {
+            try XCTUnwrap(URL(string: "https://mapy.spravazeleznic.cz/mu/\($0)"))
+        }
+        let restriction = TransitConnectionInformation(
+            text: "Na trase spojení je toto plánované omezení provozu: \(labels.joined(separator: ", "))",
+            links: zip(labels, destinations).map { .init(label: $0.0, url: $0.1) }
+        )
+        let content = NoteText.linkedContent([restriction])
+        let linkedRuns = content.runs.filter { $0.link != nil }
+
+        XCTAssertEqual(String(content.characters), restriction.text)
+        XCTAssertEqual(linkedRuns.map { String(content[$0.range].characters) }, labels)
+        XCTAssertEqual(linkedRuns.compactMap(\.link), destinations)
+    }
+
     func testConnectionFareDisclosureWrapsTariffsAtTheCompactDetailWidth() throws {
         let czech = try XCTUnwrap(localizationBundle(languageCode: "cs"))
         XCTAssertEqual(czech.localizedString(forKey: "Fare", value: nil, table: nil), "Jízdné")

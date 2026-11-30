@@ -1795,16 +1795,19 @@ struct NoteText: View {
         Text(Self.linkedContent(value))
     }
 
-    /// Keeps detected telephone numbers live while applying the provider's explicitly linked words.
+    /// Keeps detected telephone numbers live while applying the provider's explicit links in source order.
     static func linkedContent(_ information: [TransitConnectionInformation]) -> AttributedString {
         var result = AttributedString()
         for (index, item) in information.enumerated() {
             if index > 0 { result += AttributedString("\n") }
             var row = linkedContent(item.text)
+            var searchStart = item.text.startIndex
             for link in item.links {
-                if let range = row.range(of: link.label) {
-                    row[range].link = link.url
-                }
+                guard let range = item.text.range(of: link.label, range: searchStart..<item.text.endIndex),
+                      let attributedRange = Range(range, in: row)
+                else { continue }
+                row[attributedRange].link = link.url
+                searchStart = range.upperBound
             }
             result += row
         }

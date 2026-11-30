@@ -2847,8 +2847,7 @@ private struct ConnectionLegRow: View {
                         ForEach(Array(trafficRestrictions.enumerated()), id: \.offset) { _, restriction in
                             HStack(alignment: .firstTextBaseline, spacing: 6) {
                                 if !showsServiceInformationText {
-                                    Image(systemName: "exclamationmark.triangle")
-                                        .foregroundStyle(.orange)
+                                    Text(verbatim: "⚠️")
                                         .accessibilityHidden(true)
                                 }
                                 Text(verbatim: restriction.text)

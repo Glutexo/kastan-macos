@@ -340,7 +340,7 @@ one ordinary provider is registered.
   rows still reveal via descriptions, station-scoped
   tariff zones, and platforms or stands. Both row types always preserve the passenger facilities and restrictions
   printed beside a service by IDOS. In connection results, replacement bus and traffic restriction notices appear
-  between the departure and arrival of the legs for which IDOS reports them. A warning triangle accompanies the
+  between the departure and arrival of the legs for which IDOS reports them. The ⚠️ emoji accompanies the
   original traffic restriction text when symbols are enabled. Service symbols use semantic emoji by default and
   expose the complete wording to VoiceOver and on hover. Option-clicking an emoji opens a selectable popover with
   the exact phrase, regular-expression, or structural classifier rule that matched the IDOS wording. The popover

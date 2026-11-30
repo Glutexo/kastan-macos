@@ -2504,6 +2504,37 @@ final class KastanAppTests: XCTestCase {
         )
     }
 
+    func testConnectionInformationDisclosureKeepsCarrierAndPhoneLinks() throws {
+        let czech = try XCTUnwrap(localizationBundle(languageCode: "cs"))
+        XCTAssertEqual(czech.localizedString(forKey: "Connection information", value: nil, table: nil),
+                       "Informace o spojení")
+        let carrierURL = try XCTUnwrap(URL(string: "http://www.slezsko.transdev.cz"))
+        let information = [
+            TransitConnectionInformation(
+                text: "Transdev Slezsko a.s.; Frýdek-Místek; +420 602 554 902",
+                links: [.init(label: "Transdev Slezsko a.s.", url: carrierURL)]
+            ),
+            TransitConnectionInformation(text: "Změna nástupiště při přestupu."),
+        ]
+        let content = ConnectionInformationSection.linkedContent(information)
+        XCTAssertEqual(String(content.characters), information.map(\.text).joined(separator: "\n"))
+        let linkedRuns = content.runs.filter { $0.link != nil }
+        XCTAssertEqual(linkedRuns.map { String(content[$0.range].characters) },
+                       ["Transdev Slezsko a.s.", "+420 602 554 902"])
+        XCTAssertEqual(linkedRuns.compactMap { $0.link?.absoluteString },
+                       [carrierURL.absoluteString, "tel:+420602554902"])
+
+        func height(isExpanded: Bool) -> CGFloat {
+            let view = NSHostingView(rootView: ConnectionInformationSection(
+                information: information,
+                isExpanded: .constant(isExpanded)
+            ).frame(width: ConnectionDetailView.minimumWindowWidth - 48))
+            view.layoutSubtreeIfNeeded()
+            return view.fittingSize.height
+        }
+        XCTAssertGreaterThan(height(isExpanded: true), height(isExpanded: false))
+    }
+
     func testFareTariffsKeepTheirWordingAndMarkTicketAndPaymentPhrases() {
         let examples = [
             (

@@ -2123,6 +2123,51 @@ struct ConnectionDetailWindowContent: View {
     }
 }
 
+/// Presents the provider's notes for the complete itinerary in a single selectable disclosure.
+struct ConnectionInformationSection: View {
+    let information: [TransitConnectionInformation]
+    @Binding var isExpanded: Bool
+
+    var body: some View {
+        GroupBox {
+            DisclosureGroup(isExpanded: $isExpanded) {
+                Text(Self.linkedContent(information))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .lineSpacing(ServiceNotesView.informationLineSpacing)
+                    .textSelection(.enabled)
+                    .padding(.top, 8)
+            } label: {
+                Label("Connection information", systemImage: "info.circle")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        withAnimation { isExpanded.toggle() }
+                    }
+            }
+            .padding(4)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    /// Keeps detected telephone numbers live while applying the provider's explicitly linked words.
+    static func linkedContent(_ information: [TransitConnectionInformation]) -> AttributedString {
+        var result = AttributedString()
+        for (index, item) in information.enumerated() {
+            if index > 0 { result += AttributedString("\n") }
+            var row = NoteText.linkedContent(item.text)
+            for link in item.links {
+                if let range = row.range(of: link.label) {
+                    row[range].link = link.url
+                }
+            }
+            result += row
+        }
+        return result
+    }
+}
+
 /// Presents the provider's basic fares for a connection or an individual service segment.
 struct ConnectionFareSection: View {
     let fares: [TransitConnectionFare]?
@@ -2210,9 +2255,10 @@ struct ConnectionDetailView: View {
     @StateObject private var actionsModel: ConnectionsViewModel
     @State private var timeIsUnderTitle = false
     @State private var isEmailPresented = false
-    @State private var fares: [TransitConnectionFare] = []
-    @State private var fareLoadError: String?
-    @State private var fareLoadAttempt = 0
+    @State private var detail = TransitConnectionDetail()
+    @State private var detailLoadError: String?
+    @State private var detailLoadAttempt = 0
+    @State private var isInformationExpanded = false
     @State private var isFareExpanded = false
     private let selection: ConnectionSelection
     private let client: any TransitDataSource
@@ -2287,15 +2333,24 @@ struct ConnectionDetailView: View {
                     openDepartures: nil
                 )
 
-                if !fares.isEmpty {
+                if !detail.information.isEmpty {
+                    ConnectionInformationSection(
+                        information: detail.information,
+                        isExpanded: $isInformationExpanded
+                    )
+                }
+
+                if !detail.fares.isEmpty {
                     ConnectionFareSection(
-                        fares: fares,
+                        fares: detail.fares,
                         isExpanded: $isFareExpanded,
                         showsSymbolsAsText: showsServiceInformationText
                     )
-                } else if let fareLoadError {
-                    Button("Retry loading fare") { fareLoadAttempt += 1 }
-                        .help(fareLoadError)
+                }
+
+                if let detailLoadError {
+                    Button("Retry loading connection details") { detailLoadAttempt += 1 }
+                        .help(detailLoadError)
                 }
             }
             .padding(24)
@@ -2310,8 +2365,8 @@ struct ConnectionDetailView: View {
         .onAppear {
             timeIsUnderTitle = false
         }
-        .task(id: fareLoadAttempt) {
-            await loadFares()
+        .task(id: detailLoadAttempt) {
+            await loadDetails()
         }
         .frame(
             minWidth: Self.minimumWindowWidth,
@@ -2344,20 +2399,30 @@ struct ConnectionDetailView: View {
         }
     }
 
-    private func loadFares() async {
+    private func loadDetails() async {
         guard let provider = client as? any TransitConnectionFareProviding else { return }
-        fareLoadError = nil
+        detailLoadError = nil
+        let language = AppLanguagePreference.transitLanguage
         do {
-            let loaded = try await provider.connectionFares(
-                for: selection.connection,
-                timetable: selection.timetable,
-                language: AppLanguagePreference.transitLanguage
-            )
+            let loaded: TransitConnectionDetail
+            if let provider = provider as? any TransitConnectionDetailProviding {
+                loaded = try await provider.connectionDetail(
+                    for: selection.connection,
+                    timetable: selection.timetable,
+                    language: language
+                )
+            } else {
+                loaded = TransitConnectionDetail(fares: try await provider.connectionFares(
+                    for: selection.connection,
+                    timetable: selection.timetable,
+                    language: language
+                ))
+            }
             guard !Task.isCancelled else { return }
-            fares = loaded
+            detail = loaded
         } catch {
             guard !Task.isCancelled else { return }
-            fareLoadError = AppErrorPresentation.message(for: error)
+            detailLoadError = AppErrorPresentation.message(for: error)
         }
     }
 

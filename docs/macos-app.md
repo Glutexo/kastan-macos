@@ -377,9 +377,10 @@ one ordinary provider is registered.
   opens the identical compact complete-route preview at the detail view's minimum supported width. An ordinary
   service click opens the selected service's detail window, including while
   another service-detail window is already open.
-- The complete connection window shows a collapsed Fare section beneath the service rows when IDOS publishes
-  indicative basic fares. Expand it to see each priced section and its tariff descriptions in travel order.
-  If the fare request fails, use Retry loading fare below the service rows.
+- The complete connection window shows Connection information beneath the service rows when IDOS publishes
+  itinerary-wide remarks, including carrier contacts and links. Identical remarks appear once. Fare follows it
+  when IDOS publishes indicative basic fares. Both sections start collapsed. Expand Fare to see each priced
+  section and its tariff descriptions in travel order. If the request fails, use Retry loading connection details.
 - A dated service window or Force Click preview shows Fare underneath Service information. Expanding it loads
   the indicative basic fare for the highlighted segment of that run, or the full route when no segment was
   selected. The section reports when the provider has no fare for those stops.

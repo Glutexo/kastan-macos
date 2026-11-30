@@ -257,6 +257,8 @@
 "Service" = "Service";
 "Service ID" = "Service ID";
 "Service information" = "Service information";
+"Connection information" = "Connection information";
+"Retry loading connection details" = "Retry loading connection details";
 "Fare" = "Fare";
 "Section" = "Section";
 "Tariff" = "Tariff";

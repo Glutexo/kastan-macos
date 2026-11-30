@@ -2123,16 +2123,17 @@ struct ConnectionDetailWindowContent: View {
     }
 }
 
-/// Shows the provider's basic fares below the services of a complete connection.
+/// Presents the provider's basic fares for a connection or an individual service segment.
 struct ConnectionFareSection: View {
-    let fares: [TransitConnectionFare]
+    let fares: [TransitConnectionFare]?
     @Binding var isExpanded: Bool
+    var loadError: String? = nil
+    var retry: (() -> Void)? = nil
 
     var body: some View {
         GroupBox {
             DisclosureGroup(isExpanded: $isExpanded) {
-                fareTable
-                    .textSelection(.enabled)
+                fareContent
                     .padding(.top, 8)
             } label: {
                 Label("Fare", systemImage: "ticket")
@@ -2148,7 +2149,26 @@ struct ConnectionFareSection: View {
         }
     }
 
-    private var fareTable: some View {
+    @ViewBuilder
+    private var fareContent: some View {
+        if let fares {
+            if fares.isEmpty {
+                Text("The data source does not list fares for this section.")
+                    .foregroundStyle(.secondary)
+            } else {
+                fareTable(fares)
+                    .textSelection(.enabled)
+            }
+        } else if let loadError, let retry {
+            Button("Retry loading fare", action: retry)
+                .help(loadError)
+        } else {
+            ProgressView("Loading fare…")
+                .controlSize(.small)
+        }
+    }
+
+    private func fareTable(_ fares: [TransitConnectionFare]) -> some View {
         Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 4) {
             ForEach(Array(fares.enumerated()), id: \.offset) { index, fare in
                 if index > 0 {

@@ -261,6 +261,8 @@
 "Section" = "Section";
 "Tariff" = "Tariff";
 "Retry loading fare" = "Retry loading fare";
+"Loading fare…" = "Loading fare…";
+"The data source does not list fares for this section." = "The data source does not list fares for this section.";
 "Service route" = "Service route";
 "Service route unavailable" = "Service route unavailable";
 "App and data source information" = "App and data source information";

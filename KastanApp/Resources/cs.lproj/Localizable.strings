@@ -261,6 +261,8 @@
 "Section" = "Úsek";
 "Tariff" = "Tarif";
 "Retry loading fare" = "Načíst jízdné znovu";
+"Loading fare…" = "Načítání jízdného…";
+"The data source does not list fares for this section." = "Zdroj pro tento úsek jízdné neuvádí.";
 "Service route" = "Trasa spoje";
 "Service route unavailable" = "Trasa spoje není dostupná";
 "App and data source information" = "Informace o aplikaci a zdroji dat";

@@ -7912,6 +7912,65 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(requestedTimetables, [timetable])
     }
 
+    func testServiceDetailFareUsesTheHighlightedStopsAndBoardingDate() async {
+        actor FareSource: IDOSClienting, TransitServiceFareProviding {
+            nonisolated let descriptor = TransitDataSourceDescriptor.idos
+            let service: TransitServiceDetail
+            nonisolated let fare = TransitConnectionFare(section: "Benzina > Náměstí", tariffs: ["106 Kč, Tarif ODIS"])
+            var requestedRange: ClosedRange<Int>?
+            var requestedDate: TransitDate?
+
+            init(service: TransitServiceDetail) {
+                self.service = service
+            }
+
+            func serviceDetail(
+                id: String,
+                timetable: TransitTimetable,
+                language: TransitLanguage
+            ) async throws -> TransitServiceDetail {
+                service
+            }
+
+            func serviceFares(
+                for service: TransitServiceDetail,
+                stopRange: ClosedRange<Int>,
+                departureDate: TransitDate,
+                language: TransitLanguage
+            ) async throws -> [TransitConnectionFare] {
+                requestedRange = stopRange
+                requestedDate = departureDate
+                return [fare]
+            }
+        }
+
+        let service = TransitServiceDetail(
+            id: "bus-985",
+            name: "Bus 985",
+            date: "30.11.2026",
+            stops: [
+                TransitServiceStop(name: "Výchozí", departureTime: "23:50"),
+                TransitServiceStop(name: "Benzina", departureTime: "00:15"),
+                TransitServiceStop(name: "Náměstí", arrivalTime: "00:45"),
+                TransitServiceStop(name: "Konečná", arrivalTime: "01:05"),
+            ]
+        )
+        let source = FareSource(service: service)
+        let model = ServiceDetailViewModel(id: service.id, timetable: service.timetable, client: source)
+
+        await model.load()
+        XCTAssertTrue(model.supportsFares)
+        XCTAssertNil(model.fares)
+
+        await model.loadFares(routeHighlight: ServiceRouteHighlight(fromStop: "Benzina", toStop: "Náměstí"))
+        let range = await source.requestedRange
+        let date = await source.requestedDate
+        XCTAssertEqual(range, 1...2)
+        XCTAssertEqual(date, TransitDate(year: 2026, month: 12, day: 1))
+        XCTAssertEqual(model.fares, [source.fare])
+        XCTAssertNil(model.fareLoadError)
+    }
+
     func testServiceDetailWindowLoadsARetargetedSelection() async {
         let client = MockIDOSClient()
         let selectionModel = ServiceDetailWindowSelectionTestModel(

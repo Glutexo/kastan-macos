@@ -380,6 +380,9 @@ one ordinary provider is registered.
 - The complete connection window shows a collapsed Fare section beneath the service rows when IDOS publishes
   indicative basic fares. Expand it to see each priced section and its tariff descriptions in travel order.
   If the fare request fails, use Retry loading fare below the service rows.
+- A dated service window or Force Click preview shows Fare underneath Service information. Expanding it loads
+  the indicative basic fare for the highlighted segment of that run, or the full route when no segment was
+  selected. The section reports when the provider has no fare for those stops.
 - Long service routes in independent windows and Force Click previews initially bring the departure stop from the
   originating search toward the top. The window leaves a safe clearance below its toolbar, while the preview leaves
   slightly more against its rounded edge. The scroll position is limited by the route's real end: a departure near

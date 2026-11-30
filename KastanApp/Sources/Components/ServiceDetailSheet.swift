@@ -13,6 +13,8 @@ final class ServiceDetailViewModel: ObservableObject {
     @Published private(set) var isProcessingPDF = false
     @Published private(set) var errorMessage: String?
     @Published private(set) var actionError: ResultActionError?
+    @Published private(set) var fares: [TransitConnectionFare]?
+    @Published private(set) var fareLoadError: String?
 
     private let id: String
     private let timetable: TransitTimetable
@@ -44,6 +46,39 @@ final class ServiceDetailViewModel: ObservableObject {
 
     var isPerformingExport: Bool {
         isProcessingCalendar || isProcessingPDF
+    }
+
+    var supportsFares: Bool {
+        client is any TransitServiceFareProviding
+    }
+
+    /// Requests the basic fare for the same part of the route that the detail highlights.
+    func loadFares(routeHighlight: ServiceRouteHighlight?) async {
+        guard fares == nil, let service, let provider = client as? any TransitServiceFareProviding else { return }
+        fareLoadError = nil
+        let range = routeHighlight == nil && !service.stops.isEmpty
+            ? service.stops.startIndex...(service.stops.endIndex - 1)
+            : routeHighlight?.range(in: service.stops)
+        guard let range, range.lowerBound < range.upperBound,
+              let date = ServiceStopSearchSelectionFactory.serviceDate(forStopAt: range.lowerBound, in: service)
+        else {
+            fares = []
+            return
+        }
+
+        do {
+            let loaded = try await provider.serviceFares(
+                for: service,
+                stopRange: range,
+                departureDate: date,
+                language: AppLanguagePreference.transitLanguage
+            )
+            guard !Task.isCancelled else { return }
+            fares = loaded
+        } catch {
+            guard !Task.isCancelled else { return }
+            fareLoadError = AppErrorPresentation.message(for: error)
+        }
     }
 
     /// Exposes only stable provider metadata needed to decide which service actions the UI can offer.
@@ -563,7 +598,7 @@ enum ServiceStopSearchSelectionFactory {
     }
 
     /// Walks arrivals before departures so a midnight dwell can place them on different civil days.
-    private static func serviceDate(
+    static func serviceDate(
         forStopAt index: Int,
         in service: TransitServiceDetail,
         mode: DepartureBoardMode = .departures
@@ -798,6 +833,8 @@ struct ServiceDetailView: View {
     @State private var hasAppliedInitialRoutePosition = false
     @State private var hasScheduledInitialRoutePosition = false
     @State private var isServiceInformationExpanded = false
+    @State private var isFareExpanded = false
+    @State private var fareLoadAttempt = 0
     private let routeHighlight: ServiceRouteHighlight?
     private let presentation: ResultDetailPresentation
     private let showsItemDetails: Bool
@@ -844,6 +881,10 @@ struct ServiceDetailView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let service = model.service {
                 serviceContent(service)
+                    .task(id: isFareExpanded ? fareLoadAttempt : nil) {
+                        guard isFareExpanded else { return }
+                        await model.loadFares(routeHighlight: routeHighlight)
+                    }
             } else {
                 Color.clear
             }
@@ -1101,6 +1142,15 @@ struct ServiceDetailView: View {
                                 serviceDateLimits: model.serviceDateLimits,
                                 serviceTimeZone: serviceTimeZone,
                                 isExpanded: $isServiceInformationExpanded
+                            )
+                        }
+
+                        if model.supportsFares {
+                            ConnectionFareSection(
+                                fares: model.fares,
+                                isExpanded: $isFareExpanded,
+                                loadError: model.fareLoadError,
+                                retry: { fareLoadAttempt += 1 }
                             )
                         }
                     }

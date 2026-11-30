@@ -1837,8 +1837,12 @@ struct NoteText: View {
                 continue
             }
 
+            let matchedText = value[range]
+            // The detector excludes the final period in the Slovak abbreviation for a state border.
+            guard matchedText.lowercased() != "št.hr" else { continue }
+
             result += AttributedString(value[currentIndex..<range.lowerBound])
-            var linkedText = AttributedString(value[range])
+            var linkedText = AttributedString(matchedText)
             linkedText.link = destination
             result += linkedText
             currentIndex = range.upperBound

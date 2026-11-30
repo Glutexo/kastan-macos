@@ -235,6 +235,7 @@ one ordinary provider is registered.
   calendar whose legend says whether the note applies instead of implying that the service itself runs. Only the
   numbered-weekday clause is linked in these notes; notes describing whether a service runs remain linked in full.
   Web addresses and phone numbers in timetable notes, service information, and route-stop notes open as links.
+  The Slovak state-border abbreviation `št.hr.` remains plain text.
 - A genuine AppKit toolbar centers a complete mode control for switching between Connections, Departures, and
   Station Timetables while preserving each search's state. The main window keeps the search title in the native
   tab and Window menu and leaves the toolbar row available for controls. Stable toolbar identifiers and visibility

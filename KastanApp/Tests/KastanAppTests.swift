@@ -2326,6 +2326,15 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(links.last?.absoluteString, "https://idos.cz/en/")
     }
 
+    func testNoteTextKeepsTheSlovakStateBorderAbbreviationAsPlainText() {
+        let value = "[CZ/SK]: Čadca št.hr. · https://idos.cz · +420 221 111 122"
+        let content = NoteText.linkedContent(value)
+        let linkedRuns = content.runs.filter { $0.link != nil }
+
+        XCTAssertEqual(String(content.characters), value)
+        XCTAssertEqual(linkedRuns.map { String(content[$0.range].characters) }, ["https://idos.cz", "+420 221 111 122"])
+    }
+
     /// macOS supplies the scheme when the visible address has none.
     private func isKODISWebLink(_ url: URL) -> Bool {
         ["http://www.KODIS.cz", "https://www.KODIS.cz"].contains(url.absoluteString)

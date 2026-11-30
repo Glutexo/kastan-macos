@@ -902,13 +902,32 @@ struct ServiceDetailView: View {
             }
         }
         .focusedSceneValue(\.resultDetailCommandContext, resultDetailCommandContext)
-        .safeAreaInset(edge: .top, alignment: .trailing, spacing: 0) {
-            if presentation == .preview, actionAvailability.canExportPDF, model.service != nil {
-                serviceActionControl(.printPDF, url: nil)
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if let service = model.service {
+                let notices = service.serviceInformation.filter { $0.category == .replacementBus }
+                let showsPrint = presentation == .preview && actionAvailability.canExportPDF
+                if !notices.isEmpty || showsPrint {
+                    HStack {
+                        if !notices.isEmpty {
+                            HStack(spacing: 6) {
+                                ServiceInformationSummary(values: notices, showsText: showsStopNoteText)
+                                if !showsStopNoteText {
+                                    Text("Alternate bus service")
+                                        .font(.callout.weight(.medium))
+                                }
+                            }
+                            .help(ServiceInformationPresentation(values: notices).helpText)
+                        }
+                        Spacer(minLength: 0)
+                        if showsPrint {
+                            serviceActionControl(.printPDF, url: nil)
+                                .buttonStyle(.bordered)
+                                .controlSize(.small)
+                        }
+                    }
+                    .padding(.horizontal, 24)
                     .padding(.top, 8)
-                    .padding(.trailing, 24)
+                }
             }
         }
         .background {

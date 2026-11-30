@@ -5630,6 +5630,15 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(textual.textNotes, notes)
     }
 
+    func testStopNotesIdentifyReplacementBusStopsInBothIDOSLanguages() {
+        let notes = ["Náhradní autobusová doprava", "Replacement bus service"]
+        let presentation = StopNotePresentation(notes: notes, showsText: false)
+
+        XCTAssertEqual(presentation.symbols.map(\.emoji), ["🚌", "🚌"])
+        XCTAssertEqual(presentation.symbols.map(\.note), notes)
+        XCTAssertTrue(presentation.textNotes.isEmpty)
+    }
+
     func testRenderedStopNoteOptionClickOpensRulePopover() throws {
         let symbol = try XCTUnwrap(
             StopNotePresentation(notes: ["zastávka na znamení"], showsText: false).symbols.first
@@ -8040,6 +8049,43 @@ final class KastanAppTests: XCTestCase {
         let date = await source.requestedDate
         XCTAssertEqual(range, 1...2)
         XCTAssertEqual(date, TransitDate(year: 2026, month: 12, day: 1))
+    }
+
+    func testServiceDetailShowsReplacementBusBeforeExpandingInformation() async {
+        let client = MockIDOSClient()
+        let service = TransitServiceDetail(
+            id: "train-3008",
+            name: "S4 (Os 3008)",
+            transportMode: .train,
+            stops: [TransitServiceStop(name: "Studénka"), TransitServiceStop(name: "Mošnov,Ostrava Airport")],
+            information: ["Náhradní autobusová doprava (Studénka → Mošnov,Ostrava Airport)"]
+        )
+        await client.configureServiceDetail(service)
+        let hostingView = NSHostingView(rootView: ServiceDetailView(
+            selection: ServiceSelection(id: service.id),
+            client: client,
+            showsItemDetails: false,
+            showsStopNoteText: false
+        ))
+        hostingView.frame = NSRect(x: 0, y: 0, width: ServiceDetailView.minimumWindowWidth, height: 520)
+        let window = NSWindow(
+            contentRect: hostingView.frame,
+            styleMask: .titled,
+            backing: .buffered,
+            defer: false
+        )
+        window.contentView = hostingView
+        window.makeKeyAndOrderFront(nil)
+        defer { window.orderOut(nil) }
+
+        for _ in 0..<100 {
+            hostingView.layoutSubtreeIfNeeded()
+            if hostingView.allDescendantViews.contains(where: { $0 is OptionClickCaptureView }) {
+                return
+            }
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        XCTFail("The replacement bus symbol should be visible when the service detail opens")
     }
 
     func testServiceDetailWindowLoadsARetargetedSelection() async {

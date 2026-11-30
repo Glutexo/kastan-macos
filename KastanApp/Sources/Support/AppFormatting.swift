@@ -1116,6 +1116,10 @@ struct StopNotePresentation: Equatable {
 
     /// Rule order preserves the established preference when one note matches multiple meanings.
     private static let emojiRules = [
+        EmojiRule(
+            emoji: "🚌",
+            phrases: ["nahradni autobusova doprava", "replacement bus service", "alternate bus service"]
+        ),
         EmojiRule(emoji: "♿", phrases: ["wheelchair accessible", "bezbarier"]),
         EmojiRule(
             emoji: "🚉",

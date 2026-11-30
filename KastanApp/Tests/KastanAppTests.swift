@@ -6812,19 +6812,25 @@ final class KastanAppTests: XCTestCase {
 
         let selected = ConnectionBatch(connections: [connection], isSelection: true)
         let pdfItem = try XCTUnwrap(allItems.last)
+        let printIconSize = try XCTUnwrap(pdfItem.image).size
         updateBatch(selected, pdfAction: .download)
         XCTAssertIdentical(batchItems().last, pdfItem)
+        XCTAssertEqual(pdfItem.image?.size, printIconSize)
         let downloadTitle = ConnectionBatchAction.downloadPDF.localizedTitle(for: selected)
         XCTAssertEqual(pdfItem.label, downloadTitle)
         XCTAssertEqual(pdfItem.toolTip, downloadTitle)
         XCTAssertEqual(pdfItem.menuFormRepresentation?.title, downloadTitle)
         updateBatch(selected)
         XCTAssertEqual(pdfItem.label, ConnectionBatchAction.print.localizedTitle(for: selected))
+        XCTAssertEqual(pdfItem.image?.size, printIconSize)
 
         updateBatch(nil)
         XCTAssertTrue(batchItems().isEmpty)
         XCTAssertFalse(coordinator.toolbar.items.contains { $0.itemIdentifier == .space })
         XCTAssertEqual(Array(coordinator.toolbar.items.map(\.itemIdentifier).suffix(utilityIDs.count)), utilityIDs)
+
+        updateBatch(selected, pdfAction: .download)
+        XCTAssertEqual(batchItems().last?.image?.size, printIconSize)
     }
 
     func testMainWindowToolbarPreservesSavedWindowFrame() {

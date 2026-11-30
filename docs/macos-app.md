@@ -299,8 +299,8 @@ one ordinary provider is registered.
   connections when none are selected. Sharing opens the macOS picker with one text itinerary and each available
   permanent link.
   Printing opens the macOS print dialog, where its PDF menu can open the itinerary in Preview or save it as a PDF.
-  Hold Option in the toolbar or File menu to download the same itinerary directly as a PDF. The download uses the
-  same selection and pagination as printing.
+  Hold Option in the toolbar or File menu to download the same itinerary directly as a PDF. The toolbar button
+  keeps its width when its icon changes. The download uses the same selection and pagination as printing.
   Both actions follow the displayed order. Loading earlier or later results keeps the selection, and starting a new
   search clears it.
 - Connection cards and complete connections offer Send by Email when IDOS supplies the data needed for that result.

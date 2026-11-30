@@ -466,8 +466,23 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
                 systemImage: action.systemImage,
                 action: selector
             )
+            item.image = connectionBatchToolbarImage(item.image, for: action)
             item.visibilityPriority = .high
             return item
+        }
+
+        /// Centers both PDF symbols in the same space so holding Option does not resize the toolbar group.
+        private func connectionBatchToolbarImage(_ image: NSImage?, for action: ConnectionBatchAction) -> NSImage? {
+            guard action != .share, let image else { return image }
+            let size = NSSize(width: 23, height: 16)
+            let toolbarImage = NSImage(size: size, flipped: false) { bounds in
+                let origin = NSPoint(x: bounds.midX - image.size.width / 2, y: bounds.midY - image.size.height / 2)
+                image.draw(at: origin, from: .zero, operation: .sourceOver, fraction: 1)
+                return true
+            }
+            toolbarImage.isTemplate = true
+            toolbarImage.accessibilityDescription = image.accessibilityDescription
+            return toolbarImage
         }
 
         /// Keeps the native items stable when the scope changes and removes them when results are unavailable.
@@ -494,10 +509,11 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
                         item.toolTip = title
                         if action == .print, pdfActionChanged {
                             let image = NSImage(systemSymbolName: presentedAction.systemImage, accessibilityDescription: title)
-                            item.image = image
+                            item.image = connectionBatchToolbarImage(image, for: presentedAction)
                             item.menuFormRepresentation?.image = image
                         }
                         item.image?.accessibilityDescription = title
+                        item.menuFormRepresentation?.image?.accessibilityDescription = title
                         item.menuFormRepresentation?.title = title
                     } else if let index = toolbar.items.firstIndex(where: { $0.itemIdentifier == .space }) {
                         toolbar.insertItem(withItemIdentifier: action.toolbarIdentifier, at: index)

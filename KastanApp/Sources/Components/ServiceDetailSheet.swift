@@ -1368,7 +1368,7 @@ struct ServiceInformationDisclosure: View {
     }
 
     var body: some View {
-        DisclosureGroup(isExpanded: $isExpanded) {
+        DetailDisclosureSection(title: "Service information", systemImage: "info.circle", isExpanded: $isExpanded) {
             ServiceNotesView(
                 notes: notes,
                 serviceInformation: serviceInformation,
@@ -1377,21 +1377,7 @@ struct ServiceInformationDisclosure: View {
                 serviceTimeZone: serviceTimeZone,
                 requiresExactServiceOperatingDays: true
             )
-            .textSelection(.enabled)
-            .padding(.top, 8)
-        } label: {
-            Label("Service information", systemImage: "info.circle")
-                .font(.headline)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-                .onTapGesture {
-                    withAnimation {
-                        isExpanded.toggle()
-                    }
-                }
         }
-        .accessibilityLabel("Service information")
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

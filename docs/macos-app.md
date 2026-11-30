@@ -415,7 +415,7 @@ one ordinary provider is registered.
 - A service window or Force Click preview shows the replacement bus notice above the route when IDOS supplies it.
   A bus symbol also marks each stop that IDOS explicitly labels as served by the replacement bus. The notice and stop
   symbols expose their original wording on hover, and Replace symbols with text displays that wording directly.
-- Complete service information starts collapsed beneath a disclosure heading at the same level as Stops. Expanding it
+- Complete service information starts collapsed in a disclosure card below the route, styled like Fare. Expanding it
   reveals selectable text whose visibly separated rows use semantic emoji for replacement buses,
   onboard amenities, sleeping and couchette cars, through coaches, on-route train-designation changes,
   first-class availability and second-class-only restrictions, self-service passenger handling, accessibility,

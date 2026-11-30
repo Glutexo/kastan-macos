@@ -1346,6 +1346,12 @@ final class KastanAppTests: XCTestCase {
         let collapsedHeight = renderedHeight(isExpanded: false)
         let expandedHeight = renderedHeight(isExpanded: true)
         XCTAssertGreaterThan(expandedHeight, collapsedHeight)
+        let fare = NSHostingView(rootView: ConnectionFareSection(
+            fares: [TransitConnectionFare(section: "Ostrava > Mošnov", tariffs: ["30 Kč"])],
+            isExpanded: .constant(false)
+        ).frame(width: 400))
+        fare.layoutSubtreeIfNeeded()
+        XCTAssertEqual(fare.fittingSize.height, collapsedHeight, accuracy: 1)
 
         var isExpanded = false
         let disclosure = ServiceInformationDisclosure(
@@ -1355,9 +1361,9 @@ final class KastanAppTests: XCTestCase {
                 set: { isExpanded = $0 }
             )
         )
-            .frame(width: 400, height: 28, alignment: .leading)
+            .frame(width: 400, height: collapsedHeight, alignment: .leading)
         let hostingView = NSHostingView(rootView: disclosure)
-        hostingView.frame = NSRect(x: 0, y: 0, width: 400, height: 28)
+        hostingView.frame = NSRect(x: 0, y: 0, width: 400, height: collapsedHeight)
         let window = NSWindow(
             contentRect: hostingView.frame,
             styleMask: .borderless,

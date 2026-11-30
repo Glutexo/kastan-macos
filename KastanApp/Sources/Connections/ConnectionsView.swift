@@ -2147,31 +2147,50 @@ struct ConnectionDetailWindowContent: View {
     }
 }
 
+/// Uses the same card and disclosure header in connection and service details.
+struct DetailDisclosureSection<Content: View>: View {
+    let title: LocalizedStringKey
+    let systemImage: String
+    @Binding var isExpanded: Bool
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        GroupBox {
+            DisclosureGroup(isExpanded: $isExpanded) {
+                content()
+                    .textSelection(.enabled)
+                    .padding(.top, 8)
+            } label: {
+                Label {
+                    Text(title)
+                } icon: {
+                    Image(systemName: systemImage)
+                        .frame(width: 18)
+                }
+                .font(.headline)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    withAnimation { isExpanded.toggle() }
+                }
+            }
+            .padding(4)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
 /// Presents the provider's notes for the complete itinerary in a single selectable disclosure.
 struct ConnectionInformationSection: View {
     let information: [TransitConnectionInformation]
     @Binding var isExpanded: Bool
 
     var body: some View {
-        GroupBox {
-            DisclosureGroup(isExpanded: $isExpanded) {
-                Text(NoteText.linkedContent(information))
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .lineSpacing(ServiceNotesView.informationLineSpacing)
-                    .textSelection(.enabled)
-                    .padding(.top, 8)
-            } label: {
-                Label("Connection information", systemImage: "info.circle")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
-                    .onTapGesture {
-                        withAnimation { isExpanded.toggle() }
-                    }
-            }
-            .padding(4)
-            .frame(maxWidth: .infinity, alignment: .leading)
+        DetailDisclosureSection(title: "Connection information", systemImage: "info.circle", isExpanded: $isExpanded) {
+            Text(NoteText.linkedContent(information))
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .lineSpacing(ServiceNotesView.informationLineSpacing)
         }
     }
 }
@@ -2211,22 +2230,8 @@ struct ConnectionFareSection: View {
     var showsSymbolsAsText = SymbolTextPreference.defaultValue
 
     var body: some View {
-        GroupBox {
-            DisclosureGroup(isExpanded: $isExpanded) {
-                fareTable
-                    .textSelection(.enabled)
-                    .padding(.top, 8)
-            } label: {
-                Label("Fare", systemImage: "ticket")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
-                    .onTapGesture {
-                        withAnimation { isExpanded.toggle() }
-                    }
-            }
-            .padding(4)
-            .frame(maxWidth: .infinity, alignment: .leading)
+        DetailDisclosureSection(title: "Fare", systemImage: "ticket", isExpanded: $isExpanded) {
+            fareTable
         }
     }
 

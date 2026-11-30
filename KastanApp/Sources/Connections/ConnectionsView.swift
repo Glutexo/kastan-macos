@@ -2155,7 +2155,7 @@ struct ConnectionInformationSection: View {
     var body: some View {
         GroupBox {
             DisclosureGroup(isExpanded: $isExpanded) {
-                Text(Self.linkedContent(information))
+                Text(NoteText.linkedContent(information))
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .lineSpacing(ServiceNotesView.informationLineSpacing)
@@ -2174,21 +2174,33 @@ struct ConnectionInformationSection: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
+}
 
-    /// Keeps detected telephone numbers live while applying the provider's explicitly linked words.
-    static func linkedContent(_ information: [TransitConnectionInformation]) -> AttributedString {
-        var result = AttributedString()
-        for (index, item) in information.enumerated() {
-            if index > 0 { result += AttributedString("\n") }
-            var row = NoteText.linkedContent(item.text)
-            for link in item.links {
-                if let range = row.range(of: link.label) {
-                    row[range].link = link.url
+/// Shows the provider's published restriction details without requiring a disclosure click.
+struct TrafficRestrictionsSection: View {
+    let restrictions: [TransitConnectionInformation]
+    let showsSymbolsAsText: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                if !showsSymbolsAsText {
+                    Text(verbatim: "⚠️")
+                        .accessibilityHidden(true)
                 }
+                Text("Traffic restrictions")
+                    .accessibilityAddTraits(.isHeader)
             }
-            result += row
+            .font(.headline)
+
+            Text(NoteText.linkedContent(restrictions))
+                .fixedSize(horizontal: false, vertical: true)
+                .lineSpacing(ServiceNotesView.informationLineSpacing)
+                .textSelection(.enabled)
         }
-        return result
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
     }
 }
 
@@ -2339,6 +2351,13 @@ struct ConnectionDetailView: View {
                     openStationTimetable: nil,
                     openDepartures: nil
                 )
+
+                if !detail.trafficRestrictions.isEmpty {
+                    TrafficRestrictionsSection(
+                        restrictions: detail.trafficRestrictions,
+                        showsSymbolsAsText: showsServiceInformationText
+                    )
+                }
 
                 if !detail.information.isEmpty {
                     ConnectionInformationSection(

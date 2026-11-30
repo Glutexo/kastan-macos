@@ -2516,7 +2516,7 @@ final class KastanAppTests: XCTestCase {
             ),
             TransitConnectionInformation(text: "Změna nástupiště při přestupu."),
         ]
-        let content = ConnectionInformationSection.linkedContent(information)
+        let content = NoteText.linkedContent(information)
         XCTAssertEqual(String(content.characters), information.map(\.text).joined(separator: "\n"))
         let linkedRuns = content.runs.filter { $0.link != nil }
         XCTAssertEqual(linkedRuns.map { String(content[$0.range].characters) },
@@ -2564,6 +2564,28 @@ final class KastanAppTests: XCTestCase {
             XCTAssertEqual(FareTariffPresentation.text(tariff, showsSymbolsAsText: false), expected)
             XCTAssertEqual(FareTariffPresentation.text(tariff, showsSymbolsAsText: true), tariff)
         }
+    }
+
+    func testTrafficRestrictionSectionKeepsTheProviderLinkAtCompactWidth() throws {
+        let url = try XCTUnwrap(URL(string: "https://www.cd.cz/jizdni-rad/omezeni-provozu/vyluka/25773/"))
+        let label = "Sedlnice – Mošnov, Ostrava Airport"
+        let restriction = TransitConnectionInformation(
+            text: "Na trase spojení je toto plánované omezení provozu: \(label)",
+            links: [.init(label: label, url: url)]
+        )
+        let content = NoteText.linkedContent([restriction])
+        let link = try XCTUnwrap(content.runs.first { $0.link != nil })
+        XCTAssertEqual(String(content[link.range].characters), label)
+        XCTAssertEqual(link.link, url)
+
+        let width = ConnectionDetailView.minimumWindowWidth - 48
+        let view = NSHostingView(rootView: TrafficRestrictionsSection(
+            restrictions: [restriction],
+            showsSymbolsAsText: false
+        ).frame(width: width))
+        view.layoutSubtreeIfNeeded()
+        XCTAssertEqual(view.fittingSize.width, width, accuracy: 1)
+        XCTAssertGreaterThan(view.fittingSize.height, 48)
     }
 
     func testConnectionFareDisclosureWrapsTariffsAtTheCompactDetailWidth() throws {

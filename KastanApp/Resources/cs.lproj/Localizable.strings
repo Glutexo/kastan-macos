@@ -257,6 +257,7 @@
 "Service ID" = "ID spoje";
 "Service information" = "Informace o spoji";
 "Connection information" = "Informace o spojení";
+"Traffic restrictions" = "Omezení provozu";
 "Retry loading connection details" = "Načíst podrobnosti spojení znovu";
 "Fare" = "Jízdné";
 "Section" = "Úsek";

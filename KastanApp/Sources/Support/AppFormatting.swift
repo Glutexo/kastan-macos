@@ -1795,6 +1795,22 @@ struct NoteText: View {
         Text(Self.linkedContent(value))
     }
 
+    /// Keeps detected telephone numbers live while applying the provider's explicitly linked words.
+    static func linkedContent(_ information: [TransitConnectionInformation]) -> AttributedString {
+        var result = AttributedString()
+        for (index, item) in information.enumerated() {
+            if index > 0 { result += AttributedString("\n") }
+            var row = linkedContent(item.text)
+            for link in item.links {
+                if let range = row.range(of: link.label) {
+                    row[range].link = link.url
+                }
+            }
+            result += row
+        }
+        return result
+    }
+
     /// Builds testable attributed content without interpreting timetable dates as phone numbers.
     static func linkedContent(_ value: String) -> AttributedString {
         guard let detector = try? NSDataDetector(

@@ -1061,6 +1061,8 @@ struct ServiceDetailView: View {
         let highlightedRange = routeHighlight?.range(in: service.stops)
         let departureIndex = routeHighlight?.departureIndex(in: service.stops)
         let highlightedColor = Color(idosHTMLColor: service.color) ?? .accentColor
+        let restrictionTexts = Set(service.trafficRestrictions.map(\.text))
+        let otherInformation = service.serviceInformation.filter { !restrictionTexts.contains($0.text) }
 
         return GeometryReader { viewport in
             ScrollViewReader { proxy in
@@ -1142,9 +1144,16 @@ struct ServiceDetailView: View {
                             }
                         }
 
-                        if !service.serviceInformation.isEmpty {
+                        if !service.trafficRestrictions.isEmpty {
+                            TrafficRestrictionsSection(
+                                restrictions: service.trafficRestrictions,
+                                showsSymbolsAsText: showsStopNoteText
+                            )
+                        }
+
+                        if !otherInformation.isEmpty {
                             ServiceInformationDisclosure(
-                                serviceInformation: service.serviceInformation,
+                                serviceInformation: otherInformation,
                                 timetableValidity: model.timetableValidity,
                                 serviceDateLimits: model.serviceDateLimits,
                                 serviceTimeZone: serviceTimeZone,

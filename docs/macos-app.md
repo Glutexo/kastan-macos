@@ -379,6 +379,9 @@ one ordinary provider is registered.
   opens the identical compact complete-route preview at the detail view's minimum supported width. An ordinary
   service click opens the selected service's detail window, including while
   another service-detail window is already open.
+- Connection and service detail windows and their Force Click previews show Traffic restrictions above the general
+  information when IDOS publishes a description. The section is visible immediately and keeps the original wording
+  and clickable links to the provider's notice.
 - The complete connection window shows Connection information beneath the service rows when IDOS publishes
   itinerary-wide remarks, including carrier contacts and links. Identical remarks appear once. Fare follows it
   when IDOS publishes indicative basic fares. Both sections start collapsed. Expand Fare to see each priced

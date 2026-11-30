@@ -320,8 +320,11 @@ struct ServiceSelection: Codable, Hashable, Identifiable {
     /// Preserves the exact provider-owned timetable needed to resolve an otherwise opaque service identifier.
     let timetable: TransitTimetable
     let highlight: ServiceRouteHighlight?
+    /// IDOS scopes warnings to the searched leg. Other selections use the complete service's notices.
+    private let legHasTrafficRestrictions: Bool?
 
     var dataSourceID: TransitDataSourceID { timetable.dataSourceID }
+    var includesTrafficRestrictions: Bool { legHasTrafficRestrictions != false }
 
     /// Qualifies provider-owned service identifiers for scene and SwiftUI identity.
     var id: AppTransitValueIdentity {
@@ -335,22 +338,38 @@ struct ServiceSelection: Codable, Hashable, Identifiable {
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.serviceID == rhs.serviceID &&
             lhs.timetable == rhs.timetable &&
-            lhs.highlight == rhs.highlight
+            lhs.highlight == rhs.highlight &&
+            lhs.legHasTrafficRestrictions == rhs.legHasTrafficRestrictions
     }
 
     func hash(into hasher: inout Hasher) {
         hasher.combine(id)
         hasher.combine(highlight)
+        hasher.combine(legHasTrafficRestrictions)
     }
 
     init(
         id: String,
         timetable: TransitTimetable = .defaultTimetable,
-        highlight: ServiceRouteHighlight? = nil
+        highlight: ServiceRouteHighlight? = nil,
+        legHasTrafficRestrictions: Bool? = nil
     ) {
         serviceID = id
         self.timetable = timetable
         self.highlight = highlight
+        self.legHasTrafficRestrictions = legHasTrafficRestrictions
+    }
+
+    init?(leg: TransitConnectionLeg, timetable: TransitTimetable) {
+        guard let id = leg.id else { return nil }
+        self.init(
+            id: id,
+            timetable: timetable,
+            highlight: ServiceRouteHighlight(fromStop: leg.fromStation, toStop: leg.toStation),
+            legHasTrafficRestrictions: timetable.dataSourceID == .idos
+                ? leg.serviceInformation.contains { $0.category == .trafficRestriction }
+                : nil
+        )
     }
 
     /// Reads the short-lived source-only representation without guessing an IDOS timetable for another provider.
@@ -371,6 +390,7 @@ struct ServiceSelection: Codable, Hashable, Identifiable {
         case timetable
         case dataSourceID
         case highlight
+        case legHasTrafficRestrictions
     }
 
     /// Restores selections saved before source identity was introduced as IDOS-backed services.
@@ -387,6 +407,7 @@ struct ServiceSelection: Codable, Hashable, Identifiable {
             self.timetable = Self.defaultTimetable(for: dataSourceID)
         }
         highlight = try container.decodeIfPresent(ServiceRouteHighlight.self, forKey: .highlight)
+        legHasTrafficRestrictions = try container.decodeIfPresent(Bool.self, forKey: .legHasTrafficRestrictions)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -395,6 +416,7 @@ struct ServiceSelection: Codable, Hashable, Identifiable {
         try container.encode(timetable, forKey: .timetable)
         try container.encode(timetable.dataSourceID, forKey: .dataSourceID)
         try container.encodeIfPresent(highlight, forKey: .highlight)
+        try container.encodeIfPresent(legHasTrafficRestrictions, forKey: .legHasTrafficRestrictions)
     }
 
     private static func defaultTimetable(for dataSourceID: TransitDataSourceID) -> TransitTimetable {
@@ -831,7 +853,8 @@ struct ServiceDetailView: View {
     @State private var isServiceInformationExpanded = false
     @State private var isFareExpanded = false
     @State private var fareLoadAttempt = 0
-    private let routeHighlight: ServiceRouteHighlight?
+    private let selection: ServiceSelection
+    private var routeHighlight: ServiceRouteHighlight? { selection.highlight }
     private let presentation: ResultDetailPresentation
     private let showsItemDetails: Bool
     private let showsStopNoteText: Bool
@@ -845,7 +868,7 @@ struct ServiceDetailView: View {
         showsStopNoteText: Bool,
         presentation: ResultDetailPresentation = .window
     ) {
-        routeHighlight = selection.highlight
+        self.selection = selection
         self.presentation = presentation
         self.showsItemDetails = showsItemDetails
         self.showsStopNoteText = showsStopNoteText
@@ -1061,8 +1084,12 @@ struct ServiceDetailView: View {
         let highlightedRange = routeHighlight?.range(in: service.stops)
         let departureIndex = routeHighlight?.departureIndex(in: service.stops)
         let highlightedColor = Color(idosHTMLColor: service.color) ?? .accentColor
+        let trafficRestrictions = selection.includesTrafficRestrictions ? service.trafficRestrictions : []
         let restrictionTexts = Set(service.trafficRestrictions.map(\.text))
-        let otherInformation = service.serviceInformation.filter { !restrictionTexts.contains($0.text) }
+        let otherInformation = service.serviceInformation.filter {
+            !restrictionTexts.contains($0.text) &&
+                (selection.includesTrafficRestrictions || $0.category != .trafficRestriction)
+        }
 
         return GeometryReader { viewport in
             ScrollViewReader { proxy in
@@ -1144,9 +1171,9 @@ struct ServiceDetailView: View {
                             }
                         }
 
-                        if !service.trafficRestrictions.isEmpty {
+                        if !trafficRestrictions.isEmpty {
                             TrafficRestrictionsSection(
-                                restrictions: service.trafficRestrictions,
+                                restrictions: trafficRestrictions,
                                 showsSymbolsAsText: showsStopNoteText
                             )
                         }

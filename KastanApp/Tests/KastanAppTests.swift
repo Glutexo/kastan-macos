@@ -7991,6 +7991,31 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(positionedHeight, naturalHeight, accuracy: 1)
     }
 
+    func testTrafficRestrictionScopeFollowsTheSelectedIDOSLeg() throws {
+        let timetable = IDOSTimetable(slug: "vlaky", displayName: "Trains")
+        var leg = TransitConnectionLeg(
+            name: "S4 (Os 3008)",
+            id: "service-3008",
+            departureTime: "16:57",
+            fromStation: "Ostrava hl.n.",
+            arrivalTime: "17:07",
+            toStation: "Ostrava-Svinov"
+        )
+        let unaffected = try XCTUnwrap(ServiceSelection(leg: leg, timetable: timetable))
+        let restored = try JSONDecoder().decode(ServiceSelection.self, from: JSONEncoder().encode(unaffected))
+        XCTAssertFalse(unaffected.includesTrafficRestrictions)
+        XCTAssertFalse(restored.includesTrafficRestrictions)
+
+        leg.departureTime = "17:08"
+        leg.fromStation = "Ostrava-Svinov"
+        leg.arrivalTime = "17:31"
+        leg.toStation = "Mošnov,Ostrava Airport"
+        leg.serviceInformation = [TransitServiceInformation(text: "Omezení provozu")]
+        let affected = try XCTUnwrap(ServiceSelection(leg: leg, timetable: timetable))
+        XCTAssertTrue(affected.includesTrafficRestrictions)
+        XCTAssertTrue(ServiceSelection(id: affected.serviceID, timetable: timetable).includesTrafficRestrictions)
+    }
+
     func testServiceSelectionRoundTripsThroughWindowState() throws {
         let timetable = IDOSTimetable(slug: "vlaky", displayName: "Trains")
         let selection = ServiceSelection(
@@ -8024,6 +8049,7 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(decoded.serviceID, "legacy-service")
         XCTAssertEqual(decoded.timetable, .defaultTimetable)
         XCTAssertEqual(decoded.dataSourceID, .idos)
+        XCTAssertTrue(decoded.includesTrafficRestrictions)
         XCTAssertEqual(
             decoded.id,
             AppTransitValueIdentity(

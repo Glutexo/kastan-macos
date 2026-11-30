@@ -381,7 +381,8 @@ one ordinary provider is registered.
   another service-detail window is already open.
 - Connection and service detail windows and their Force Click previews show Traffic restrictions above the general
   information when IDOS publishes a description. The section is visible immediately and keeps the original wording
-  and clickable links to the provider's notice.
+  and clickable links to the provider's notice. A service opened from a connection shows the section when IDOS
+  marks that connection leg as affected. The complete connection shows the notices published for the itinerary.
 - The complete connection window shows Connection information beneath the service rows when IDOS publishes
   itinerary-wide remarks, including carrier contacts and links. Identical remarks appear once. Fare follows it
   when IDOS publishes indicative basic fares. Both sections start collapsed. Expand Fare to see each priced

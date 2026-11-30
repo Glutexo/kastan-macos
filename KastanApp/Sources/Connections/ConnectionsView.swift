@@ -2731,16 +2731,7 @@ private struct ConnectionLegRow: View {
 
     private var selection: ServiceSelection? {
         guard client.descriptor.supports(.serviceDetails) else { return nil }
-        return leg.id.map {
-            ServiceSelection(
-                id: $0,
-                timetable: timetable,
-                highlight: ServiceRouteHighlight(
-                    fromStop: leg.fromStation,
-                    toStop: leg.toStation
-                )
-            )
-        }
+        return ServiceSelection(leg: leg, timetable: timetable)
     }
 
     private var stationTimetableAction: ((StationTimetableOpenDestination) -> Void)? {

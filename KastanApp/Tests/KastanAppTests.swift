@@ -8572,6 +8572,155 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(cityRequest?.via, ["Pardubice"])
     }
 
+    func testEveryPublishedIDOSTimetableCombinationUpdatesEditorAndSearchRequest() async throws {
+        typealias Option = TransitConnectionOption
+        typealias Mode = TransitConnectionTransportMode
+
+        // One timetable per distinct combination published by the IDOS Connections form on 2026-11-30.
+        let common: Set<Option> = [
+            .onlyDirect, .via, .transportModeFilters, .carrierFilter, .lineFilter,
+            .maximumTransfers, .minimumTransferTime, .maximumTransferTime,
+            .maximumWalkingTime, .walkToNearbyStops, .sameNameWalkingTransfersOnly, .preferBusyRoutes,
+        ]
+        let lowFloor: Set<Option> = [.lowFloorConnectionsOnly]
+        let accessible = lowFloor.union([.wheelchairAccessibleConnectionsOnly])
+        let busOptions = lowFloor.union([.connectionsForPassengersWithBicycles])
+        let railPassengerOptions: Set<Option> = [
+            .trainConnectionsForWheelchairPassengers, .trainConnectionsForPassengersWithChildren,
+            .connectionsForPassengersWithBicycles,
+        ]
+        let railOptions = railPassengerOptions.union([.bedOrCouchettePreference, .trainsWithoutCompulsoryReservationOnly])
+        let mixedOptions = railOptions.union(lowFloor).union([.preferTrainsOverBuses])
+        let regionalOptions = railPassengerOptions.union(lowFloor).union([.maximumCityWalkingTime, .preferTrainsOverBuses])
+        let accessibleRegionalOptions = regionalOptions.union([.wheelchairAccessibleConnectionsOnly])
+        let rail: Set<Mode> = [
+            .highestQualityTrain, .higherQualityTrain, .interregionalTrain, .regionalTrain, .bus, .ship, .other,
+        ]
+        let buses: Set<Mode> = [.localBus, .longDistanceBus, .internationalBus]
+        let tramAndTrolley: Set<Mode> = [.cityTram, .cityTrolleybus]
+        let cityTramBusTrolley = tramAndTrolley.union([.cityBus])
+        let cityWithShipAndTrain = cityTramBusTrolley.union([.cityShip, .cityTrain])
+        let urbanWithoutDemand = Set(Mode.allCases.filter { $0.group == .cityTransport }).subtracting([.cityDemandResponsive])
+        let railAndBus = rail.union(buses)
+        let profiles: [(slug: String, options: Set<Option>, modes: Set<Mode>)] = [
+            ("vlakyautobusymhdvse", mixedOptions.union([.maximumCityWalkingTime]), Set(Mode.allCases)),
+            ("vlaky", railOptions, rail),
+            ("autobusy", busOptions, buses.union(tramAndTrolley).union([.cityDemandResponsive])),
+            ("vlakyautobusy", mixedOptions, railAndBus.union(tramAndTrolley).union([.cityDemandResponsive])),
+            ("pid", accessibleRegionalOptions, railAndBus.union(urbanWithoutDemand)),
+            ("idsjmk", busOptions.union(accessible), buses.union(cityWithShipAndTrain).union([.cityDemandResponsive])),
+            ("odis", accessibleRegionalOptions, railAndBus.union(cityTramBusTrolley).union([.cityCableway])),
+            ("idol", regionalOptions, railAndBus.union(cityTramBusTrolley).union([.cityDemandResponsive])),
+            ("idsok", regionalOptions, railAndBus.union(cityTramBusTrolley)),
+            ("duk", regionalOptions, railAndBus.union(cityTramBusTrolley).union([.cityCableway, .cityShip])),
+            ("idzk", regionalOptions, railAndBus.union([.cityBus])),
+            ("ostrava", accessible, cityTramBusTrolley),
+            ("adamov", [], cityWithShipAndTrain),
+            ("as", [], [.cityBus]),
+            ("benesov", lowFloor, urbanWithoutDemand),
+            ("bilina", lowFloor, [.cityBus]),
+            ("ceskebudejovice", lowFloor, [.cityBus, .cityTrolleybus]),
+            ("hodonin", accessible, cityWithShipAndTrain),
+            ("hradeckralove", [], [.cityBus, .cityTrolleybus]),
+            ("jablonec", lowFloor, [.cityBus, .cityDemandResponsive]),
+            ("karlovyvary", [], [.cityBus, .cityCableway]),
+            ("kolin", accessible, urbanWithoutDemand),
+            ("liberec", lowFloor, [.cityTram, .cityBus, .cityDemandResponsive]),
+            ("most", lowFloor, [.cityTram, .cityBus]),
+            ("plzen", lowFloor, cityTramBusTrolley),
+            ("trinec", lowFloor, [.cityBus, .cityCableway]),
+            ("ustinadlabem", lowFloor, [.cityBus, .cityCableway, .cityTrolleybus]),
+        ]
+
+        struct PublishedForms: IDOSClienting {
+            let descriptor = TransitDataSourceDescriptor.idos
+            let recorder: MockIDOSClient
+            let forms: [String: TransitConnectionSearchOptions]
+
+            func knownConnectionSearchOptions(for timetable: TransitTimetable) -> TransitConnectionSearchOptions? {
+                nil
+            }
+
+            func connectionSearchOptions(
+                for timetable: TransitTimetable,
+                language: TransitLanguage
+            ) async throws -> TransitConnectionSearchOptions {
+                try XCTUnwrap(forms[timetable.slug], timetable.slug)
+            }
+
+            func findConnectionsPage(
+                request: TransitConnectionRequest,
+                language: TransitLanguage
+            ) async throws -> TransitConnectionPage {
+                try await recorder.findConnectionsPage(request: request, language: language)
+            }
+        }
+
+        let recorder = MockIDOSClient()
+        let forms = Dictionary(uniqueKeysWithValues: profiles.map { profile in
+            let options = TransitConnectionSearchOptions(
+                options: common.union(profile.options),
+                transportModes: profile.modes
+            )
+            return (profile.slug, options)
+        })
+        let model = ConnectionsViewModel(client: PublishedForms(recorder: recorder, forms: forms))
+        model.from = "Praha"
+        model.to = "Brno"
+        for profile in profiles {
+            model.timetable = try IDOSTimetable.resolve(profile.slug)
+            // Populate a draft as if the user had previously selected every timetable-dependent condition.
+            model.journeyOptions = [JourneyOptionEntry(viaPlace: "Pardubice")] +
+                Mode.allCases.map { JourneyOptionEntry(kind: .transportMode, transportMode: $0) } +
+                JourneyConnectionRequirement.allCases.filter { $0 != .withoutBedsOrCouchettes }.map {
+                    JourneyOptionEntry(kind: .onlyConnections, connectionRequirement: $0)
+                } + [
+                    JourneyOptionEntry(kind: .walkingDistances, walkingConstraint: .maximumCityWalkingTime),
+                    JourneyOptionEntry(kind: .preference, preference: .trainsOverBuses),
+                ]
+            await model.loadConnectionSearchOptions()
+
+            let message = "IDOS timetable: \(profile.slug)"
+            XCTAssertTrue(model.supportsOnlyDirect, message)
+            XCTAssertEqual(Set(model.supportedTransportModes), profile.modes, message)
+            XCTAssertEqual(Set(model.journeyOptions.filter { $0.kind == .transportMode }.map(\.transportMode)),
+                           profile.modes, message)
+            XCTAssertEqual(Set(model.supportedTransferConstraints), Set(JourneyTransferConstraint.allCases), message)
+            XCTAssertEqual(Set(model.supportedWalkingConstraints), Set(JourneyWalkingConstraint.allCases.filter {
+                $0 != .maximumCityWalkingTime || profile.options.contains(.maximumCityWalkingTime)
+            }), message)
+            XCTAssertEqual(Set(model.supportedConnectionRequirements), Set(JourneyConnectionRequirement.allCases.filter {
+                profile.options.contains($0.transitConnectionOption)
+            }), message)
+            XCTAssertEqual(Set(model.supportedJourneyPreferences.map(\.transitConnectionOption)),
+                           profile.options.intersection([.preferTrainsOverBuses]).union([.preferBusyRoutes]), message)
+            XCTAssertEqual(model.supportedJourneyOptionKinds.contains(.onlyConnections),
+                           !model.supportedConnectionRequirements.isEmpty, message)
+            XCTAssertTrue([.via, .carriers, .lines].allSatisfy(model.supportedJourneyOptionKinds.contains), message)
+
+            await model.search()
+            let submitted = await recorder.lastConnectionRequest
+            let request = try XCTUnwrap(submitted, message)
+            XCTAssertEqual(request.timetable.slug, profile.slug, message)
+            XCTAssertEqual(request.via, ["Pardubice"], message)
+            XCTAssertEqual(Set(request.transportModeFilter?.modes ?? []), profile.modes, message)
+            XCTAssertEqual(request.maximumCityWalkingTime, profile.options.contains(.maximumCityWalkingTime) ? 10 : nil, message)
+            XCTAssertEqual(request.bedOrCouchettePreference, profile.options.contains(.bedOrCouchettePreference) ? .use : nil, message)
+            let toggles: [(Option, Bool?)] = [
+                (.wheelchairAccessibleConnectionsOnly, request.wheelchairAccessibleConnectionsOnly),
+                (.lowFloorConnectionsOnly, request.lowFloorConnectionsOnly),
+                (.trainConnectionsForWheelchairPassengers, request.trainConnectionsForWheelchairPassengers),
+                (.trainConnectionsForPassengersWithChildren, request.trainConnectionsForPassengersWithChildren),
+                (.connectionsForPassengersWithBicycles, request.connectionsForPassengersWithBicycles),
+                (.trainsWithoutCompulsoryReservationOnly, request.trainsWithoutCompulsoryReservationOnly),
+                (.preferTrainsOverBuses, request.preferTrainsOverBuses),
+            ]
+            for (option, submittedValue) in toggles {
+                XCTAssertEqual(submittedValue, profile.options.contains(option) ? true : nil, "\(message), \(option)")
+            }
+        }
+    }
+
     func testJourneyOptionRowsCanBeAddedAndRemovedWithoutDroppingTheLastField() {
         let model = ConnectionsViewModel(client: MockIDOSClient(), calendarImporter: RecordingCalendarImporter())
         let firstID = model.journeyOptions[0].id

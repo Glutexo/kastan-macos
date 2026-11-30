@@ -91,6 +91,9 @@ one ordinary provider is registered.
   timetable. The two accommodation subchoices are mutually exclusive because they configure opposite values of the same
   IDOS control; omitting both leaves it unrestricted. Kaštan loads the published search options from IDOS when the
   timetable changes. Once they load, it keeps the rows supported by the new timetable and removes unavailable rows.
+  For example, Trains, Trains + Buses, and All timetables offer accommodation and compulsory-reservation filters.
+  PID and IDS JMK offer the separate wheelchair-accessible connections filter. Both the additional filters and
+  the individual means of transport depend on the selected timetable.
   If the form fails to load, use Retry journey options to load it again.
   Both group headings use the same non-interactive native treatment as timetable-menu groups, while separators keep
   ungrouped Via and the groups visually distinct. Via presents the same timetable-aware IDOS place suggestions and

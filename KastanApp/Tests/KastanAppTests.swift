@@ -6662,6 +6662,49 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(ResultPreviewLayout.serviceSize, CGSize(width: 400, height: 560))
     }
 
+    func testConnectionCardMakesRoomForAReplacementBusNoticeOnlyOnTheAffectedLeg() {
+        func cardHeight(for leg: TransitConnectionLeg) -> CGFloat {
+            var result = connection(id: "replacement-bus-overview")
+            result.legs = [leg]
+            let card = ConnectionCard(
+                number: 1,
+                connection: result,
+                timetable: .defaultTimetable,
+                client: MockIDOSClient(),
+                isShortest: false,
+                showsConnectionBadges: false,
+                showsItemDetails: false,
+                showsServiceInformationText: false,
+                showsStopNoteText: false,
+                isPerformingAction: false,
+                timeFrameCoordinateSpace: nil,
+                openConnection: {},
+                openService: { _ in },
+                performEmailAction: { _ in },
+                performCalendarAction: { _ in },
+                performPDFAction: { _ in },
+                fallbackServiceDate: nil,
+                openStationTimetable: nil,
+                openDepartures: nil
+            )
+            return NSHostingView(rootView: card.frame(width: 400)).fittingSize.height
+        }
+
+        var leg = TransitConnectionLeg(
+            name: "S4 (Os 3008)",
+            id: "vlaky:train-3008",
+            transportMode: .train,
+            departureTime: "16:57",
+            fromStation: "Ostrava hl.n.",
+            arrivalTime: "17:31",
+            toStation: "Mošnov,Ostrava Airport"
+        )
+        let heightWithoutNotice = cardHeight(for: leg)
+        leg.serviceInformation = [TransitServiceInformation(text: "alternate bus service")]
+
+        XCTAssertGreaterThan(cardHeight(for: leg), heightWithoutNotice + 14)
+    }
+
     func testConnectionRouteSummaryAppearsOnlyWhenItAddsEndpointInformation() {
         var result = connection(id: "route-summary")
         XCTAssertTrue(ConnectionResultsPresentation.showsRouteSummary(for: result))

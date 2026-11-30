@@ -339,11 +339,12 @@ one ordinary provider is registered.
   clearly with either endpoint and IDOS does not show in connection results. Station-board
   rows still reveal via descriptions, station-scoped
   tariff zones, and platforms or stands. Both row types always preserve the passenger facilities and restrictions
-  printed beside a service by IDOS. They show semantic emoji by default, expose the complete wording to VoiceOver and
-  on hover, and Option-clicking an emoji opens a selectable popover with the exact phrase, regular-expression, or
-  structural classifier rule that matched the IDOS wording. The concise popover neither repeats that wording nor
-  substitutes the resulting category name or emoji for the rule. Low-floor vehicle notices use ♿, the same marker as
-  other accessibility wording, instead of the generic ℹ️ marker. The global, persistent Replace symbols with text
+  printed beside a service by IDOS. In connection results, a replacement bus notice appears between the departure
+  and arrival of the leg for which IDOS reports it. Service symbols use semantic emoji by default and expose the
+  complete wording to VoiceOver and on hover. Option-clicking an emoji opens a selectable popover with the exact
+  phrase, regular-expression, or structural classifier rule that matched the IDOS wording. The concise popover
+  neither repeats that wording nor substitutes the resulting category name or emoji for the rule. Low-floor vehicle
+  notices use ♿, the same marker as other accessibility wording, instead of the generic ℹ️ marker. The global, persistent Replace symbols with text
   setting replaces those service symbols and recognized
   stop-note emoji with the complete wording supplied by IDOS; the setting is off initially. It applies equally to
   connection results, station boards, station timetables, complete result windows, and Force Click previews. Station

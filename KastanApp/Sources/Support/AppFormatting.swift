@@ -1086,6 +1086,23 @@ struct ServiceInformationSummary: View {
     }
 }
 
+/// Keeps an affected leg or route's replacement bus notice visible alongside its stop information.
+struct ReplacementBusNotice: View {
+    let notices: [TransitServiceInformation]
+    let showsText: Bool
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ServiceInformationSummary(values: notices, showsText: showsText)
+            if !showsText {
+                Text("Alternate bus service")
+                    .font(.callout.weight(.medium))
+            }
+        }
+        .help(ServiceInformationPresentation(values: notices).helpText)
+    }
+}
+
 /// Keeps common stop properties next to the stop name while retaining any note that cannot be
 /// represented unambiguously by a passenger-facing symbol.
 struct StopNotePresentation: Equatable {

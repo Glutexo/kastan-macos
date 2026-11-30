@@ -2774,7 +2774,12 @@ private struct ConnectionLegRow: View {
     }
 
     private func rowButton(selection: ServiceSelection?) -> some View {
-        Button {
+        let replacementNotices = leg.serviceInformation.filter { $0.category == .replacementBus }
+        let otherServiceInformation = leg.serviceInformation.filter { $0.category != .replacementBus }
+        let timeWidth: CGFloat = 48
+        let timeSpacing: CGFloat = 8
+
+        return Button {
             guard !suppressesPrimaryAction else {
                 suppressesPrimaryAction = false
                 return
@@ -2802,7 +2807,7 @@ private struct ConnectionLegRow: View {
                             .font(.headline)
                         if !showsServiceInformationText {
                             ServiceInformationSummary(
-                                values: leg.serviceInformation,
+                                values: otherServiceInformation,
                                 showsText: false
                             )
                         }
@@ -2821,21 +2826,25 @@ private struct ConnectionLegRow: View {
                     }
                     if showsServiceInformationText {
                         ServiceInformationSummary(
-                            values: leg.serviceInformation,
+                            values: otherServiceInformation,
                             showsText: true
                         )
                     }
                     VStack(alignment: .leading, spacing: 3) {
-                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        HStack(alignment: .firstTextBaseline, spacing: timeSpacing) {
                             Text(leg.departureTime)
                                 .font(.body.bold().monospacedDigit())
-                                .frame(width: 48, alignment: .leading)
+                                .frame(width: timeWidth, alignment: .leading)
                             Text(leg.fromStation)
                         }
-                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        if !replacementNotices.isEmpty {
+                            ReplacementBusNotice(notices: replacementNotices, showsText: showsServiceInformationText)
+                                .padding(.leading, timeWidth + timeSpacing)
+                        }
+                        HStack(alignment: .firstTextBaseline, spacing: timeSpacing) {
                             Text(leg.arrivalTime)
                                 .font(.body.bold().monospacedDigit())
-                                .frame(width: 48, alignment: .leading)
+                                .frame(width: timeWidth, alignment: .leading)
                             Text(leg.toStation)
                         }
                     }

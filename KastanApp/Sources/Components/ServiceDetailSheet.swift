@@ -909,14 +909,7 @@ struct ServiceDetailView: View {
                 if !notices.isEmpty || showsPrint {
                     HStack {
                         if !notices.isEmpty {
-                            HStack(spacing: 6) {
-                                ServiceInformationSummary(values: notices, showsText: showsStopNoteText)
-                                if !showsStopNoteText {
-                                    Text("Alternate bus service")
-                                        .font(.callout.weight(.medium))
-                                }
-                            }
-                            .help(ServiceInformationPresentation(values: notices).helpText)
+                            ReplacementBusNotice(notices: notices, showsText: showsStopNoteText)
                         }
                         Spacer(minLength: 0)
                         if showsPrint {

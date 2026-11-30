@@ -878,6 +878,7 @@ struct ServiceNotesView: View {
     let timetableValidity: TransitTimetableValidity?
     let serviceDateLimits: TransitServiceDateLimits?
     let serviceTimeZone: TimeZone?
+    let showsSymbolsAsText: Bool
     /// Prevents dated service details from falling back to prose when exact provider data is absent.
     let requiresExactServiceOperatingDays: Bool
     /// Retains validity information from sibling remark sections when their visible text is split.
@@ -898,6 +899,7 @@ struct ServiceNotesView: View {
         timetableValidity: TransitTimetableValidity? = nil,
         serviceDateLimits: TransitServiceDateLimits? = nil,
         serviceTimeZone: TimeZone? = nil,
+        showsSymbolsAsText: Bool = SymbolTextPreference.defaultValue,
         requiresExactServiceOperatingDays: Bool = false,
         calendarContext: [String]? = nil
     ) {
@@ -906,6 +908,7 @@ struct ServiceNotesView: View {
         self.timetableValidity = timetableValidity
         self.serviceDateLimits = serviceDateLimits
         self.serviceTimeZone = serviceTimeZone
+        self.showsSymbolsAsText = showsSymbolsAsText
         self.requiresExactServiceOperatingDays = requiresExactServiceOperatingDays
         self.calendarContext = calendarContext ?? notes
     }
@@ -963,7 +966,7 @@ struct ServiceNotesView: View {
                     for: serviceCalendar,
                     destination: Self.calendarDestination(for: index)
                 )
-            } else if information.category == .borderCrossing,
+            } else if !showsSymbolsAsText, information.category == .borderCrossing,
                       let flagNote = Self.borderFlagContent(note, at: index) {
                 content += flagNote
             } else {

@@ -409,6 +409,7 @@ struct StationTimetablesView: View {
                     values: result.notes,
                     calendarContext: result.notes + result.explanations,
                     serviceTimeZone: client.serviceTimeZone,
+                    showsSymbolsAsText: showsStopNoteText,
                     isExpanded: $isNotesExpanded
                 )
             }
@@ -731,6 +732,7 @@ struct StationTimetablesView: View {
                     values: result.explanations,
                     calendarContext: result.notes + result.explanations,
                     serviceTimeZone: client.serviceTimeZone,
+                    showsSymbolsAsText: showsStopNoteText,
                     isExpanded: $isExplanationsExpanded
                 )
                 .padding(.top, 8)
@@ -1729,6 +1731,7 @@ struct StationTimetableRemarksDisclosure: View {
     let values: [String]
     let calendarContext: [String]
     let serviceTimeZone: TimeZone?
+    let showsSymbolsAsText: Bool
     @Binding var isExpanded: Bool
 
     /// Creates a disclosure whose service calendar follows the source civil time zone when known.
@@ -1738,6 +1741,7 @@ struct StationTimetableRemarksDisclosure: View {
         values: [String],
         calendarContext: [String],
         serviceTimeZone: TimeZone? = nil,
+        showsSymbolsAsText: Bool = SymbolTextPreference.defaultValue,
         isExpanded: Binding<Bool>
     ) {
         self.title = title
@@ -1745,6 +1749,7 @@ struct StationTimetableRemarksDisclosure: View {
         self.values = values
         self.calendarContext = calendarContext
         self.serviceTimeZone = serviceTimeZone
+        self.showsSymbolsAsText = showsSymbolsAsText
         _isExpanded = isExpanded
     }
 
@@ -1753,6 +1758,7 @@ struct StationTimetableRemarksDisclosure: View {
             ServiceNotesView(
                 notes: values,
                 serviceTimeZone: serviceTimeZone,
+                showsSymbolsAsText: showsSymbolsAsText,
                 calendarContext: calendarContext
             )
                 .textSelection(.enabled)

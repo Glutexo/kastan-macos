@@ -423,7 +423,7 @@ one ordinary provider is registered.
   family and bicycle services,
   tickets, baggage, passenger and reservation restrictions, cancellation policies, routes including skipped-stop
   instructions, carriers, and calendar-backed operating rules. Country codes in border-crossing notes appear as flags.
-  Click the flags to read the original note in a popover.
+  Click the flags to read the original note in a popover. Replace symbols with text displays the original country codes.
   Warning headings such as `UPOZORNĚNÍ:` use ⚠️, and notes requiring passengers to book stops marked with a phone
   symbol use 📞. Both markers also appear in station timetable notes.
   When a structured data source supplies those categories directly, the app retains them unchanged instead of
@@ -534,16 +534,16 @@ make source-zip
 ```
 
 Plain `make` is equivalent to `make dist` and creates both downloads. The artifact names use the app's current
-marketing version and are written to `dist/`. For version `0.11.5`,
-`make dmg` creates `kastan-0.11.5-macos.dmg` with a Release build stored as `Kastan.app` and displayed as `Kaštan`
+marketing version and are written to `dist/`. For version `0.11.6`,
+`make dmg` creates `kastan-0.11.6-macos.dmg` with a Release build stored as `Kastan.app` and displayed as `Kaštan`
 for both Apple Silicon and Intel Macs. The image also contains an Applications shortcut. Xcode gives this local
 build an ad-hoc signature that preserves the app sandbox and hardened runtime, but it is not signed with an Apple
 Developer ID or notarized.
 Gatekeeper can therefore require the user to explicitly approve the first launch; a seamless public download
 requires a Developer ID certificate and Apple notarization outside this workflow.
 
-`make source-zip` creates `kastan-0.11.5-source.zip` from the current Git `HEAD`. The archive has a top-level
-`kastan-0.11.5/` directory and contains the tracked app sources, documentation, and lockfile for the Swift library dependency.
+`make source-zip` creates `kastan-0.11.6-source.zip` from the current Git `HEAD`. The archive has a top-level
+`kastan-0.11.6/` directory and contains the tracked app sources, documentation, and lockfile for the Swift library dependency.
 It intentionally excludes uncommitted changes, Git metadata, dependency caches, and build or distribution artifacts.
 To keep the two downloads aligned, `make dist` requires a clean Git worktree before it creates either artifact.
 The individual `make dmg` target can still package an app with local changes during development.

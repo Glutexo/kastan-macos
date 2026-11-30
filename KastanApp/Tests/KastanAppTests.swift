@@ -2321,6 +2321,15 @@ final class KastanAppTests: XCTestCase {
             ServiceInformationRuleLink.destination(for: 1),
             flagLink,
         ])
+
+        let textual = ServiceNotesView(
+            notes: information.map(\.text),
+            serviceInformation: information,
+            showsSymbolsAsText: true
+        ).linkedContent
+        XCTAssertNotNil(textual.range(of: information[1].text))
+        XCTAssertNil(textual.range(of: "🇨🇿 🇸🇰"))
+        XCTAssertFalse(textual.runs.compactMap(\.link).contains(flagLink))
     }
 
     func testNonDatedAndOutOfValidityNotesDoNotOfferServiceCalendars() {

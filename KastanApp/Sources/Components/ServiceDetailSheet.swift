@@ -1184,6 +1184,7 @@ struct ServiceDetailView: View {
                                 timetableValidity: model.timetableValidity,
                                 serviceDateLimits: model.serviceDateLimits,
                                 serviceTimeZone: serviceTimeZone,
+                                showsSymbolsAsText: showsStopNoteText,
                                 isExpanded: $isServiceInformationExpanded
                             )
                         }
@@ -1334,6 +1335,7 @@ struct ServiceInformationDisclosure: View {
     let timetableValidity: TransitTimetableValidity?
     let serviceDateLimits: TransitServiceDateLimits?
     let serviceTimeZone: TimeZone?
+    let showsSymbolsAsText: Bool
     @Binding var isExpanded: Bool
 
     init(
@@ -1341,6 +1343,7 @@ struct ServiceInformationDisclosure: View {
         timetableValidity: TransitTimetableValidity? = nil,
         serviceDateLimits: TransitServiceDateLimits? = nil,
         serviceTimeZone: TimeZone? = nil,
+        showsSymbolsAsText: Bool = SymbolTextPreference.defaultValue,
         isExpanded: Binding<Bool>
     ) {
         self.notes = notes
@@ -1348,6 +1351,7 @@ struct ServiceInformationDisclosure: View {
         self.timetableValidity = timetableValidity
         self.serviceDateLimits = serviceDateLimits
         self.serviceTimeZone = serviceTimeZone
+        self.showsSymbolsAsText = showsSymbolsAsText
         _isExpanded = isExpanded
     }
 
@@ -1357,6 +1361,7 @@ struct ServiceInformationDisclosure: View {
         timetableValidity: TransitTimetableValidity? = nil,
         serviceDateLimits: TransitServiceDateLimits? = nil,
         serviceTimeZone: TimeZone? = nil,
+        showsSymbolsAsText: Bool = SymbolTextPreference.defaultValue,
         isExpanded: Binding<Bool>
     ) {
         notes = serviceInformation.map(\.text)
@@ -1364,6 +1369,7 @@ struct ServiceInformationDisclosure: View {
         self.timetableValidity = timetableValidity
         self.serviceDateLimits = serviceDateLimits
         self.serviceTimeZone = serviceTimeZone
+        self.showsSymbolsAsText = showsSymbolsAsText
         _isExpanded = isExpanded
     }
 
@@ -1375,6 +1381,7 @@ struct ServiceInformationDisclosure: View {
                 timetableValidity: timetableValidity,
                 serviceDateLimits: serviceDateLimits,
                 serviceTimeZone: serviceTimeZone,
+                showsSymbolsAsText: showsSymbolsAsText,
                 requiresExactServiceOperatingDays: true
             )
         }

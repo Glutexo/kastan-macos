@@ -2289,6 +2289,29 @@ final class KastanAppTests: XCTestCase {
         XCTAssertTrue(links.contains(where: isKODISWebLink))
     }
 
+    func testSelectableServiceNoteFlowKeepsTheSlovakBorderAbbreviationUnlinked() throws {
+        let information = [
+            TransitServiceInformation(text: "vlak je provozován na komerční riziko dopravce nebo na základě nabídkového řízení"),
+            TransitServiceInformation(text: "pohraniční přechodový bod [CZ/SK]: Čadca št.hr."),
+        ]
+        let view = ServiceNotesView(
+            notes: information.map(\.text),
+            serviceInformation: information,
+            timetableValidity: IDOSTimetableValidity(
+                validFrom: serviceDate(2025, 12, 14),
+                validThrough: serviceDate(2026, 12, 12)
+            ),
+            requiresExactServiceOperatingDays: true
+        )
+        let content = view.linkedContent
+        let abbreviation = try XCTUnwrap(content.range(of: "št.hr."))
+        XCTAssertTrue(content[abbreviation].runs.allSatisfy { $0.link == nil })
+        XCTAssertEqual(content.runs.compactMap(\.link), [
+            ServiceInformationRuleLink.destination(for: 0),
+            ServiceInformationRuleLink.destination(for: 1),
+        ])
+    }
+
     func testNonDatedAndOutOfValidityNotesDoNotOfferServiceCalendars() {
         XCTAssertNil(StationTimetableServiceCalendar(
             note: "A: jede jen do zastávky Háje",

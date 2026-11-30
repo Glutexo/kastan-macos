@@ -1149,6 +1149,7 @@ struct ServiceDetailView: View {
                             ConnectionFareSection(
                                 fares: model.fares,
                                 isExpanded: $isFareExpanded,
+                                showsSymbolsAsText: showsStopNoteText,
                                 loadError: model.fareLoadError,
                                 retry: { fareLoadAttempt += 1 }
                             )

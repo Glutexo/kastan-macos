@@ -875,8 +875,35 @@ extension View {
     }
 }
 
-/// Defines one application-wide persisted choice for replacing compact service and stop symbols
-/// with the complete wording supplied by IDOS.
+/// Marks ticket and payment phrases in the provider's fare text without replacing their wording.
+enum FareTariffPresentation {
+    private static let symbols: [(pattern: NSRegularExpression, emoji: String)] = [
+        (#"\b(?:papírov\p{L}+\s+(?:jízdenk\p{L}*|jízdenek|doklad\p{L}*)|paper\s+tickets?)\b"#, "🎫"),
+        (#"\b(?:hotovost(?:i|í)?|hotovostn\p{L}+\s+platb\p{L}+|cash(?:\s+payments?)?)\b"#, "💵"),
+        (#"\b(?:(?:platební|bankovní|kreditní|debetní)\s+kart\p{L}+|platb\p{L}*\s+kartou|"#
+            + #"(?:payment|credit|debit|bank|contactless)\s+cards?|payments?\s+by\s+card)\b"#, "💳"),
+        (#"\b(?:(?:dopravní|čipov\p{L}+)\s+kart\p{L}+|ODISk\p{L}+|(?:transit|smart|travel)\s+cards?)\b"#, "🪪"),
+        (#"\b(?:(?:elektronick\p{L}+|mobiln\p{L}+)\s+(?:jízdenk\p{L}*|jízdenek|aplikac\p{L}+)|e[-‑]jízdenk\p{L}*|"#
+            + #"(?:electronic|mobile|online)\s+tickets?|mobile\s+apps?|e[-‑]tickets?)\b"#, "📱"),
+        (#"\bSMS(?:[\s-]+(?:jízdenk\p{L}*|jízdenek|tickets?))?\b"#, "💬"),
+    ].compactMap { pattern, emoji in
+        (try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive])).map { ($0, emoji) }
+    }
+
+    static func text(_ tariff: String, showsSymbolsAsText: Bool) -> String {
+        guard !showsSymbolsAsText else { return tariff }
+
+        return symbols.reduce(tariff) { text, rule in
+            rule.pattern.stringByReplacingMatches(
+                in: text,
+                range: NSRange(text.startIndex..., in: text),
+                withTemplate: "\(rule.emoji)\u{00A0}$0"
+            )
+        }
+    }
+}
+
+/// Defines the application-wide choice for text in compact service, stop, and fare presentations.
 enum SymbolTextPreference {
     static let storageKey = "showsSymbolsAsText"
     static let defaultValue = false

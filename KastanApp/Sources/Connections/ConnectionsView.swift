@@ -2127,6 +2127,7 @@ struct ConnectionDetailWindowContent: View {
 struct ConnectionFareSection: View {
     let fares: [TransitConnectionFare]?
     @Binding var isExpanded: Bool
+    var showsSymbolsAsText = SymbolTextPreference.defaultValue
     var loadError: String? = nil
     var retry: (() -> Void)? = nil
 
@@ -2186,7 +2187,7 @@ struct ConnectionFareSection: View {
                     GridRow(alignment: .firstTextBaseline) {
                         Text("Tariff")
                             .fontWeight(.semibold)
-                        Text(verbatim: tariff)
+                        Text(verbatim: FareTariffPresentation.text(tariff, showsSymbolsAsText: showsSymbolsAsText))
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -2287,7 +2288,11 @@ struct ConnectionDetailView: View {
                 )
 
                 if !fares.isEmpty {
-                    ConnectionFareSection(fares: fares, isExpanded: $isFareExpanded)
+                    ConnectionFareSection(
+                        fares: fares,
+                        isExpanded: $isFareExpanded,
+                        showsSymbolsAsText: showsServiceInformationText
+                    )
                 } else if let fareLoadError {
                     Button("Retry loading fare") { fareLoadAttempt += 1 }
                         .help(fareLoadError)

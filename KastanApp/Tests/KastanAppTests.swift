@@ -2504,6 +2504,37 @@ final class KastanAppTests: XCTestCase {
         )
     }
 
+    func testFareTariffsKeepTheirWordingAndMarkTicketAndPaymentPhrases() {
+        let examples = [
+            (
+                "20 Kč, Tarif MHD Frýdek-Místek (hotovost nebo platební karta)",
+                "20 Kč, Tarif MHD Frýdek-Místek (💵\u{00A0}hotovost nebo 💳\u{00A0}platební karta)"
+            ),
+            (
+                "41 Kč, Tarif ODIS - jízdné REGION - papírové jízdenky (tar. vzd. 14 km)",
+                "41 Kč, Tarif ODIS - jízdné REGION - 🎫\u{00A0}papírové jízdenky (tar. vzd. 14 km)"
+            ),
+            (
+                "Nákup papírových jízdenek hotovostí, platební kartou nebo ODISkou",
+                "Nákup 🎫\u{00A0}papírových jízdenek 💵\u{00A0}hotovostí, 💳\u{00A0}platební kartou nebo 🪪\u{00A0}ODISkou"
+            ),
+            (
+                "Paper tickets (cash or credit card), mobile app, SMS ticket or transit card",
+                "🎫\u{00A0}Paper tickets (💵\u{00A0}cash or 💳\u{00A0}credit card), 📱\u{00A0}mobile app, 💬\u{00A0}SMS ticket or 🪪\u{00A0}transit card"
+            ),
+            (
+                "Elektronická jízdenka nebo SMS jízdenka",
+                "📱\u{00A0}Elektronická jízdenka nebo 💬\u{00A0}SMS jízdenka"
+            ),
+            ("20 Kč, Tarif ODIS, bezhotovostní platba", "20 Kč, Tarif ODIS, bezhotovostní platba"),
+            ("20 CZK, ODIS fare, cashless", "20 CZK, ODIS fare, cashless"),
+        ]
+        for (tariff, expected) in examples {
+            XCTAssertEqual(FareTariffPresentation.text(tariff, showsSymbolsAsText: false), expected)
+            XCTAssertEqual(FareTariffPresentation.text(tariff, showsSymbolsAsText: true), tariff)
+        }
+    }
+
     func testConnectionFareDisclosureWrapsTariffsAtTheCompactDetailWidth() throws {
         let czech = try XCTUnwrap(localizationBundle(languageCode: "cs"))
         XCTAssertEqual(czech.localizedString(forKey: "Fare", value: nil, table: nil), "Jízdné")

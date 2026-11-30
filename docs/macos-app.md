@@ -383,6 +383,9 @@ one ordinary provider is registered.
 - A dated service window or Force Click preview shows Fare underneath Service information. Expanding it loads
   the indicative basic fare for the highlighted segment of that run, or the full route when no segment was
   selected. The section reports when the provider has no fare for those stops.
+  Fare descriptions mark paper tickets, cash, payment cards, transit cards, electronic and mobile tickets,
+  and SMS tickets with emoji beside the matching words. Replace symbols with text in the View menu displays
+  the original tariff wording on its own.
 - Long service routes in independent windows and Force Click previews initially bring the departure stop from the
   originating search toward the top. The window leaves a safe clearance below its toolbar, while the preview leaves
   slightly more against its rounded edge. The scroll position is limited by the route's real end: a departure near

@@ -2212,7 +2212,7 @@ struct TrafficRestrictionsSection: View {
             }
             .font(.headline)
 
-            Text(NoteText.linkedContent(restrictions))
+            Text(Self.formattedContent(restrictions))
                 .fixedSize(horizontal: false, vertical: true)
                 .lineSpacing(ServiceNotesView.informationLineSpacing)
                 .textSelection(.enabled)
@@ -2220,6 +2220,40 @@ struct TrafficRestrictionsSection: View {
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
+    }
+
+    /// Breaks a trailing list of route links into selectable bullet lines while preserving their destinations.
+    static func formattedContent(_ restrictions: [TransitConnectionInformation]) -> AttributedString {
+        var result = AttributedString()
+        for (index, restriction) in restrictions.enumerated() {
+            if index > 0 { result += AttributedString("\n") }
+            let note = NoteText.linkedContent([restriction])
+            let links = note.runs.filter { $0.link != nil }.map(\.range)
+            guard let first = links.first, let last = links.last,
+                  links.count == restriction.links.count,
+                  note[last.upperBound...].characters.allSatisfy(\.isWhitespace),
+                  zip(links, links.dropFirst()).allSatisfy({ previous, next in
+                      note[previous.upperBound..<next.lowerBound].characters.allSatisfy {
+                          $0.isWhitespace || $0 == "," || $0 == ";"
+                      }
+                  })
+            else {
+                result += note
+                continue
+            }
+
+            let introduction = String(note[..<first.lowerBound].characters).trimmingCharacters(in: .whitespacesAndNewlines)
+            guard introduction.hasSuffix(":") else {
+                result += note
+                continue
+            }
+
+            result += AttributedString(introduction)
+            for link in links {
+                result += AttributedString("\n• ") + AttributedString(note[link])
+            }
+        }
+        return result
     }
 }
 

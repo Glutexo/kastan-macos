@@ -2311,10 +2311,15 @@ final class KastanAppTests: XCTestCase {
         )
         let content = view.linkedContent
         let abbreviation = try XCTUnwrap(content.range(of: "št.hr."))
+        let flags = try XCTUnwrap(content.range(of: "🇨🇿 🇸🇰"))
+        let flagLink = ServiceNotesView.borderNoteDestination(for: 1)
         XCTAssertTrue(content[abbreviation].runs.allSatisfy { $0.link == nil })
+        XCTAssertEqual(content[flags].runs.compactMap(\.link), [flagLink])
+        XCTAssertEqual(view.originalBorderNote(for: flagLink), information[1].text)
         XCTAssertEqual(content.runs.compactMap(\.link), [
             ServiceInformationRuleLink.destination(for: 0),
             ServiceInformationRuleLink.destination(for: 1),
+            flagLink,
         ])
     }
 
@@ -2641,6 +2646,12 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(String(content.characters), restriction.text)
         XCTAssertEqual(linkedRuns.map { String(content[$0.range].characters) }, labels)
         XCTAssertEqual(linkedRuns.compactMap(\.link), destinations)
+
+        let formatted = TrafficRestrictionsSection.formattedContent([restriction])
+        XCTAssertEqual(String(formatted.characters).components(separatedBy: "\n"), [
+            "Na trase spojení je toto plánované omezení provozu:",
+        ] + labels.map { "• \($0)" })
+        XCTAssertEqual(formatted.runs.compactMap(\.link), destinations)
     }
 
     func testConnectionFareDisclosureWrapsTariffsAtTheCompactDetailWidth() throws {

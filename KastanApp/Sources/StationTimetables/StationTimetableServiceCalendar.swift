@@ -883,12 +883,14 @@ struct ServiceNotesView: View {
     /// Retains validity information from sibling remark sections when their visible text is split.
     let calendarContext: [String]
     @State private var presentedServiceCalendar: StationTimetableServiceCalendar?
-    @State private var presentedInformationRule: ServiceInformationRulePresentation?
+    @State private var presentedInformationText: String?
     @State private var informationRulePopoverAnchor = UnitPoint.topLeading
     @State private var showsRecognizedConditions = false
 
     /// Keeps neighboring service-information rows visually distinct in the shared selectable text flow.
     static let informationLineSpacing: CGFloat = 8
+    private static let borderNoteScheme = "kastan-border-note"
+    private static let countryCodes = Set(Locale.Region.isoRegions.map(\.identifier))
 
     init(
         notes: [String],
@@ -930,12 +932,12 @@ struct ServiceNotesView: View {
                 }
             }
             .popover(
-                isPresented: informationRuleIsPresented,
+                isPresented: informationIsPresented,
                 attachmentAnchor: .point(informationRulePopoverAnchor),
                 arrowEdge: .leading
             ) {
-                if let presentedInformationRule {
-                    RuleExplanationPopover(text: presentedInformationRule.explanation())
+                if let presentedInformationText {
+                    RuleExplanationPopover(text: presentedInformationText)
                 }
             }
             .padding(.horizontal, 8)
@@ -961,6 +963,9 @@ struct ServiceNotesView: View {
                     for: serviceCalendar,
                     destination: Self.calendarDestination(for: index)
                 )
+            } else if information.category == .borderCrossing,
+                      let flagNote = Self.borderFlagContent(note, at: index) {
+                content += flagNote
             } else {
                 content += NoteText.linkedContent(note)
             }
@@ -968,6 +973,36 @@ struct ServiceNotesView: View {
                 content += AttributedString("\n")
             }
         }
+    }
+
+    private static func borderFlagContent(_ note: String, at index: Int) -> AttributedString? {
+        guard let match = note.firstMatch(of: #/\[([A-Z]{2}(?:\s*/\s*[A-Z]{2})+)\]/#) else { return nil }
+        let codes = match.1.split(separator: "/").map { $0.trimmingCharacters(in: .whitespaces) }
+        guard codes.allSatisfy(countryCodes.contains) else { return nil }
+
+        let regionalIndicatorOffset: UInt32 = 0x1F1E6 - 0x41
+        let flags = codes.map { code in
+            String(String.UnicodeScalarView(code.unicodeScalars.compactMap {
+                UnicodeScalar($0.value + regionalIndicatorOffset)
+            }))
+        }.joined(separator: " ")
+        var content = NoteText.linkedContent(note)
+        guard let range = Range(match.range, in: content) else { return nil }
+        var linkedFlags = AttributedString(flags)
+        linkedFlags.link = borderNoteDestination(for: index)
+        content.replaceSubrange(range, with: linkedFlags)
+        return content
+    }
+
+    static func borderNoteDestination(for index: Int) -> URL {
+        URL(string: "\(borderNoteScheme)://note/\(index)")!
+    }
+
+    func originalBorderNote(for url: URL) -> String? {
+        guard url.scheme == Self.borderNoteScheme, url.host == "note",
+              let index = Int(url.lastPathComponent), notes.indices.contains(index)
+        else { return nil }
+        return notes[index]
     }
 
     /// Prefers an exact provider meaning while preserving historical fallback classification for raw notes.
@@ -1029,6 +1064,11 @@ struct ServiceNotesView: View {
     }
 
     private func openServiceNoteLink(_ url: URL) -> OpenURLAction.Result {
+        if url.scheme == Self.borderNoteScheme {
+            informationRulePopoverAnchor = .topLeading
+            presentedInformationText = originalBorderNote(for: url)
+            return .handled
+        }
         guard ServiceInformationRuleLink.matches(url) else {
             return openCalendarLink(url)
         }
@@ -1040,11 +1080,11 @@ struct ServiceNotesView: View {
         }
 
         let note = notes[noteIndex]
-        presentedInformationRule = ServiceInformationRulePresentation(information: information(
+        presentedInformationText = ServiceInformationRulePresentation(information: information(
             for: note,
             at: noteIndex,
             serviceCalendar: serviceCalendar(for: note, at: noteIndex)
-        ))
+        )).explanation()
         return .handled
     }
 
@@ -1074,12 +1114,12 @@ struct ServiceNotesView: View {
         )
     }
 
-    private var informationRuleIsPresented: Binding<Bool> {
+    private var informationIsPresented: Binding<Bool> {
         Binding(
-            get: { presentedInformationRule != nil },
+            get: { presentedInformationText != nil },
             set: { isPresented in
                 if !isPresented {
-                    presentedInformationRule = nil
+                    presentedInformationText = nil
                 }
             }
         )

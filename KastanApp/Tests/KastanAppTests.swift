@@ -2852,7 +2852,6 @@ final class KastanAppTests: XCTestCase {
             ResultContextAction.availableActions(for: .connection),
             [
                 .selectConnection,
-                .openInNewWindow,
                 .separator,
                 .detail(.sendByEmail),
                 .detail(.addToCalendar),
@@ -2871,7 +2870,6 @@ final class KastanAppTests: XCTestCase {
             ),
             [
                 .selectConnection,
-                .openInNewWindow,
                 .separator,
                 .detail(.addToCalendar),
                 .detail(.printPDF),
@@ -2894,7 +2892,6 @@ final class KastanAppTests: XCTestCase {
         let keys = [
             "Select Connection",
             "Deselect Connection",
-            "Open in new window",
             "Preview service",
             "Open station timetable",
             "Open station timetable in new tab",
@@ -2905,7 +2902,6 @@ final class KastanAppTests: XCTestCase {
             [
                 "Vybrat spojení",
                 "Odebrat z výběru",
-                "Otevřít v novém okně",
                 "Náhled spoje",
                 "Otevřít zastávkový JŘ",
                 "Otevřít zastávkový JŘ v novém panelu",
@@ -6605,7 +6601,7 @@ final class KastanAppTests: XCTestCase {
         )
     }
 
-    func testConnectionCardRegistersForceClickOnlyForItsServices() {
+    func testConnectionCardRegistersSeparateForceClickTargetsForTheHeaderAndItsService() {
         var displayedConnection = connection(id: "connection-preview-targets")
         displayedConnection.legs = [
             IDOSConnectionLeg(
@@ -6652,7 +6648,8 @@ final class KastanAppTests: XCTestCase {
         hostingView.layoutSubtreeIfNeeded()
         defer { window.orderOut(nil) }
 
-        XCTAssertEqual(forceClickPreviewAttachmentCount(in: hostingView), 1)
+        XCTAssertEqual(forceClickPreviewAttachmentCount(in: hostingView), 2)
+        XCTAssertEqual(ResultPreviewLayout.connectionSize, CGSize(width: 400, height: 560))
         XCTAssertEqual(ResultPreviewLayout.serviceSize, CGSize(width: 400, height: 560))
     }
 
@@ -6684,33 +6681,29 @@ final class KastanAppTests: XCTestCase {
         XCTAssertTrue(ConnectionResultsPresentation.showsRouteSummary(for: result))
     }
 
-    func testDoubleClickingAnywhereInConnectionSummaryOpensItsWindow() throws {
+    func testOneClickOnEachConnectionSummaryRowOpensItsWindow() throws {
         for showsConnectionBadges in [false, true] {
-            XCTAssertEqual(
-                try connectionCardOpenCount(
-                    after: .doubleClick(at: NSPoint(x: 300, y: 120)),
-                    showsConnectionBadges: showsConnectionBadges
-                ),
-                1
-            )
-            XCTAssertEqual(
-                try connectionCardOpenCount(
-                    after: .doubleClick(at: NSPoint(x: 300, y: 90)),
-                    showsConnectionBadges: showsConnectionBadges
-                ),
-                1
-            )
+            for heightFraction in [0.25, 0.75] {
+                XCTAssertEqual(
+                    try connectionCardOpenCount(
+                        atHeightFraction: heightFraction,
+                        showsConnectionBadges: showsConnectionBadges
+                    ),
+                    1
+                )
+            }
         }
     }
 
-    func testCommandClickingAnywhereInConnectionSummaryOpensItsWindow() throws {
-        for showsConnectionBadges in [false, true] {
+    func testCommandClickingEachConnectionSummaryRowStillOpensItsWindow() throws {
+        for heightFraction in [0.25, 0.75] {
             XCTAssertEqual(
                 try connectionCardOpenCount(
-                    after: .commandClickingEachSummaryRow,
-                    showsConnectionBadges: showsConnectionBadges
+                    atHeightFraction: heightFraction,
+                    modifierFlags: .command,
+                    showsConnectionBadges: true
                 ),
-                2
+                1
             )
         }
     }
@@ -11827,21 +11820,17 @@ private func connection(
     )
 }
 
-private enum ConnectionSummaryTestInteraction {
-    case doubleClick(at: NSPoint)
-    case commandClickingEachSummaryRow
-}
-
-/// Exercises either supported new-window shortcut on the rendered connection summary.
+/// Sends a native one-click sequence to the rendered summary button.
 @MainActor
 private func connectionCardOpenCount(
-    after interaction: ConnectionSummaryTestInteraction,
+    atHeightFraction fraction: CGFloat,
+    modifierFlags: NSEvent.ModifierFlags = [],
     showsConnectionBadges: Bool
 ) throws -> Int {
     var openCount = 0
     let card = ConnectionCard(
         number: 1,
-        connection: connection(id: "connection-double-click"),
+        connection: connection(id: "connection-summary-click"),
         timetable: IDOSTimetable(slug: "vlaky", displayName: "Trains"),
         client: MockIDOSClient(),
         isShortest: false,
@@ -11875,51 +11864,27 @@ private func connectionCardOpenCount(
     hostingView.layoutSubtreeIfNeeded()
     defer { window.orderOut(nil) }
 
-    switch interaction {
-    case let .doubleClick(location):
-        for clickCount in 1...2 {
-            for eventType in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-                let event = NSEvent.mouseEvent(
-                    with: eventType,
-                    location: location,
-                    modifierFlags: [],
-                    timestamp: ProcessInfo.processInfo.systemUptime + Double(clickCount) * 0.01,
-                    windowNumber: window.windowNumber,
-                    context: nil,
-                    eventNumber: 0,
-                    clickCount: clickCount,
-                    pressure: eventType == .leftMouseDown ? 1 : 0
-                )
-                if let event {
-                    window.sendEvent(event)
-                }
-            }
-        }
-    case .commandClickingEachSummaryRow:
-        let clickViews = hostingView.allDescendantViews
-            .compactMap { $0 as? ModifierClickCaptureView }
-            .filter { $0.requiredModifierFlags.contains(.command) }
-        XCTAssertEqual(clickViews.count, 2)
-        XCTAssertTrue(clickViews.allSatisfy { $0.bounds.width > 0 && $0.bounds.height > 0 })
-
-        for (eventNumber, clickView) in clickViews.enumerated() {
-            let location = clickView.convert(
-                NSPoint(x: clickView.bounds.midX, y: clickView.bounds.midY),
-                to: nil
-            )
-            let event = try XCTUnwrap(NSEvent.mouseEvent(
-                with: .leftMouseDown,
-                location: location,
-                modifierFlags: [.command],
-                timestamp: ProcessInfo.processInfo.systemUptime,
-                windowNumber: window.windowNumber,
-                context: nil,
-                eventNumber: eventNumber,
-                clickCount: 1,
-                pressure: 1
-            ))
-            XCTAssertNil(clickView.process(event))
-        }
+    let previewTarget = try XCTUnwrap(hostingView.allDescendantViews.first {
+        $0 is ForceClickPreviewAttachmentView
+    })
+    let location = previewTarget.convert(
+        NSPoint(x: previewTarget.bounds.midX, y: previewTarget.bounds.height * fraction),
+        to: nil
+    )
+    let clickTypes: [NSEvent.EventType] = [.leftMouseDown, .leftMouseUp]
+    for eventType in clickTypes {
+        let event = try XCTUnwrap(NSEvent.mouseEvent(
+            with: eventType,
+            location: location,
+            modifierFlags: modifierFlags,
+            timestamp: ProcessInfo.processInfo.systemUptime,
+            windowNumber: window.windowNumber,
+            context: nil,
+            eventNumber: 0,
+            clickCount: 1,
+            pressure: eventType == .leftMouseDown ? 1 : 0
+        ))
+        window.sendEvent(event)
     }
 
     return openCount

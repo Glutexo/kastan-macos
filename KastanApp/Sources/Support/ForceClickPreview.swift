@@ -1,15 +1,19 @@
 import AppKit
 import SwiftUI
 
-/// Gives every service preview the same compact size at the detail view's minimum supported width.
+/// Sizes each preview at the minimum supported width of its complete detail.
 enum ResultPreviewLayout {
+    static let connectionSize = CGSize(
+        width: ConnectionDetailView.minimumWindowWidth,
+        height: 560
+    )
     static let serviceSize = CGSize(
         width: ServiceDetailView.minimumWindowWidth,
         height: 560
     )
 }
 
-/// Distinguishes an independent service window from the same route embedded in a preview.
+/// Distinguishes an independent result window from the same detail embedded in a preview.
 enum ResultDetailPresentation {
     case window
     case preview

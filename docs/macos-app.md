@@ -366,9 +366,9 @@ one ordinary provider is registered.
   route-level disclosure heading.
   Cards always retain line colors and transport symbols. The route summary appears when the itinerary lacks one
   or both of its endpoints. Right-clicking anywhere on a connection card
-  opens the same complete action menu as its ellipsis button. The first group combines Select Connection or
-  Deselect Connection with Open in new window, which opens the complete connection in an independent window.
-  Double-clicking or Command-clicking the time summary or a displayed route summary opens the same connection window.
+  opens the same action menu as its ellipsis button, including Select Connection or Deselect Connection.
+  One click on the connection header opens the complete journey in its own window. A trackpad Force Click on
+  the header opens a compact preview of the same details, including Connection information and Fare when available.
   Right-clicking a particular service row stays scoped to that service and
   offers its own preview followed by calendar, PDF, and sharing actions rather
   than falling through to the enclosing connection. All available detail actions are selectable on the first menu opening;

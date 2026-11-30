@@ -10,7 +10,6 @@ enum ResultContextTarget: CaseIterable {
 enum ResultContextAction: Hashable, Identifiable {
     case preview
     case selectConnection
-    case openInNewWindow
     case separator
     case detail(ResultDetailAction)
 
@@ -30,7 +29,7 @@ enum ResultContextAction: Hashable, Identifiable {
 
         switch target {
         case .connection:
-            navigation = [.selectConnection, .openInNewWindow]
+            navigation = [.selectConnection]
             details = ResultDetailAction.availableActions(
                 canSendByEmail: availability.canSendByEmail,
                 canAddToCalendar: availability.canAddToCalendar,
@@ -52,7 +51,6 @@ enum ResultContextAction: Hashable, Identifiable {
 /// Supplies the result-specific wording and stable symbols shared by every contextual menu.
 struct ResultContextActionLabel: View {
     let action: ResultContextAction
-    let target: ResultContextTarget
     let emailAction: ConnectionEmailAction
     let calendarExportAction: CalendarExportAction
     let pdfExportAction: PDFExportAction
@@ -61,7 +59,6 @@ struct ResultContextActionLabel: View {
 
     init(
         action: ResultContextAction,
-        target: ResultContextTarget,
         emailAction: ConnectionEmailAction = .sendViaIDOS,
         calendarExportAction: CalendarExportAction = .addToCalendar,
         pdfExportAction: PDFExportAction = .print,
@@ -69,7 +66,6 @@ struct ResultContextActionLabel: View {
         isConnectionSelected: Bool = false
     ) {
         self.action = action
-        self.target = target
         self.emailAction = emailAction
         self.calendarExportAction = calendarExportAction
         self.pdfExportAction = pdfExportAction
@@ -87,13 +83,6 @@ struct ResultContextActionLabel: View {
                 Label("Deselect Connection", systemImage: "minus.square")
             } else {
                 Label("Select Connection", systemImage: "checkmark.square")
-            }
-        case .openInNewWindow:
-            switch target {
-            case .connection:
-                Label("Open in new window", systemImage: "macwindow")
-            case .service:
-                EmptyView()
             }
         case .detail(let action):
             Label(
@@ -123,7 +112,6 @@ struct ConnectionContextMenuContent: View {
     let shareText: String
     let isPerformingAction: Bool
     let isSelected: Binding<Bool>?
-    let openInNewWindow: () -> Void
     let openStationTimetable: ((StationTimetableOpenDestination) -> Void)?
     let openDepartures: ((DepartureSearchOpenDestination) -> Void)?
     let openArrivals: ((DepartureSearchOpenDestination) -> Void)?
@@ -154,14 +142,9 @@ struct ConnectionContextMenuContent: View {
                 } label: {
                     ResultContextActionLabel(
                         action: action,
-                        target: .connection,
                         isConnectionSelected: isSelected.wrappedValue
                     )
                 }
-            }
-        case .openInNewWindow:
-            Button(action: openInNewWindow) {
-                ResultContextActionLabel(action: action, target: .connection)
             }
         case .separator:
             Divider()
@@ -183,7 +166,6 @@ struct ConnectionContextMenuContent: View {
             ) { emailAction in
                 ResultContextActionLabel(
                     action: action,
-                    target: .connection,
                     emailAction: emailAction
                 )
             }
@@ -195,7 +177,6 @@ struct ConnectionContextMenuContent: View {
             ) { calendarExportAction in
                 ResultContextActionLabel(
                     action: action,
-                    target: .connection,
                     calendarExportAction: calendarExportAction
                 )
             }
@@ -207,7 +188,6 @@ struct ConnectionContextMenuContent: View {
             ) { pdfExportAction in
                 ResultContextActionLabel(
                     action: action,
-                    target: .connection,
                     pdfExportAction: pdfExportAction
                 )
             }
@@ -220,7 +200,6 @@ struct ConnectionContextMenuContent: View {
             ) { sharingAction in
                 ResultContextActionLabel(
                     action: action,
-                    target: .connection,
                     sharingAction: sharingAction
                 )
             }
@@ -272,9 +251,9 @@ struct ServiceContextMenuContent: View {
         switch action {
         case .preview:
             Button(action: showPreview) {
-                ResultContextActionLabel(action: action, target: .service)
+                ResultContextActionLabel(action: action)
             }
-        case .selectConnection, .openInNewWindow:
+        case .selectConnection:
             EmptyView()
         case .separator:
             Divider()
@@ -296,7 +275,6 @@ struct ServiceContextMenuContent: View {
             } label: { calendarExportAction in
                 ResultContextActionLabel(
                     action: action,
-                    target: .service,
                     calendarExportAction: calendarExportAction
                 )
             }
@@ -307,7 +285,6 @@ struct ServiceContextMenuContent: View {
             } label: { pdfExportAction in
                 ResultContextActionLabel(
                     action: action,
-                    target: .service,
                     pdfExportAction: pdfExportAction
                 )
             }
@@ -321,7 +298,6 @@ struct ServiceContextMenuContent: View {
             ) { sharingAction in
                 ResultContextActionLabel(
                     action: action,
-                    target: .service,
                     sharingAction: sharingAction
                 )
             }

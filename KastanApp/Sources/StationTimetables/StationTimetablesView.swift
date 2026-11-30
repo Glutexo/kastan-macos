@@ -1280,7 +1280,6 @@ private struct StationTimetableDepartureTime: View {
             } label: { calendarExportAction in
                 ResultContextActionLabel(
                     action: .detail(action),
-                    target: .service,
                     calendarExportAction: calendarExportAction
                 )
             }
@@ -1293,7 +1292,6 @@ private struct StationTimetableDepartureTime: View {
             } label: { pdfExportAction in
                 ResultContextActionLabel(
                     action: .detail(action),
-                    target: .service,
                     pdfExportAction: pdfExportAction
                 )
             }
@@ -1311,7 +1309,6 @@ private struct StationTimetableDepartureTime: View {
             ) { sharingAction in
                 ResultContextActionLabel(
                     action: .detail(action),
-                    target: .service,
                     sharingAction: sharingAction
                 )
             }

@@ -1867,14 +1867,16 @@ struct ConnectionCard: View {
     let openDepartures: ((DepartureSearchSelection, DepartureSearchOpenDestination) -> Void)?
     var showsSelectionCheckbox = false
     var isSelected: Binding<Bool>? = nil
+    @State private var suppressesPrimaryAction = false
+    @State private var isPreviewPresented = false
 
     @ViewBuilder
     var body: some View {
-        if let openConnection {
+        if openConnection != nil {
             cardContent
                 .contentShape(Rectangle())
                 .contextMenu {
-                    actionMenuContent(openInNewWindow: openConnection)
+                    actionMenuContent
                 }
         } else {
             cardContent
@@ -1885,61 +1887,8 @@ struct ConnectionCard: View {
         GroupBox {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    HStack(alignment: .firstTextBaseline, spacing: 12) {
-                        if let number {
-                            Text(AppLocalization.string("Connection %lld", number))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .fixedSize(horizontal: true, vertical: false)
-                        }
-                        Text("\(connection.departureTime) → \(connection.arrivalTime)")
-                            .font(.title2.bold().monospacedDigit())
-                            .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
-                            .layoutPriority(2)
-                            .background {
-                                if let timeFrameCoordinateSpace {
-                                    GeometryReader { geometry in
-                                        Color.clear.preference(
-                                            key: ConnectionTimeFramePreferenceKey.self,
-                                            value: geometry.frame(in: .named(timeFrameCoordinateSpace))
-                                        )
-                                    }
-                                }
-                            }
-                        let details = [connection.duration, ConnectionResultsPresentation.transferSummary(for: connection)]
-                            .compactMap { $0 }
-                            .filter { !$0.isEmpty }
-                            .joined(separator: " · ")
-                        if !details.isEmpty {
-                            Text(details)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                                .fixedSize(horizontal: true, vertical: false)
-                                .layoutPriority(1)
-                        }
-                        ForEach(
-                            ConnectionBadgePresentation.visibleKinds(
-                                showsBadges: showsConnectionBadges,
-                                isDirect: connection.legs.count <= 1,
-                                isShortest: isShortest
-                            ),
-                            id: \.self
-                        ) { kind in
-                            AdaptiveConnectionBadge(kind: kind)
-                        }
-                        Spacer(minLength: 0)
-                    }
-                    .contentShape(Rectangle())
-                    .onTapGesture(count: 2) {
-                        openConnection?()
-                    }
-                    .overlay {
-                        if let openConnection {
-                            ModifierClickOverlay(requiredModifierFlags: .command) { _ in openConnection() }
-                        }
-                    }
-                    if let openConnection {
+                    summary
+                    if openConnection != nil {
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
                             if showsSelectionCheckbox, let number, let isSelected {
                                 Toggle(isOn: isSelected) {
@@ -1949,7 +1898,7 @@ struct ConnectionCard: View {
                                 .labelsHidden()
                             }
                             Menu {
-                                actionMenuContent(openInNewWindow: openConnection)
+                                actionMenuContent
                             } label: {
                                 if isPerformingAction {
                                     ProgressView()
@@ -1959,40 +1908,6 @@ struct ConnectionCard: View {
                                 }
                             }
                             .menuStyle(.borderlessButton)
-                        }
-                    }
-                }
-
-                if ConnectionResultsPresentation.showsRouteSummary(for: connection) {
-                    ViewThatFits(in: .horizontal) {
-                        HStack {
-                            Text(connection.departureStation)
-                                .fixedSize(horizontal: true, vertical: false)
-                            Spacer()
-                            Image(systemName: "arrow.right")
-                                .foregroundStyle(.secondary)
-                            Spacer()
-                            Text(connection.arrivalStation)
-                                .fixedSize(horizontal: true, vertical: false)
-                        }
-
-                        VStack(alignment: .leading, spacing: 5) {
-                            Text(connection.departureStation)
-                            HStack(spacing: 6) {
-                                Image(systemName: "arrow.down")
-                                    .foregroundStyle(.secondary)
-                                Text(connection.arrivalStation)
-                            }
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
-                    .onTapGesture(count: 2) {
-                        openConnection?()
-                    }
-                    .overlay {
-                        if let openConnection {
-                            ModifierClickOverlay(requiredModifierFlags: .command) { _ in openConnection() }
                         }
                     }
                 }
@@ -2029,6 +1944,116 @@ struct ConnectionCard: View {
         }
     }
 
+    @ViewBuilder
+    private var summary: some View {
+        if let openConnection {
+            Button {
+                guard !suppressesPrimaryAction else {
+                    suppressesPrimaryAction = false
+                    return
+                }
+                openConnection()
+            } label: {
+                summaryContent
+                    .contentShape(Rectangle())
+                    .forceClickPreview(
+                        size: ResultPreviewLayout.connectionSize,
+                        suppressesPrimaryAction: $suppressesPrimaryAction,
+                        isPresented: $isPreviewPresented
+                    ) {
+                        ConnectionDetailView(
+                            selection: ConnectionSelection(connection: connection, timetable: timetable),
+                            client: client,
+                            showsConnectionBadges: showsConnectionBadges,
+                            showsItemDetails: showsItemDetails,
+                            showsServiceInformationText: showsServiceInformationText,
+                            showsStopNoteText: showsStopNoteText,
+                            presentation: .preview
+                        )
+                    }
+            }
+            .buttonStyle(.plain)
+        } else {
+            summaryContent
+        }
+    }
+
+    private var summaryContent: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                if let number {
+                    Text(AppLocalization.string("Connection %lld", number))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+                Text("\(connection.departureTime) → \(connection.arrivalTime)")
+                    .font(.title2.bold().monospacedDigit())
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .layoutPriority(2)
+                    .background {
+                        if let timeFrameCoordinateSpace {
+                            GeometryReader { geometry in
+                                Color.clear.preference(
+                                    key: ConnectionTimeFramePreferenceKey.self,
+                                    value: geometry.frame(in: .named(timeFrameCoordinateSpace))
+                                )
+                            }
+                        }
+                    }
+                let details = [connection.duration, ConnectionResultsPresentation.transferSummary(for: connection)]
+                    .compactMap { $0 }
+                    .filter { !$0.isEmpty }
+                    .joined(separator: " · ")
+                if !details.isEmpty {
+                    Text(details)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .layoutPriority(1)
+                }
+                ForEach(
+                    ConnectionBadgePresentation.visibleKinds(
+                        showsBadges: showsConnectionBadges,
+                        isDirect: connection.legs.count <= 1,
+                        isShortest: isShortest
+                    ),
+                    id: \.self
+                ) { kind in
+                    AdaptiveConnectionBadge(kind: kind)
+                }
+                Spacer(minLength: 0)
+            }
+
+            if ConnectionResultsPresentation.showsRouteSummary(for: connection) {
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        Text(connection.departureStation)
+                            .fixedSize(horizontal: true, vertical: false)
+                        Spacer()
+                        Image(systemName: "arrow.right")
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Text(connection.arrivalStation)
+                            .fixedSize(horizontal: true, vertical: false)
+                    }
+
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(connection.departureStation)
+                        HStack(spacing: 6) {
+                            Image(systemName: "arrow.down")
+                                .foregroundStyle(.secondary)
+                            Text(connection.arrivalStation)
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     private var connectionActionURL: URL? {
         connection.shareURL.flatMap(AppLanguagePreference.localizedResultURL)
     }
@@ -2037,14 +2062,13 @@ struct ConnectionCard: View {
         CLIPlainTextPresentation().connection(connection, timetable: timetable)
     }
 
-    private func actionMenuContent(openInNewWindow: @escaping () -> Void) -> some View {
+    private var actionMenuContent: some View {
         ConnectionContextMenuContent(
             availability: .connection(client.descriptor),
             permanentLink: connectionActionURL,
             shareText: connectionShareText,
             isPerformingAction: isPerformingAction,
             isSelected: isSelected,
-            openInNewWindow: openInNewWindow,
             openStationTimetable: connectionStationTimetableAction,
             openDepartures: connectionDepartureAction,
             openArrivals: connectionArrivalAction,
@@ -2245,7 +2269,7 @@ struct ConnectionFareSection: View {
 /// Shows one complete connection in its own window with result actions in the native toolbar.
 struct ConnectionDetailView: View {
     /// Keeps the adaptive journey card usable at the narrowest supported detail-window size.
-    static let minimumWindowWidth: CGFloat = 400
+    nonisolated static let minimumWindowWidth: CGFloat = 400
     /// Opens complete connections directly in their compact supported layout.
     static let defaultWindowWidth = minimumWindowWidth
 
@@ -2261,6 +2285,7 @@ struct ConnectionDetailView: View {
     @State private var isInformationExpanded = false
     @State private var isFareExpanded = false
     private let selection: ConnectionSelection
+    private let presentation: ResultDetailPresentation
     private let client: any TransitDataSource
     private let showsConnectionBadges: Bool
     private let showsItemDetails: Bool
@@ -2273,9 +2298,11 @@ struct ConnectionDetailView: View {
         showsConnectionBadges: Bool,
         showsItemDetails: Bool,
         showsServiceInformationText: Bool,
-        showsStopNoteText: Bool
+        showsStopNoteText: Bool,
+        presentation: ResultDetailPresentation = .window
     ) {
         self.selection = selection
+        self.presentation = presentation
         self.client = client
         self.showsConnectionBadges = showsConnectionBadges
         self.showsItemDetails = showsItemDetails
@@ -2374,19 +2401,38 @@ struct ConnectionDetailView: View {
         )
         .navigationTitle(windowTitle)
         .toolbar {
-            ToolbarItemGroup(placement: .primaryAction) {
-                ForEach(
-                    ResultDetailAction.availableActions(
-                        canSendByEmail: actionAvailability.canSendByEmail,
-                        canAddToCalendar: actionAvailability.canAddToCalendar,
-                        canExportPDF: actionAvailability.canExportPDF
-                    )
-                ) { action in
-                    connectionActionControl(action, url: connectionActionURL)
+            if presentation == .window {
+                ToolbarItemGroup(placement: .primaryAction) {
+                    ForEach(
+                        ResultDetailAction.availableActions(
+                            canSendByEmail: actionAvailability.canSendByEmail,
+                            canAddToCalendar: actionAvailability.canAddToCalendar,
+                            canExportPDF: actionAvailability.canExportPDF
+                        )
+                    ) { action in
+                        connectionActionControl(action, url: connectionActionURL)
+                    }
                 }
             }
         }
         .focusedSceneValue(\.resultDetailCommandContext, resultDetailCommandContext)
+        .safeAreaInset(edge: .top, alignment: .trailing, spacing: 0) {
+            if presentation == .preview, actionAvailability.canExportPDF {
+                connectionActionControl(.printPDF, url: nil)
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .padding(.top, 8)
+                    .padding(.trailing, 24)
+            }
+        }
+        .background {
+            if presentation == .preview, actionAvailability.canExportPDF {
+                PreviewPrintShortcut {
+                    resultDetailCommandContext.performPDFAction(.print)
+                }
+                .frame(width: 0, height: 0)
+            }
+        }
         .sheet(isPresented: $isEmailPresented) {
             ConnectionEmailView(
                 connection: selection.connection,

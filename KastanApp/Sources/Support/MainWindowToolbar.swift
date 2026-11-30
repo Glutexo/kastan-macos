@@ -474,10 +474,13 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
         /// Centers both PDF symbols in the same space so holding Option does not resize the toolbar group.
         private func connectionBatchToolbarImage(_ image: NSImage?, for action: ConnectionBatchAction) -> NSImage? {
             guard action != .share, let image else { return image }
-            let size = NSSize(width: 23, height: 16)
+            // AppKit enlarges system symbols in toolbar buttons, but draws template images at their supplied size.
+            let configuration = NSImage.SymbolConfiguration(pointSize: 17, weight: .regular)
+            let symbol = image.withSymbolConfiguration(configuration) ?? image
+            let size = NSSize(width: 23, height: 20)
             let toolbarImage = NSImage(size: size, flipped: false) { bounds in
-                let origin = NSPoint(x: bounds.midX - image.size.width / 2, y: bounds.midY - image.size.height / 2)
-                image.draw(at: origin, from: .zero, operation: .sourceOver, fraction: 1)
+                let origin = NSPoint(x: bounds.midX - symbol.size.width / 2, y: bounds.midY - symbol.size.height / 2)
+                symbol.draw(at: origin, from: .zero, operation: .sourceOver, fraction: 1)
                 return true
             }
             toolbarImage.isTemplate = true

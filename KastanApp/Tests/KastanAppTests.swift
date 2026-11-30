@@ -7967,16 +7967,17 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(requestedTimetables, [timetable])
     }
 
-    func testServiceDetailFareUsesTheHighlightedStopsAndBoardingDate() async {
+    func testOpeningServiceDetailRequestsFareForTheHighlightedStopsAndBoardingDate() async {
         actor FareSource: IDOSClienting, TransitServiceFareProviding {
             nonisolated let descriptor = TransitDataSourceDescriptor.idos
             let service: TransitServiceDetail
-            nonisolated let fare = TransitConnectionFare(section: "Benzina > Náměstí", tariffs: ["106 Kč, Tarif ODIS"])
+            let fareRequested: XCTestExpectation
             var requestedRange: ClosedRange<Int>?
             var requestedDate: TransitDate?
 
-            init(service: TransitServiceDetail) {
+            init(service: TransitServiceDetail, fareRequested: XCTestExpectation) {
                 self.service = service
+                self.fareRequested = fareRequested
             }
 
             func serviceDetail(
@@ -7995,7 +7996,8 @@ final class KastanAppTests: XCTestCase {
             ) async throws -> [TransitConnectionFare] {
                 requestedRange = stopRange
                 requestedDate = departureDate
-                return [fare]
+                fareRequested.fulfill()
+                return [TransitConnectionFare(section: "Benzina > Náměstí", tariffs: ["106 Kč, Tarif ODIS"])]
             }
         }
 
@@ -8010,20 +8012,34 @@ final class KastanAppTests: XCTestCase {
                 TransitServiceStop(name: "Konečná", arrivalTime: "01:05"),
             ]
         )
-        let source = FareSource(service: service)
-        let model = ServiceDetailViewModel(id: service.id, timetable: service.timetable, client: source)
+        let fareRequested = expectation(description: "Opening the service detail requests its fares")
+        let source = FareSource(service: service, fareRequested: fareRequested)
+        let hostingView = NSHostingView(rootView: ServiceDetailView(
+            selection: ServiceSelection(
+                id: service.id,
+                timetable: service.timetable,
+                highlight: ServiceRouteHighlight(fromStop: "Benzina", toStop: "Náměstí")
+            ),
+            client: source,
+            showsItemDetails: false,
+            showsStopNoteText: false
+        ))
+        hostingView.frame = NSRect(x: 0, y: 0, width: 520, height: 640)
+        let window = NSWindow(
+            contentRect: hostingView.frame,
+            styleMask: .titled,
+            backing: .buffered,
+            defer: false
+        )
+        window.contentView = hostingView
+        window.makeKeyAndOrderFront(nil)
+        defer { window.orderOut(nil) }
 
-        await model.load()
-        XCTAssertTrue(model.supportsFares)
-        XCTAssertNil(model.fares)
-
-        await model.loadFares(routeHighlight: ServiceRouteHighlight(fromStop: "Benzina", toStop: "Náměstí"))
+        await fulfillment(of: [fareRequested], timeout: 2)
         let range = await source.requestedRange
         let date = await source.requestedDate
         XCTAssertEqual(range, 1...2)
         XCTAssertEqual(date, TransitDate(year: 2026, month: 12, day: 1))
-        XCTAssertEqual(model.fares, [source.fare])
-        XCTAssertNil(model.fareLoadError)
     }
 
     func testServiceDetailWindowLoadsARetargetedSelection() async {

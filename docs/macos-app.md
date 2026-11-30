@@ -381,9 +381,10 @@ one ordinary provider is registered.
   itinerary-wide remarks, including carrier contacts and links. Identical remarks appear once. Fare follows it
   when IDOS publishes indicative basic fares. Both sections start collapsed. Expand Fare to see each priced
   section and its tariff descriptions in travel order. If the request fails, use Retry loading connection details.
-- A dated service window or Force Click preview shows Fare underneath Service information. Expanding it loads
-  the indicative basic fare for the highlighted segment of that run, or the full route when no segment was
-  selected. The section reports when the provider has no fare for those stops.
+- A dated service window or Force Click preview requests the indicative basic fare as it opens. It uses the
+  highlighted segment of that run, or the full route when no segment was selected. Fare appears collapsed
+  below Service information when the provider returns fares for those stops. If the request fails, use
+  Retry loading fare.
   Fare descriptions mark paper tickets, cash, payment cards, transit cards, electronic and mobile tickets,
   and SMS tickets with emoji beside the matching words. Replace symbols with text in the View menu displays
   the original tariff wording on its own.

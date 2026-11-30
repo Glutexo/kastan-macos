@@ -48,10 +48,6 @@ final class ServiceDetailViewModel: ObservableObject {
         isProcessingCalendar || isProcessingPDF
     }
 
-    var supportsFares: Bool {
-        client is any TransitServiceFareProviding
-    }
-
     /// Requests the basic fare for the same part of the route that the detail highlights.
     func loadFares(routeHighlight: ServiceRouteHighlight?) async {
         guard fares == nil, let service, let provider = client as? any TransitServiceFareProviding else { return }
@@ -881,8 +877,7 @@ struct ServiceDetailView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let service = model.service {
                 serviceContent(service)
-                    .task(id: isFareExpanded ? fareLoadAttempt : nil) {
-                        guard isFareExpanded else { return }
+                    .task(id: fareLoadAttempt) {
                         await model.loadFares(routeHighlight: routeHighlight)
                     }
             } else {
@@ -1145,14 +1140,17 @@ struct ServiceDetailView: View {
                             )
                         }
 
-                        if model.supportsFares {
+                        if let fares = model.fares, !fares.isEmpty {
                             ConnectionFareSection(
-                                fares: model.fares,
+                                fares: fares,
                                 isExpanded: $isFareExpanded,
-                                showsSymbolsAsText: showsStopNoteText,
-                                loadError: model.fareLoadError,
-                                retry: { fareLoadAttempt += 1 }
+                                showsSymbolsAsText: showsStopNoteText
                             )
+                        }
+
+                        if let fareLoadError = model.fareLoadError {
+                            Button("Retry loading fare") { fareLoadAttempt += 1 }
+                                .help(fareLoadError)
                         }
                     }
                     .padding(24)

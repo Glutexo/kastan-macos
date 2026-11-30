@@ -6662,7 +6662,7 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(ResultPreviewLayout.serviceSize, CGSize(width: 400, height: 560))
     }
 
-    func testConnectionCardMakesRoomForAReplacementBusNoticeOnlyOnTheAffectedLeg() {
+    func testConnectionCardMakesRoomForNoticesOnTheAffectedLeg() {
         func cardHeight(for leg: TransitConnectionLeg) -> CGFloat {
             var result = connection(id: "replacement-bus-overview")
             result.legs = [leg]
@@ -6700,9 +6700,17 @@ final class KastanAppTests: XCTestCase {
             toStation: "Mošnov,Ostrava Airport"
         )
         let heightWithoutNotice = cardHeight(for: leg)
-        leg.serviceInformation = [TransitServiceInformation(text: "alternate bus service")]
+        let busNotice = TransitServiceInformation(text: "alternate bus service")
+        let trafficRestriction = TransitServiceInformation(text: "Traffic restrictions")
 
-        XCTAssertGreaterThan(cardHeight(for: leg), heightWithoutNotice + 14)
+        for notice in [busNotice, trafficRestriction] {
+            leg.serviceInformation = [notice]
+            XCTAssertGreaterThan(cardHeight(for: leg), heightWithoutNotice + 14, notice.text)
+        }
+
+        let heightWithOneNotice = cardHeight(for: leg)
+        leg.serviceInformation = [busNotice, trafficRestriction]
+        XCTAssertGreaterThan(cardHeight(for: leg), heightWithOneNotice + 14)
     }
 
     func testConnectionRouteSummaryAppearsOnlyWhenItAddsEndpointInformation() {

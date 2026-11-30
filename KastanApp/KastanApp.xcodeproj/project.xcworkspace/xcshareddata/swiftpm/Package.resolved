@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Glutexo/kastan.git",
       "state" : {
-        "revision" : "80690a9dedff324866aefbe4086eef066401b1e5",
-        "version" : "0.10.5"
+        "revision" : "1c9557c247ffa37eabb0b1fffa85bd21fd4d97eb",
+        "version" : "0.10.6"
       }
     }
   ],

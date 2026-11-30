@@ -2775,7 +2775,10 @@ private struct ConnectionLegRow: View {
 
     private func rowButton(selection: ServiceSelection?) -> some View {
         let replacementNotices = leg.serviceInformation.filter { $0.category == .replacementBus }
-        let otherServiceInformation = leg.serviceInformation.filter { $0.category != .replacementBus }
+        let trafficRestrictions = leg.serviceInformation.filter { $0.category == .trafficRestriction }
+        let otherServiceInformation = leg.serviceInformation.filter {
+            $0.category != .replacementBus && $0.category != .trafficRestriction
+        }
         let timeWidth: CGFloat = 48
         let timeSpacing: CGFloat = 8
 
@@ -2840,6 +2843,18 @@ private struct ConnectionLegRow: View {
                         if !replacementNotices.isEmpty {
                             ReplacementBusNotice(notices: replacementNotices, showsText: showsServiceInformationText)
                                 .padding(.leading, timeWidth + timeSpacing)
+                        }
+                        ForEach(Array(trafficRestrictions.enumerated()), id: \.offset) { _, restriction in
+                            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                if !showsServiceInformationText {
+                                    Image(systemName: "exclamationmark.triangle")
+                                        .foregroundStyle(.orange)
+                                        .accessibilityHidden(true)
+                                }
+                                Text(verbatim: restriction.text)
+                            }
+                            .font(.callout.weight(.medium))
+                            .padding(.leading, timeWidth + timeSpacing)
                         }
                         HStack(alignment: .firstTextBaseline, spacing: timeSpacing) {
                             Text(leg.arrivalTime)

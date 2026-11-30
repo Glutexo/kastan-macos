@@ -2504,6 +2504,30 @@ final class KastanAppTests: XCTestCase {
         )
     }
 
+    func testConnectionFareDisclosureWrapsTariffsAtTheCompactDetailWidth() throws {
+        let czech = try XCTUnwrap(localizationBundle(languageCode: "cs"))
+        XCTAssertEqual(czech.localizedString(forKey: "Fare", value: nil, table: nil), "Jízdné")
+        XCTAssertEqual(czech.localizedString(forKey: "Section", value: nil, table: nil), "Úsek")
+        XCTAssertEqual(czech.localizedString(forKey: "Tariff", value: nil, table: nil), "Tarif")
+
+        func height(tariff: String, isExpanded: Bool) -> CGFloat {
+            let view = NSHostingView(rootView: ConnectionFareSection(
+                fares: [
+                    TransitConnectionFare(section: "Frýdek,Na Veselé > Frýdek,žel.st.", tariffs: [tariff]),
+                    TransitConnectionFare(section: "Frýdek,žel.st. > Místek,Ostravská", tariffs: ["20 Kč"]),
+                ],
+                isExpanded: .constant(isExpanded)
+            ).frame(width: ConnectionDetailView.minimumWindowWidth - 48))
+            view.layoutSubtreeIfNeeded()
+            return view.fittingSize.height
+        }
+
+        let longTariff = "20 Kč, Tarif MHD Frýdek-Místek pro jednotlivou jízdu (hotovost nebo platební karta)"
+        let expandedHeight = height(tariff: longTariff, isExpanded: true)
+        XCTAssertGreaterThan(expandedHeight, height(tariff: longTariff, isExpanded: false))
+        XCTAssertGreaterThan(expandedHeight, height(tariff: "20 Kč", isExpanded: true))
+    }
+
     func testConnectionDetailToolbarOffersEveryAvailableActionSeparately() {
         XCTAssertEqual(
             ResultDetailAction.allCases.map(\.systemImage),

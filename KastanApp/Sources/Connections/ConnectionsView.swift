@@ -2123,6 +2123,59 @@ struct ConnectionDetailWindowContent: View {
     }
 }
 
+/// Shows the provider's basic fares below the services of a complete connection.
+struct ConnectionFareSection: View {
+    let fares: [TransitConnectionFare]
+    @Binding var isExpanded: Bool
+
+    var body: some View {
+        GroupBox {
+            DisclosureGroup(isExpanded: $isExpanded) {
+                fareTable
+                    .textSelection(.enabled)
+                    .padding(.top, 8)
+            } label: {
+                Label("Fare", systemImage: "ticket")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        withAnimation { isExpanded.toggle() }
+                    }
+            }
+            .padding(4)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var fareTable: some View {
+        Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 4) {
+            ForEach(Array(fares.enumerated()), id: \.offset) { index, fare in
+                if index > 0 {
+                    Divider()
+                        .gridCellUnsizedAxes(.horizontal)
+                        .padding(.vertical, 4)
+                }
+                GridRow(alignment: .firstTextBaseline) {
+                    Text("Section")
+                        .fontWeight(.semibold)
+                    Text(verbatim: fare.section.replacingOccurrences(of: " > ", with: " → "))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                ForEach(Array(fare.tariffs.enumerated()), id: \.offset) { _, tariff in
+                    GridRow(alignment: .firstTextBaseline) {
+                        Text("Tariff")
+                            .fontWeight(.semibold)
+                        Text(verbatim: tariff)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 /// Shows one complete connection in its own window with result actions in the native toolbar.
 struct ConnectionDetailView: View {
     /// Keeps the adaptive journey card usable at the narrowest supported detail-window size.
@@ -2136,6 +2189,10 @@ struct ConnectionDetailView: View {
     @StateObject private var actionsModel: ConnectionsViewModel
     @State private var timeIsUnderTitle = false
     @State private var isEmailPresented = false
+    @State private var fares: [TransitConnectionFare] = []
+    @State private var fareLoadError: String?
+    @State private var fareLoadAttempt = 0
+    @State private var isFareExpanded = false
     private let selection: ConnectionSelection
     private let client: any TransitDataSource
     private let showsConnectionBadges: Bool
@@ -2208,6 +2265,13 @@ struct ConnectionDetailView: View {
                     openStationTimetable: nil,
                     openDepartures: nil
                 )
+
+                if !fares.isEmpty {
+                    ConnectionFareSection(fares: fares, isExpanded: $isFareExpanded)
+                } else if let fareLoadError {
+                    Button("Retry loading fare") { fareLoadAttempt += 1 }
+                        .help(fareLoadError)
+                }
             }
             .padding(24)
         }
@@ -2220,6 +2284,9 @@ struct ConnectionDetailView: View {
         }
         .onAppear {
             timeIsUnderTitle = false
+        }
+        .task(id: fareLoadAttempt) {
+            await loadFares()
         }
         .frame(
             minWidth: Self.minimumWindowWidth,
@@ -2249,6 +2316,23 @@ struct ConnectionDetailView: View {
         }
         .resultActionErrorAlert(actionsModel.actionError) {
             actionsModel.dismissActionError()
+        }
+    }
+
+    private func loadFares() async {
+        guard let provider = client as? any TransitConnectionFareProviding else { return }
+        fareLoadError = nil
+        do {
+            let loaded = try await provider.connectionFares(
+                for: selection.connection,
+                timetable: selection.timetable,
+                language: AppLanguagePreference.transitLanguage
+            )
+            guard !Task.isCancelled else { return }
+            fares = loaded
+        } catch {
+            guard !Task.isCancelled else { return }
+            fareLoadError = AppErrorPresentation.message(for: error)
         }
     }
 

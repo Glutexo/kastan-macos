@@ -257,6 +257,10 @@
 "Service" = "Service";
 "Service ID" = "Service ID";
 "Service information" = "Service information";
+"Fare" = "Fare";
+"Section" = "Section";
+"Tariff" = "Tariff";
+"Retry loading fare" = "Retry loading fare";
 "Service route" = "Service route";
 "Service route unavailable" = "Service route unavailable";
 "App and data source information" = "App and data source information";

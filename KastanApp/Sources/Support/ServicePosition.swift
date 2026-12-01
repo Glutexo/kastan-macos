@@ -5,11 +5,9 @@ import SwiftUI
 /// Requests the IDOS station-board position report for the exact run behind a delay indicator.
 struct IDOSServicePositionRequest: Equatable {
     let request: URLRequest
-    let serviceName: String
 
     init?(
         selection: ServiceSelection,
-        serviceName: String,
         client: any TransitDataSource,
         language: TransitLanguage = AppLanguagePreference.transitLanguage
     ) {
@@ -47,7 +45,6 @@ struct IDOSServicePositionRequest: Equatable {
         request.setValue(timetableURL.appendingPathComponent("odjezdy/").absoluteString, forHTTPHeaderField: "Referer")
         request.httpBody = form.percentEncodedQuery?.data(using: .utf8)
         self.request = request
-        self.serviceName = serviceName
     }
 
     func load() async throws -> ServicePositionReport {
@@ -68,6 +65,12 @@ struct ServicePositionReport: Equatable {
 
     let route: String?
     let fields: [Field]
+
+    static func heading(route: String?, bundle: Bundle = .main) -> String {
+        let title = bundle.localizedString(forKey: "Service position", value: "Service position", table: nil)
+        guard let route, !route.isEmpty else { return title }
+        return "\(title) · \(route)"
+    }
 
     private struct Response: Decodable {
         let content: String?
@@ -156,15 +159,10 @@ private struct ServicePositionPopover: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Service position")
+            Text(verbatim: ServicePositionReport.heading(route: report?.route))
                 .font(.headline)
-            Text(verbatim: position.serviceName)
-                .font(.subheadline)
+                .accessibilityAddTraits(.isHeader)
             if let report {
-                if let route = report.route, !route.isEmpty {
-                    Text(verbatim: route)
-                        .foregroundStyle(.secondary)
-                }
                 if report.fields.isEmpty {
                     Text("IDOS has no current position for this service.")
                         .foregroundStyle(.secondary)

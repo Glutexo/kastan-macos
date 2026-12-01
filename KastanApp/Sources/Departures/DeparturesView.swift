@@ -400,7 +400,7 @@ private struct DepartureRow: View {
         let punctuality = ResultMetadata.punctuality(departure.delay)
         let position: IDOSServicePositionRequest? = punctuality.flatMap { value in
             guard value.status != .other else { return nil }
-            return IDOSServicePositionRequest(selection: selection, serviceName: departure.lineName, client: client)
+            return IDOSServicePositionRequest(selection: selection, client: client)
         }
         Button {
             guard !suppressesPrimaryAction else {

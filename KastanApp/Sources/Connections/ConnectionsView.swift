@@ -2846,7 +2846,7 @@ private struct ConnectionLegRow: View {
         let punctuality = ResultMetadata.punctuality(leg.delay)
         let position: IDOSServicePositionRequest? = punctuality.flatMap { value in
             guard value.status != .other, let selection else { return nil }
-            return IDOSServicePositionRequest(selection: selection, serviceName: leg.name, client: client)
+            return IDOSServicePositionRequest(selection: selection, client: client)
         }
         let replacementNotices = leg.serviceInformation.filter { $0.category == .replacementBus }
         let trafficRestrictions = leg.serviceInformation.filter { $0.category == .trafficRestriction }

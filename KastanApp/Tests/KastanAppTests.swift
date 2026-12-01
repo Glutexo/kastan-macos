@@ -6977,7 +6977,6 @@ final class KastanAppTests: XCTestCase {
         let selection = ServiceSelection(id: "vlaky:0-40490-01.12.2026 13:06:00")
         let position = try XCTUnwrap(IDOSServicePositionRequest(
             selection: selection,
-            serviceName: "LE 1258",
             client: IDOSDataSource(),
             language: .english
         ))
@@ -6995,7 +6994,6 @@ final class KastanAppTests: XCTestCase {
         ) == true)
         XCTAssertNil(IDOSServicePositionRequest(
             selection: selection,
-            serviceName: "LE 1258",
             client: MockTransitDataSource()
         ))
     }
@@ -7014,6 +7012,12 @@ final class KastanAppTests: XCTestCase {
         let json = try JSONSerialization.data(withJSONObject: ["content": html, "hasError": false])
         let report = try ServicePositionReport(data: Data("idosCallback(\(String(decoding: json, as: UTF8.self)));".utf8))
         XCTAssertEqual(report.route, "Praha hl.n. → Žilina")
+        let czech = try XCTUnwrap(localizationBundle(languageCode: "cs"))
+        XCTAssertEqual(
+            ServicePositionReport.heading(route: report.route, bundle: czech),
+            "Poloha spoje · Praha hl.n. → Žilina"
+        )
+        XCTAssertEqual(ServicePositionReport.heading(route: nil, bundle: czech), "Poloha spoje")
         XCTAssertEqual(report.fields, [
             .init(label: "Informace ze stanice:", value: "Řečany nad Labem"),
             .init(label: "Pravidelný odjezd:", value: "13:01"),
@@ -7028,7 +7032,6 @@ final class KastanAppTests: XCTestCase {
         let selection = ServiceSelection(id: "vlaky:0-40490-01.12.2026 13:06:00")
         let position = try XCTUnwrap(IDOSServicePositionRequest(
             selection: selection,
-            serviceName: "LE 1258",
             client: IDOSDataSource(baseURL: URL(fileURLWithPath: "/nonexistent"))
         ))
         var openedService = false

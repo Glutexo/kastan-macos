@@ -340,8 +340,8 @@ one ordinary provider is registered.
   for an early service. Hovering the value and VoiceOver reveal the full localized status. With Show item
   details on, a full badge shows the localized status, including when the service is currently on time.
   The system clock icon accompanies the badge text when symbols are enabled. Clicking either live delay presentation
-  for an IDOS service opens its position report. It shows the last reported station, scheduled and actual times,
-  and the current delay when IDOS supplies them.
+  for an IDOS service opens its position report. The route appears in the heading, above the last reported station,
+  scheduled and actual times, and the current delay when IDOS supplies them.
   Times on the row follow the timetable, and refreshing the results retrieves the latest status
   available from IDOS. Connection-service rows always show their
   departure platform beside the service symbols with complete localized wording such as `platform 1`. A railway pair

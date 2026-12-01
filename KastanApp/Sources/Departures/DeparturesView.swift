@@ -397,6 +397,7 @@ private struct DepartureRow: View {
     }
 
     var body: some View {
+        let punctuality = ResultMetadata.punctuality(departure.delay)
         Button {
             guard !suppressesPrimaryAction else {
                 suppressesPrimaryAction = false
@@ -434,12 +435,13 @@ private struct DepartureRow: View {
                             showsText: true
                         )
                     }
+                    LiveDelayBadge(punctuality: punctuality)
                     if let metadata = ResultMetadata.visible(
                         showsDetails: showsItemDetails,
                         ResultMetadata.station(tariffZone: departure.tariffZone, platform: departure.platform),
                         departure.via.map { AppLocalization.string("via %@", $0) },
                         departure.carrier,
-                        ResultMetadata.delay(departure.delay)
+                        punctuality?.itemDetail
                     ) {
                         Text(metadata)
                             .font(.caption)

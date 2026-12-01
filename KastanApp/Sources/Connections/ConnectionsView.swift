@@ -2840,6 +2840,7 @@ private struct ConnectionLegRow: View {
     }
 
     private func rowButton(selection: ServiceSelection?) -> some View {
+        let punctuality = ResultMetadata.punctuality(leg.delay)
         let replacementNotices = leg.serviceInformation.filter { $0.category == .replacementBus }
         let trafficRestrictions = leg.serviceInformation.filter { $0.category == .trafficRestriction }
         let otherServiceInformation = leg.serviceInformation.filter {
@@ -2899,6 +2900,7 @@ private struct ConnectionLegRow: View {
                             showsText: true
                         )
                     }
+                    LiveDelayBadge(punctuality: punctuality)
                     VStack(alignment: .leading, spacing: 3) {
                         HStack(alignment: .firstTextBaseline, spacing: timeSpacing) {
                             Text(leg.departureTime)
@@ -2930,6 +2932,7 @@ private struct ConnectionLegRow: View {
                     }
                     if let metadata = ResultMetadata.connectionLeg(
                         leg,
+                        punctuality: punctuality,
                         showsDetails: showsItemDetails
                     ) {
                         Text(metadata)

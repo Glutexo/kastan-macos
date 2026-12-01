@@ -5521,7 +5521,7 @@ final class KastanAppTests: XCTestCase {
 
     func testConnectionLegDetailsOmitTariffZonesAndTheCompactDeparturePlatform() throws {
         let czech = try XCTUnwrap(localizationBundle(languageCode: "cs"))
-        let leg = IDOSConnectionLeg(
+        var leg = IDOSConnectionLeg(
             name: "R 879 Svitava",
             transportMode: .train,
             departureTime: "12:00",
@@ -5535,7 +5535,8 @@ final class KastanAppTests: XCTestCase {
             delay: "Departure tends to be on time"
         )
 
-        let metadata = ResultMetadata.connectionLeg(leg, showsDetails: true)
+        let historical = ResultMetadata.punctuality(leg.delay)
+        let metadata = ResultMetadata.connectionLeg(leg, punctuality: historical, showsDetails: true)
 
         XCTAssertEqual(
             metadata,
@@ -5550,7 +5551,14 @@ final class KastanAppTests: XCTestCase {
             ResultMetadata.compactConnectionPlatform(leg, bundle: czech),
             ResultMetadata.CompactItem(text: "4", helpText: "nástupiště 4")
         )
-        XCTAssertNil(ResultMetadata.connectionLeg(leg, showsDetails: false))
+        XCTAssertNil(ResultMetadata.connectionLeg(leg, punctuality: historical, showsDetails: false))
+
+        leg.delay = "Current delay of 23 minutes"
+        let current = ResultMetadata.punctuality(leg.delay)
+        XCTAssertEqual(
+            ResultMetadata.connectionLeg(leg, punctuality: current, showsDetails: true),
+            "Czech Railways"
+        )
     }
 
     func testConnectionLegPlatformsOfferCompleteLocalizedTextAndCompactFallback() throws {
@@ -5568,8 +5576,8 @@ final class KastanAppTests: XCTestCase {
         bus.transportMode = .bus
         bus.fromPlatform = "2/3"
 
-        XCTAssertNil(ResultMetadata.connectionLeg(train, showsDetails: true))
-        XCTAssertNil(ResultMetadata.connectionLeg(bus, showsDetails: true))
+        XCTAssertNil(ResultMetadata.connectionLeg(train, punctuality: nil, showsDetails: true))
+        XCTAssertNil(ResultMetadata.connectionLeg(bus, punctuality: nil, showsDetails: true))
         XCTAssertEqual(
             ResultMetadata.compactConnectionPlatform(train, bundle: czech),
             ResultMetadata.CompactItem(
@@ -6773,7 +6781,7 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(ResultPreviewLayout.serviceSize, CGSize(width: 400, height: 560))
     }
 
-    func testConnectionCardMakesRoomForNoticesOnTheAffectedLeg() {
+    func testConnectionCardMakesRoomForNoticesAndLivePunctualityOnTheAffectedLeg() {
         func cardHeight(for leg: TransitConnectionLeg) -> CGFloat {
             var result = connection(id: "replacement-bus-overview")
             result.legs = [leg]
@@ -6822,6 +6830,14 @@ final class KastanAppTests: XCTestCase {
         let heightWithOneNotice = cardHeight(for: leg)
         leg.serviceInformation = [busNotice, trafficRestriction]
         XCTAssertGreaterThan(cardHeight(for: leg), heightWithOneNotice + 14)
+
+        leg.serviceInformation = []
+        leg.delay = "Departure tends to be on time"
+        XCTAssertEqual(cardHeight(for: leg), heightWithoutNotice)
+        for liveStatus in ["Current delay of 23 minutes", "Currently no delay"] {
+            leg.delay = liveStatus
+            XCTAssertGreaterThan(cardHeight(for: leg), heightWithoutNotice + 14, liveStatus)
+        }
     }
 
     func testConnectionRouteSummaryAppearsOnlyWhenItAddsEndpointInformation() {
@@ -7856,35 +7872,42 @@ final class KastanAppTests: XCTestCase {
             ("Departure tends to be delayed", "Odjezd bývá zpožděn"),
             ("Arrival tends to be delayed", "Příjezd bývá zpožděn"),
         ]
-        for state in knownStates {
+        for (index, state) in knownStates.enumerated() {
             let expected = AppLocalization.string(state.key)
-            XCTAssertEqual(ResultMetadata.delay(" \(state.key) "), expected)
-            XCTAssertEqual(ResultMetadata.delay(" \(state.czechSource) "), expected)
+            let status: ResultMetadata.Punctuality.Status = index == 0 ? .onTime : .other
+            let punctuality = ResultMetadata.Punctuality(text: expected, status: status)
+            XCTAssertEqual(ResultMetadata.punctuality(" \(state.key) "), punctuality)
+            XCTAssertEqual(ResultMetadata.punctuality(" \(state.czechSource) "), punctuality)
         }
-        XCTAssertEqual(ResultMetadata.delay("Delay 12 min"), "Delay 12 min")
-        XCTAssertNil(ResultMetadata.delay("  "))
+        XCTAssertEqual(ResultMetadata.punctuality("Delay 12 min")?.itemDetail, "Delay 12 min")
+        XCTAssertNil(ResultMetadata.punctuality("  "))
+        XCTAssertNil(ResultMetadata.punctuality(nil))
 
         let czech = try XCTUnwrap(localizationBundle(languageCode: "cs"))
         let english = try XCTUnwrap(localizationBundle(languageCode: "en"))
         XCTAssertEqual(
-            ResultMetadata.delay(" Current delay of 1 minute ", bundle: czech),
+            ResultMetadata.punctuality(" Current delay of 1 minute ", bundle: czech)?.text,
             "Aktuální zpoždění 1 minuta"
         )
         XCTAssertEqual(
-            ResultMetadata.delay("Current delay of 4 minutes", bundle: czech),
+            ResultMetadata.punctuality("Current delay of 4 minutes", bundle: czech)?.text,
             "Aktuální zpoždění 4 minuty"
         )
         XCTAssertEqual(
-            ResultMetadata.delay("Current delay of 7 minutes", bundle: czech),
+            ResultMetadata.punctuality("Current delay of 7 minutes", bundle: czech)?.text,
             "Aktuální zpoždění 7 minut"
         )
         XCTAssertEqual(
-            ResultMetadata.delay("Aktuální zpoždění 1 minuta", bundle: english),
+            ResultMetadata.punctuality("Aktuální zpoždění 1 minuta", bundle: english)?.text,
             "Current delay of 1 minute"
         )
         XCTAssertEqual(
-            ResultMetadata.delay("Aktuální zpoždění 4 minuty", bundle: english),
+            ResultMetadata.punctuality("Aktuální zpoždění 4 minuty", bundle: english)?.text,
             "Current delay of 4 minutes"
+        )
+        XCTAssertEqual(
+            ResultMetadata.punctuality("Current delay of 23 minutes", bundle: czech),
+            .init(text: "Aktuální zpoždění 23 minut", status: .delayed)
         )
         XCTAssertEqual(
             knownStates.map { czech.localizedString(forKey: $0.key, value: nil, table: nil) },

@@ -1452,12 +1452,45 @@ struct AdaptiveConnectionPlatform: View {
     }
 }
 
-/// Keeps optional metadata compact, readable, and governed by the global View preference.
+/// Shows the provider's current service status even when optional item details are hidden.
+struct LiveDelayBadge: View {
+    let punctuality: ResultMetadata.Punctuality?
+
+    var body: some View {
+        if let punctuality, punctuality.status != .other {
+            let color: Color = punctuality.status == .delayed ? .orange : .green
+            HStack(spacing: 4) {
+                Image(systemName: "clock")
+                    .accessibilityHidden(true)
+                Text(verbatim: punctuality.text)
+            }
+            .font(.caption.weight(.medium))
+            .padding(.horizontal, 6)
+            .padding(.vertical, 3)
+            .background(color.opacity(0.18), in: RoundedRectangle(cornerRadius: 4))
+        }
+    }
+}
+
+/// Keeps result metadata compact while distinguishing current status from other punctuality messages.
 enum ResultMetadata {
     /// Keeps the source value short on the route while retaining its complete localized meaning.
     struct CompactItem: Equatable {
         let text: String
         let helpText: String
+    }
+
+    struct Punctuality: Equatable {
+        enum Status {
+            case delayed
+            case onTime
+            case other
+        }
+
+        let text: String
+        let status: Status
+
+        var itemDetail: String? { status == .other ? text : nil }
     }
 
     private static let currentDelayExpressions = [
@@ -1585,11 +1618,15 @@ enum ResultMetadata {
     }
 
     /// Matches IDOS connection results by keeping optional carrier and punctuality details together.
-    static func connectionLeg(_ leg: TransitConnectionLeg, showsDetails: Bool) -> String? {
+    static func connectionLeg(
+        _ leg: TransitConnectionLeg,
+        punctuality: Punctuality?,
+        showsDetails: Bool
+    ) -> String? {
         visible(
             showsDetails: showsDetails,
             leg.carrier,
-            delay(leg.delay)
+            punctuality?.itemDetail
         )
     }
 
@@ -1735,34 +1772,40 @@ enum ResultMetadata {
 
     /// Localizes known Czech or English IDOS punctuality states and live minute counts while
     /// preserving other messages.
-    static func delay(_ value: String?, bundle: Bundle = .main) -> String? {
+    static func punctuality(_ value: String?, bundle: Bundle = .main) -> Punctuality? {
         guard let value = value?.trimmingCharacters(in: .whitespacesAndNewlines), !value.isEmpty else {
             return nil
         }
 
         if let minutes = currentDelayMinutes(from: value) {
-            return AppLocalization.plural(
-                "Current delay of %lld minutes",
-                count: minutes,
-                bundle: bundle
+            return Punctuality(
+                text: AppLocalization.plural(
+                    "Current delay of %lld minutes",
+                    count: minutes,
+                    bundle: bundle
+                ),
+                status: minutes > 0 ? .delayed : .onTime
             )
         }
 
-        let knownStates: [(key: String, sourceVariants: [String])] = [
-            ("Currently no delay", ["Currently no delay", "Aktuálně bez zpoždění"]),
-            ("Departure tends to be on time", ["Departure tends to be on time", "Odjezd bývá včas"]),
-            ("Arrival tends to be on time", ["Arrival tends to be on time", "Příjezd bývá včas"]),
-            ("Departure tends to be delayed", ["Departure tends to be delayed", "Odjezd bývá zpožděn"]),
-            ("Arrival tends to be delayed", ["Arrival tends to be delayed", "Příjezd bývá zpožděn"]),
+        let knownStates: [(key: String, czech: String, status: Punctuality.Status)] = [
+            ("Currently no delay", "Aktuálně bez zpoždění", .onTime),
+            ("Departure tends to be on time", "Odjezd bývá včas", .other),
+            ("Arrival tends to be on time", "Příjezd bývá včas", .other),
+            ("Departure tends to be delayed", "Odjezd bývá zpožděn", .other),
+            ("Arrival tends to be delayed", "Příjezd bývá zpožděn", .other),
         ]
         if let state = knownStates.first(where: { state in
-            state.sourceVariants.contains {
+            [state.key, state.czech].contains {
                 value.compare($0, options: .caseInsensitive) == .orderedSame
             }
         }) {
-            return bundle.localizedString(forKey: state.key, value: state.key, table: nil)
+            return Punctuality(
+                text: bundle.localizedString(forKey: state.key, value: state.key, table: nil),
+                status: state.status
+            )
         }
-        return value
+        return Punctuality(text: value, status: .other)
     }
 
     /// Reads the equivalent English and Czech live-delay sentences emitted by IDOS.

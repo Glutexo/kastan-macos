@@ -19,20 +19,16 @@ enum CurrentLocationError: Error, Equatable {
 @MainActor
 protocol CurrentLocationProviding {
     func currentLocation() async throws -> CurrentLocationCoordinate
+    func cancelCurrentLocation()
 }
 
 /// Requests Core Location only for an explicit `Here` button action and stops after one result.
 @MainActor
 final class SystemCurrentLocationProvider: NSObject, CurrentLocationProviding, @preconcurrency CLLocationManagerDelegate {
-    private let manager: CLLocationManager
+    private var manager: CLLocationManager?
     private var continuation: CheckedContinuation<CurrentLocationCoordinate, Error>?
-
-    override init() {
-        manager = CLLocationManager()
-        super.init()
-        manager.delegate = self
-        manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
-    }
+    private var timeout: Task<Void, Never>?
+    private var requestedCoordinate = false
 
     func currentLocation() async throws -> CurrentLocationCoordinate {
         guard continuation == nil else {
@@ -42,18 +38,36 @@ final class SystemCurrentLocationProvider: NSObject, CurrentLocationProviding, @
             throw CurrentLocationError.servicesDisabled
         }
 
+        let manager = CLLocationManager()
+        manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
         return try await withCheckedThrowingContinuation { continuation in
+            self.manager = manager
             self.continuation = continuation
-            continueRequest(for: manager.authorizationStatus)
+            timeout = Task { [weak self, weak manager] in
+                do {
+                    try await Task.sleep(for: .seconds(20))
+                } catch {
+                    return
+                }
+                guard let self, let manager, self.manager === manager else { return }
+                finish(with: .failure(CurrentLocationError.unavailable))
+            }
+            manager.delegate = self
+            continueRequest(with: manager)
         }
     }
 
+    func cancelCurrentLocation() {
+        finish(with: .failure(CancellationError()))
+    }
+
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-        guard continuation != nil else { return }
-        continueRequest(for: manager.authorizationStatus)
+        guard manager === self.manager else { return }
+        continueRequest(with: manager)
     }
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        guard manager === self.manager else { return }
         guard let location = locations.last else {
             finish(with: .failure(CurrentLocationError.unavailable))
             return
@@ -66,12 +80,15 @@ final class SystemCurrentLocationProvider: NSObject, CurrentLocationProviding, @
     }
 
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        guard manager === self.manager else { return }
         finish(with: .failure(CurrentLocationError.unavailable))
     }
 
-    private func continueRequest(for authorizationStatus: CLAuthorizationStatus) {
-        switch authorizationStatus {
+    private func continueRequest(with manager: CLLocationManager) {
+        switch manager.authorizationStatus {
         case .authorizedAlways, .authorizedWhenInUse:
+            guard !requestedCoordinate else { return }
+            requestedCoordinate = true
             manager.requestLocation()
         case .notDetermined:
             manager.requestWhenInUseAuthorization()
@@ -85,6 +102,12 @@ final class SystemCurrentLocationProvider: NSObject, CurrentLocationProviding, @
     private func finish(with result: Result<CurrentLocationCoordinate, Error>) {
         guard let continuation else { return }
         self.continuation = nil
+        timeout?.cancel()
+        timeout = nil
+        manager?.delegate = nil
+        manager?.stopUpdatingLocation()
+        manager = nil
+        requestedCoordinate = false
         continuation.resume(with: result)
     }
 }

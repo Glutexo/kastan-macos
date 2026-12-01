@@ -7766,6 +7766,38 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(provider.requestCount, 2)
     }
 
+    func testEditingAnEndpointUnblocksMockSearchDuringLocationLookup() async {
+        let started = expectation(description: "Location lookup started")
+        let provider = PendingCurrentLocationProvider { started.fulfill() }
+        let model = ConnectionsViewModel(
+            client: MockTransitDataSource(),
+            currentLocationProvider: provider
+        )
+        model.from = "Mockov"
+
+        let lookup = Task { await model.fillCurrentLocation(in: .to) }
+        await fulfillment(of: [started], timeout: 2)
+        XCTAssertEqual(model.locatingEndpoint, .to)
+
+        model.from = "Mockov "
+        XCTAssertEqual(model.locatingEndpoint, .to)
+        XCTAssertEqual(provider.cancellationCount, 0)
+        model.to = "Testov"
+        XCTAssertNil(model.locatingEndpoint)
+        XCTAssertTrue(model.canSearch)
+        XCTAssertEqual(provider.cancellationCount, 1)
+
+        await model.search()
+        XCTAssertEqual(model.connections.first?.departureStation, "Mockov")
+        XCTAssertEqual(model.connections.first?.arrivalStation, "Testov")
+
+        provider.finish(CurrentLocationCoordinate(latitude: 49, longitude: 16))
+        await lookup.value
+        XCTAssertEqual(model.to, "Testov")
+        XCTAssertNil(model.toSelection)
+        XCTAssertNil(model.errorMessage)
+    }
+
     func testCurrentLocationIsReencodedForTheNewTimetableBeforeSearching() async throws {
         let provider = StubCurrentLocationProvider(result: .success(CurrentLocationCoordinate(
             latitude: 49.197391,
@@ -12573,6 +12605,36 @@ private final class StubCurrentLocationProvider: CurrentLocationProviding {
     func currentLocation() async throws -> CurrentLocationCoordinate {
         requestCount += 1
         return try result.get()
+    }
+
+    func cancelCurrentLocation() {}
+}
+
+@MainActor
+private final class PendingCurrentLocationProvider: CurrentLocationProviding {
+    let onStart: () -> Void
+    private var continuation: CheckedContinuation<CurrentLocationCoordinate, Error>?
+    private(set) var cancellationCount = 0
+
+    init(onStart: @escaping () -> Void) {
+        self.onStart = onStart
+    }
+
+    func currentLocation() async throws -> CurrentLocationCoordinate {
+        try await withCheckedThrowingContinuation { continuation in
+            self.continuation = continuation
+            onStart()
+        }
+    }
+
+    func cancelCurrentLocation() {
+        cancellationCount += 1
+    }
+
+    func finish(_ coordinate: CurrentLocationCoordinate) {
+        let continuation = self.continuation
+        self.continuation = nil
+        continuation?.resume(returning: coordinate)
     }
 }
 

@@ -608,6 +608,7 @@ final class ConnectionsViewModel: ObservableObject {
 
     @Published var from = "" {
         didSet {
+            if from != oldValue { cancelPendingLocation(in: .from) }
             if let fromSelection, fromSelection.text != from {
                 self.fromSelection = nil
             }
@@ -615,18 +616,28 @@ final class ConnectionsViewModel: ObservableObject {
     }
     @Published var to = "" {
         didSet {
+            if to != oldValue { cancelPendingLocation(in: .to) }
             if let toSelection, toSelection.text != to {
                 self.toSelection = nil
             }
         }
     }
     /// Exact provider-owned choices retained only while their corresponding visible text is unchanged.
-    @Published var fromSelection: PlaceFieldSelection?
-    @Published var toSelection: PlaceFieldSelection?
+    @Published var fromSelection: PlaceFieldSelection? {
+        didSet {
+            if fromSelection != oldValue { cancelPendingLocation(in: .from) }
+        }
+    }
+    @Published var toSelection: PlaceFieldSelection? {
+        didSet {
+            if toSelection != oldValue { cancelPendingLocation(in: .to) }
+        }
+    }
     @Published var journeyOptions: [JourneyOptionEntry]
     @Published var timetable: TransitTimetable {
         didSet {
             guard timetable != oldValue else { return }
+            cancelPendingLocation()
             // Even a current-location value is encoded by its provider for one timetable. Keep its visible
             // text so the next search can resolve the coordinate again for the newly selected catalog.
             fromSelection = nil
@@ -680,6 +691,7 @@ final class ConnectionsViewModel: ObservableObject {
     private var pendingConnectionSearchOptions: (
         id: UUID, task: Task<TransitConnectionSearchOptions, Error>
     )?
+    private var pendingLocation: (id: UUID, endpoints: [ConnectionEndpoint])?
 
     init(
         client: any TransitDataSource,
@@ -791,6 +803,7 @@ final class ConnectionsViewModel: ObservableObject {
             return false
         }
 
+        cancelPendingLocation()
         timetable = selectedTimetable
         from = selection.from
         to = selection.to
@@ -1092,6 +1105,7 @@ final class ConnectionsViewModel: ObservableObject {
     }
 
     func swapEndpoints() {
+        cancelPendingLocation()
         let previousFrom = from
         let previousFromSelection = fromSelection
         from = to
@@ -1854,23 +1868,36 @@ final class ConnectionsViewModel: ObservableObject {
             .localizedCaseInsensitiveCompare(localizedText) == .orderedSame
     }
 
+    /// Frees the form immediately when manual input supersedes a pending location.
+    private func cancelPendingLocation(in endpoint: ConnectionEndpoint? = nil) {
+        guard let pendingLocation,
+              endpoint.map(pendingLocation.endpoints.contains) ?? true
+        else { return }
+        self.pendingLocation = nil
+        locatingEndpoint = nil
+        currentLocationProvider.cancelCurrentLocation()
+    }
+
     /// Resolves one coordinate once and applies it to every endpoint requested by the same user action.
     private func resolveCurrentLocation(for endpoints: [ConnectionEndpoint]) async -> Bool {
         guard canFillCurrentLocation,
               let firstEndpoint = endpoints.first,
-              locatingEndpoint == nil
+              pendingLocation == nil
         else {
             return false
         }
 
+        let requestID = UUID()
+        pendingLocation = (requestID, endpoints)
         locatingEndpoint = firstEndpoint
         errorMessage = nil
-        defer { locatingEndpoint = nil }
 
+        let result: Result<PlaceFieldSelection, Error>
+        let text = AppLocalization.string("My location")
         do {
             let coordinate = try await currentLocationProvider.currentLocation()
-            let text = AppLocalization.string("My location")
-            let selection = PlaceFieldSelection(
+            guard pendingLocation?.id == requestID else { return false }
+            result = .success(PlaceFieldSelection(
                 placeSelection: try client.coordinatePlaceSelection(
                     text: text,
                     latitude: coordinate.latitude,
@@ -1878,8 +1905,15 @@ final class ConnectionsViewModel: ObservableObject {
                     timetable: timetable
                 ),
                 kind: nil
-            )
-
+            ))
+        } catch {
+            result = .failure(error)
+        }
+        guard pendingLocation?.id == requestID else { return false }
+        pendingLocation = nil
+        locatingEndpoint = nil
+        switch result {
+        case .success(let selection):
             for endpoint in endpoints {
                 switch endpoint {
                 case .from:
@@ -1891,7 +1925,7 @@ final class ConnectionsViewModel: ObservableObject {
                 }
             }
             return true
-        } catch {
+        case .failure(let error):
             errorMessage = CurrentLocationErrorPresentation.message(for: error)
             return false
         }

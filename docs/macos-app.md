@@ -39,7 +39,9 @@ one ordinary provider is registered.
   to a free-text search. When the active source advertises coordinate place selection, holding Option reveals compact
   field shortcuts: Here beside From and To requests the Mac's current location only when clicked and asks that source
   for its exact place object. IDOS maps it to My location. Typing the exact localized My location phrase into either
-  field does the same when the search starts. Sources without that capability keep the location actions disabled and
+  field does the same when the search starts. Editing the endpoint that is waiting for a location cancels that lookup
+  and lets the user search with the manually entered place. A lookup that receives no location result ends after
+  20 seconds. Sources without that capability keep the location actions disabled and
   interpret the same words as ordinary free text. A single compact journey-time
   control replaces the separate date, time, and Departure/Arrival controls. It sits beneath a Date and time heading at
   the trailing edge of the timetable row and shows the selected mode followed by one space and either lowercase now or

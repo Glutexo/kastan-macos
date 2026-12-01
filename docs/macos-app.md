@@ -241,13 +241,13 @@ one ordinary provider is registered.
   The Slovak state-border abbreviation `št.hr.` remains plain text.
 - A genuine AppKit toolbar centers a complete mode control for switching between Connections, Departures, and
   Station Timetables while preserving each search's state. The main window keeps the search title in the native
-  tab and Window menu and leaves the toolbar row available for controls. Stable toolbar identifiers and visibility
+  tab and Window menu and leaves the toolbar row available for controls. Each window manages its own toolbar items. Visibility
   priorities keep the mode control intact, and its natural width follows the localized labels without stretching the final
-  segment. Share and Print sit together in their own group beside Favorite timetables and app information.
+  segment. Share and Print sit together in their own group beside Favorite timetables.
   macOS moves secondary actions into its native overflow menu when a compact window cannot show them
   directly. The same actions remain available from the app menus. Search-mode commands stay in View, while
-  Favorite timetables belongs to Window and remains available from every app window. These actions open the
-  timetable-favorites manager and app information in their own windows, with concise labels that name their content.
+  Favorite timetables belongs to Window and remains available from every app window. About Kaštan opens the
+  app information window from the Kaštan menu.
 - Timetable menus group the 118 currently published IDOS choices into general rail and bus choices, integrated
   transport systems, and city networks.
   Trains is selected until the user chooses another timetable; the most recent valid choice for each data source
@@ -342,7 +342,8 @@ one ordinary provider is registered.
   The system clock icon accompanies the badge text when symbols are enabled. Clicking either live delay presentation
   for an IDOS service opens its position report. The route appears in the heading, above the last reported station,
   scheduled and actual times, and the current delay when IDOS supplies them. The question-mark button opens the
-  corresponding article in the macOS Help Viewer.
+  article about the service position in the macOS Help Viewer. Holding Option shows a phone button that opens
+  the article about requesting a train's position by SMS. The two articles link to each other.
   Times on the row follow the timetable, and refreshing the results retrieves the latest status
   available from IDOS. Connection-service rows always show their
   departure platform beside the service symbols with complete localized wording such as `platform 1`. A railway pair

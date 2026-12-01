@@ -794,8 +794,11 @@ final class KastanAppTests: XCTestCase {
             }
 
             let position = try String(contentsOf: localized.appendingPathComponent("service-position.html"), encoding: .utf8)
-            XCTAssertTrue(position.contains("name=\"service-position\""))
+            XCTAssertTrue(position.contains("name=\"\(ServicePositionHelpTopic.position.rawValue)\""))
+            XCTAssertTrue(position.contains(#"<p><a href="train-position-sms.html">"#))
             let sms = try String(contentsOf: localized.appendingPathComponent("train-position-sms.html"), encoding: .utf8)
+            XCTAssertTrue(sms.contains("name=\"\(ServicePositionHelpTopic.sms.rawValue)\""))
+            XCTAssertTrue(sms.contains(#"<p><a href="service-position.html">"#))
             XCTAssertTrue(sms.contains("ZPO 143"))
             for indexFile in [index, spotlightIndex] {
                 let searchIndex = try Data(contentsOf: localized.appendingPathComponent(indexFile))
@@ -3031,6 +3034,60 @@ final class KastanAppTests: XCTestCase {
             ResultDetailAction.addToCalendar.systemImage(calendarExportAction: .download),
             CalendarExportAction.download.systemImage
         )
+    }
+
+    func testPositionHelpUsesTheQuestionMarkAndPhoneInOnePopoverControl() throws {
+        XCTAssertFalse(OptionAlternateButtonPlacement.popover.usesNativeAlternateWhenAvailable)
+        XCTAssertTrue(OptionAlternateButtonPlacement.popover.reservesAlternateLabelWidth)
+        XCTAssertEqual(ServicePositionHelpTopic.position.systemImage, "questionmark.circle")
+        XCTAssertEqual(ServicePositionHelpTopic.sms.systemImage, "iphone")
+
+        var openedTopics: [ServicePositionHelpTopic] = []
+        let view = OptionAlternateButton(
+            placement: .popover,
+            primaryAction: ServicePositionHelpTopic.position,
+            alternateAction: .sms,
+            title: { $0.title },
+            perform: { openedTopics.append($0) }
+        ) { topic in
+            Image(systemName: topic.systemImage)
+        }
+        .buttonStyle(.borderless)
+        .frame(width: 80, height: 40)
+        let hostingView = NSHostingView(rootView: view)
+        let frame = NSRect(x: 0, y: 0, width: 80, height: 40)
+        hostingView.frame = frame
+        let window = NSWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
+        window.contentView = hostingView
+        window.makeKeyAndOrderFront(nil)
+        hostingView.layoutSubtreeIfNeeded()
+        defer { window.orderOut(nil) }
+
+        for modifiers: NSEvent.ModifierFlags in [[], .option] {
+            for eventType in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                let event = try XCTUnwrap(NSEvent.mouseEvent(
+                    with: eventType,
+                    location: NSPoint(x: 40, y: 20),
+                    modifierFlags: modifiers,
+                    timestamp: ProcessInfo.processInfo.systemUptime,
+                    windowNumber: window.windowNumber,
+                    context: nil,
+                    eventNumber: 0,
+                    clickCount: 1,
+                    pressure: eventType == .leftMouseDown ? 1 : 0
+                ))
+                let matchingMask: NSEvent.EventTypeMask = eventType == .leftMouseDown ? .leftMouseDown : .leftMouseUp
+                NSApp.postEvent(event, atStart: true)
+                let postedEvent = try XCTUnwrap(NSApp.nextEvent(
+                    matching: matchingMask,
+                    until: Date(),
+                    inMode: .default,
+                    dequeue: true
+                ))
+                NSApp.sendEvent(postedEvent)
+            }
+        }
+        XCTAssertEqual(openedTopics, [.position, .sms])
     }
 
     func testCalendarToolbarKeepsItsWidthWhenOptionChangesAction() {
@@ -6456,8 +6513,7 @@ final class KastanAppTests: XCTestCase {
             dataSourceSelection: .constant(.mock),
             dataSourceDescriptors: registry.descriptors,
             allowsDataSourceSelection: selection.showsSourceSelector,
-            openFavoriteTimetables: {},
-            openAppInformation: {}
+            openFavoriteTimetables: {}
         )
         XCTAssertFalse(
             coordinator.toolbarDefaultItemIdentifiers(coordinator.toolbar).contains(.dataSource)
@@ -6539,8 +6595,7 @@ final class KastanAppTests: XCTestCase {
         let coordinator = MainWindowToolbarInstaller.Coordinator(
             selection: Binding(get: { section }, set: { section = $0 }),
             dataSourceDescriptors: registry.descriptors,
-            openFavoriteTimetables: {},
-            openAppInformation: {}
+            openFavoriteTimetables: {}
         )
         XCTAssertFalse(
             coordinator.toolbarDefaultItemIdentifiers(coordinator.toolbar).contains(.dataSource)
@@ -6572,8 +6627,7 @@ final class KastanAppTests: XCTestCase {
             sections: [.connections],
             dataSourceSelection: Binding(get: { sourceID }, set: { sourceID = $0 }),
             dataSourceDescriptors: descriptors,
-            openFavoriteTimetables: {},
-            openAppInformation: {}
+            openFavoriteTimetables: {}
         )
 
         XCTAssertEqual(
@@ -6599,8 +6653,7 @@ final class KastanAppTests: XCTestCase {
             sections: [.departures],
             dataSourceSelection: Binding(get: { sourceID }, set: { sourceID = $0 }),
             dataSourceDescriptors: descriptors,
-            openFavoriteTimetables: {},
-            openAppInformation: {}
+            openFavoriteTimetables: {}
         )
         let modeControl = try XCTUnwrap(
             coordinator.toolbar.items.first { $0.itemIdentifier == .searchMode }?.view
@@ -7314,15 +7367,13 @@ final class KastanAppTests: XCTestCase {
                 get: { selection },
                 set: { selection = $0 }
             ),
-            openFavoriteTimetables: {},
-            openAppInformation: {}
+            openFavoriteTimetables: {}
         )
 
-        XCTAssertEqual(coordinator.toolbar.identifier, .kastanMainWindow)
         XCTAssertEqual(coordinator.toolbar.centeredItemIdentifiers, [.searchMode])
         XCTAssertEqual(
             coordinator.toolbarDefaultItemIdentifiers(coordinator.toolbar),
-            [.flexibleSpace, .searchMode, .flexibleSpace, .favoriteTimetables, .appInformation]
+            [.flexibleSpace, .searchMode, .flexibleSpace, .favoriteTimetables]
         )
 
         let modeItem = try XCTUnwrap(
@@ -7361,8 +7412,7 @@ final class KastanAppTests: XCTestCase {
                 set: { selection = $0 }
             ),
             sections: [.departures],
-            openFavoriteTimetables: {},
-            openAppInformation: {}
+            openFavoriteTimetables: {}
         )
         let modeItem = try XCTUnwrap(
             coordinator.toolbar(
@@ -7386,8 +7436,7 @@ final class KastanAppTests: XCTestCase {
         let coordinator = MainWindowToolbarInstaller.Coordinator(
             selection: Binding(get: { selection }, set: { selection = $0 }),
             connectionBatch: ConnectionBatch(connections: [connection(id: "mode-toolbar")], isSelection: false),
-            openFavoriteTimetables: {},
-            openAppInformation: {}
+            openFavoriteTimetables: {}
         )
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 950, height: 540),
@@ -7426,8 +7475,7 @@ final class KastanAppTests: XCTestCase {
         let selection = Binding.constant(AppSection.connections)
         let coordinator = MainWindowToolbarInstaller.Coordinator(
             selection: selection,
-            openFavoriteTimetables: {},
-            openAppInformation: {}
+            openFavoriteTimetables: {}
         )
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 630, height: 540),
@@ -7438,6 +7486,21 @@ final class KastanAppTests: XCTestCase {
         coordinator.install(on: window)
         defer { coordinator.uninstall() }
 
+        let otherCoordinator = MainWindowToolbarInstaller.Coordinator(
+            selection: .constant(.departures),
+            openFavoriteTimetables: {}
+        )
+        let otherWindow = NSWindow(
+            contentRect: window.contentRect(forFrameRect: window.frame),
+            styleMask: [.titled, .resizable],
+            backing: .buffered,
+            defer: false
+        )
+        otherCoordinator.install(on: otherWindow)
+        defer { otherCoordinator.uninstall() }
+        XCTAssertNotEqual(coordinator.toolbar.identifier, otherCoordinator.toolbar.identifier)
+        let otherItems = otherCoordinator.toolbar.items.map(\.itemIdentifier)
+
         func updateBatch(_ batch: ConnectionBatch?, pdfAction: PDFExportAction = .print) {
             coordinator.update(
                 selection: selection,
@@ -7446,13 +7509,12 @@ final class KastanAppTests: XCTestCase {
                 dataSourceDescriptors: [.idos],
                 connectionBatch: batch,
                 pdfAction: pdfAction,
-                openFavoriteTimetables: {},
-                openAppInformation: {}
+                openFavoriteTimetables: {}
             )
         }
 
         let expectedIDs: [NSToolbarItem.Identifier] = [.shareConnectionBatch, .printConnectionBatch]
-        let utilityIDs: [NSToolbarItem.Identifier] = [.favoriteTimetables, .appInformation]
+        let utilityIDs: [NSToolbarItem.Identifier] = [.favoriteTimetables]
         func batchItems() -> [NSToolbarItem] {
             coordinator.toolbar.items.filter { expectedIDs.contains($0.itemIdentifier) }
         }
@@ -7509,6 +7571,7 @@ final class KastanAppTests: XCTestCase {
 
         updateBatch(selected, pdfAction: .download)
         XCTAssertEqual(batchItems().last?.image?.size, printIconSize)
+        XCTAssertEqual(otherCoordinator.toolbar.items.map(\.itemIdentifier), otherItems)
     }
 
     func testMainWindowToolbarPreservesSavedWindowFrame() {
@@ -7518,8 +7581,7 @@ final class KastanAppTests: XCTestCase {
                 get: { selection },
                 set: { selection = $0 }
             ),
-            openFavoriteTimetables: {},
-            openAppInformation: {}
+            openFavoriteTimetables: {}
         )
         let window = NSWindow(
             contentRect: NSRect(x: 120, y: 80, width: 1_080, height: 720),
@@ -7550,8 +7612,7 @@ final class KastanAppTests: XCTestCase {
                 get: { selection },
                 set: { selection = $0 }
             ),
-            openFavoriteTimetables: {},
-            openAppInformation: {}
+            openFavoriteTimetables: {}
         )
         let window = NSWindow(
             contentRect: NSRect(x: 120, y: 80, width: 390, height: 720),
@@ -7580,16 +7641,9 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(window.frameAutosaveName, savedFrameName)
     }
 
-    func testAppInformationToolbarTitleNamesItsContentWithoutAnActionVerb() throws {
-        let czech = try XCTUnwrap(localizationBundle(languageCode: "cs"))
-        let english = try XCTUnwrap(localizationBundle(languageCode: "en"))
-        let key = "App and data source information"
-
-        XCTAssertEqual(
-            czech.localizedString(forKey: key, value: nil, table: nil),
-            "Informace o aplikaci a zdroji dat"
-        )
-        XCTAssertEqual(english.localizedString(forKey: key, value: nil, table: nil), key)
+    func testAboutKaštanRemainsInTheApplicationMenu() throws {
+        let appMenu = try XCTUnwrap(NSApplication.shared.mainMenu?.items.first?.submenu)
+        XCTAssertTrue(appMenu.items.contains { $0.title == AppLocalization.string("About Kaštan") })
     }
 
     func testTimetableCatalogIsSplitIntoGeneralIntegratedAndCityGroups() {

@@ -2,15 +2,10 @@ import AppKit
 import Kastan
 import SwiftUI
 
-extension NSToolbar.Identifier {
-    static let kastanMainWindow = NSToolbar.Identifier("cz.glutexo.kastan.main-window")
-}
-
 extension NSToolbarItem.Identifier {
     static let dataSource = NSToolbarItem.Identifier("cz.glutexo.kastan.data-source")
     static let searchMode = NSToolbarItem.Identifier("cz.glutexo.kastan.search-mode")
     static let favoriteTimetables = NSToolbarItem.Identifier("cz.glutexo.kastan.favorite-timetables")
-    static let appInformation = NSToolbarItem.Identifier("cz.glutexo.kastan.app-information")
     static let shareConnectionBatch = NSToolbarItem.Identifier("cz.glutexo.kastan.share-connection-batch")
     static let printConnectionBatch = NSToolbarItem.Identifier("cz.glutexo.kastan.print-connection-batch")
 }
@@ -101,7 +96,6 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
     let connectionBatch: ConnectionBatch?
     let pdfAction: PDFExportAction
     let openFavoriteTimetables: @MainActor () -> Void
-    let openAppInformation: @MainActor () -> Void
 
     init(
         selection: Binding<AppSection>,
@@ -111,8 +105,7 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
         allowsDataSourceSelection: Bool = true,
         connectionBatch: ConnectionBatch? = nil,
         pdfAction: PDFExportAction = .print,
-        openFavoriteTimetables: @escaping @MainActor () -> Void,
-        openAppInformation: @escaping @MainActor () -> Void
+        openFavoriteTimetables: @escaping @MainActor () -> Void
     ) {
         _selection = selection
         _dataSourceSelection = dataSourceSelection
@@ -122,7 +115,6 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
         self.connectionBatch = connectionBatch
         self.pdfAction = pdfAction
         self.openFavoriteTimetables = openFavoriteTimetables
-        self.openAppInformation = openAppInformation
     }
 
     func makeCoordinator() -> Coordinator {
@@ -134,8 +126,7 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
             allowsDataSourceSelection: allowsDataSourceSelection,
             connectionBatch: connectionBatch,
             pdfAction: pdfAction,
-            openFavoriteTimetables: openFavoriteTimetables,
-            openAppInformation: openAppInformation
+            openFavoriteTimetables: openFavoriteTimetables
         )
     }
 
@@ -155,8 +146,7 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
             allowsDataSourceSelection: allowsDataSourceSelection,
             connectionBatch: connectionBatch,
             pdfAction: pdfAction,
-            openFavoriteTimetables: openFavoriteTimetables,
-            openAppInformation: openAppInformation
+            openFavoriteTimetables: openFavoriteTimetables
         )
         context.coordinator.install(on: nsView.window)
     }
@@ -186,7 +176,6 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
         private var connectionBatch: ConnectionBatch?
         private var pdfAction: PDFExportAction
         private var openFavoriteTimetables: () -> Void
-        private var openAppInformation: () -> Void
         private weak var window: NSWindow?
         private weak var modeControl: NSSegmentedControl?
         private var modeLabelsWidth: CGFloat = 0
@@ -194,7 +183,9 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
         private weak var dataSourceControl: NSPopUpButton?
 
         lazy var toolbar: NSToolbar = {
-            let toolbar = NSToolbar(identifier: .kastanMainWindow)
+            // AppKit synchronizes items across toolbars with the same identifier.
+            let identifier = NSToolbar.Identifier("cz.glutexo.kastan.main-window.\(UUID().uuidString)")
+            let toolbar = NSToolbar(identifier: identifier)
             toolbar.delegate = self
             toolbar.displayMode = .iconOnly
             toolbar.allowsUserCustomization = false
@@ -211,8 +202,7 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
             allowsDataSourceSelection: Bool = true,
             connectionBatch: ConnectionBatch? = nil,
             pdfAction: PDFExportAction = .print,
-            openFavoriteTimetables: @escaping () -> Void,
-            openAppInformation: @escaping () -> Void
+            openFavoriteTimetables: @escaping () -> Void
         ) {
             self.selection = selection
             self.sections = sections
@@ -222,7 +212,6 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
             self.connectionBatch = connectionBatch
             self.pdfAction = pdfAction
             self.openFavoriteTimetables = openFavoriteTimetables
-            self.openAppInformation = openAppInformation
             super.init()
         }
 
@@ -234,8 +223,7 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
             allowsDataSourceSelection: Bool = true,
             connectionBatch: ConnectionBatch? = nil,
             pdfAction: PDFExportAction = .print,
-            openFavoriteTimetables: @escaping () -> Void,
-            openAppInformation: @escaping () -> Void
+            openFavoriteTimetables: @escaping () -> Void
         ) {
             let sectionsChanged = self.sections != sections
             let descriptorsChanged = self.dataSourceDescriptors != dataSourceDescriptors
@@ -249,7 +237,6 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
             self.connectionBatch = connectionBatch
             self.pdfAction = pdfAction
             self.openFavoriteTimetables = openFavoriteTimetables
-            self.openAppInformation = openAppInformation
             if sectionsChanged {
                 refreshModeItem()
             }
@@ -312,7 +299,7 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
                 identifiers += ConnectionBatchAction.toolbarActions.map(\.toolbarIdentifier)
                 identifiers.append(.space)
             }
-            identifiers += [.favoriteTimetables, .appInformation]
+            identifiers.append(.favoriteTimetables)
             return identifiers
         }
 
@@ -322,7 +309,7 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
                 identifiers.append(.dataSource)
             }
             identifiers += ConnectionBatchAction.toolbarActions.map(\.toolbarIdentifier)
-            identifiers += [.space, .favoriteTimetables, .appInformation]
+            identifiers += [.space, .favoriteTimetables]
             return identifiers
         }
 
@@ -349,13 +336,6 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
                     title: AppLocalization.string("Favorite timetables"),
                     systemImage: "star",
                     action: #selector(showFavoriteTimetables(_:))
-                )
-            case .appInformation:
-                makeActionToolbarItem(
-                    identifier: itemIdentifier,
-                    title: AppLocalization.string("App and data source information"),
-                    systemImage: "info.circle",
-                    action: #selector(showAppInformation(_:))
                 )
             default:
                 nil
@@ -694,10 +674,6 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
 
         @objc private func showFavoriteTimetables(_ sender: Any?) {
             openFavoriteTimetables()
-        }
-
-        @objc private func showAppInformation(_ sender: Any?) {
-            openAppInformation()
         }
 
         @objc private func shareConnectionBatch(_ sender: Any?) {

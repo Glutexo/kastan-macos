@@ -262,6 +262,7 @@
 "Service position" = "Service position";
 "Kaštan Help" = "Kaštan Help";
 "About the service position" = "About the service position";
+"Train position by SMS" = "Train position by SMS";
 "Show service position" = "Show service position";
 "IDOS has no current position for this service." = "IDOS has no current position for this service.";
 "Could not load the service position." = "Could not load the service position.";
@@ -273,7 +274,6 @@
 "Retry loading fare" = "Retry loading fare";
 "Service route" = "Service route";
 "Service route unavailable" = "Service route unavailable";
-"App and data source information" = "App and data source information";
 "Station" = "Station";
 "Station board" = "Station board";
 "Station timetable content" = "Station timetable content";

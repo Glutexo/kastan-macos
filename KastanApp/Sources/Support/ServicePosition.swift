@@ -152,9 +152,27 @@ struct ServicePositionLink<Content: View>: View {
     }
 }
 
-private struct ServicePositionPopover: View {
-    static let helpAnchor = "service-position"
+/// Identifies the two Help Viewer articles available from the position report.
+enum ServicePositionHelpTopic: String {
+    case position = "service-position"
+    case sms = "train-position-sms"
 
+    var title: LocalizedStringKey {
+        switch self {
+        case .position: "About the service position"
+        case .sms: "Train position by SMS"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .position: "questionmark.circle"
+        case .sms: "iphone"
+        }
+    }
+}
+
+private struct ServicePositionPopover: View {
     let position: IDOSServicePositionRequest
     @State private var report: ServicePositionReport?
     @State private var failed = false
@@ -167,15 +185,19 @@ private struct ServicePositionPopover: View {
                     .font(.headline)
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
-                Button {
-                    let book = Bundle.main.object(forInfoDictionaryKey: "CFBundleHelpBookName") as? String
-                    NSHelpManager.shared.openHelpAnchor(Self.helpAnchor, inBook: book)
-                } label: {
-                    Image(systemName: "questionmark.circle")
+                OptionAlternateButton(
+                    placement: .popover,
+                    primaryAction: ServicePositionHelpTopic.position,
+                    alternateAction: .sms,
+                    title: { $0.title },
+                    perform: { topic in
+                        let book = Bundle.main.object(forInfoDictionaryKey: "CFBundleHelpBookName") as? String
+                        NSHelpManager.shared.openHelpAnchor(topic.rawValue, inBook: book)
+                    }
+                ) { topic in
+                    Image(systemName: topic.systemImage)
                 }
                 .buttonStyle(.borderless)
-                .accessibilityLabel(Text("About the service position"))
-                .help(Text("About the service position"))
             }
             if let report {
                 if report.fields.isEmpty {

@@ -5,15 +5,16 @@ import SwiftUI
 enum OptionAlternateButtonPlacement: Equatable {
     case menu
     case toolbar
+    case popover
 
-    /// Menus preserve both native items; visible toolbar controls instead redraw one monitored button.
+    /// Menus preserve both native items; visible controls redraw one monitored button.
     var usesNativeAlternateWhenAvailable: Bool {
         self == .menu
     }
 
-    /// A single toolbar item keeps the wider of both labels so neighboring actions remain stationary.
+    /// A visible button keeps the wider of both labels so neighboring content remains stationary.
     var reservesAlternateLabelWidth: Bool {
-        self == .toolbar
+        self != .menu
     }
 }
 
@@ -123,7 +124,8 @@ struct OptionAlternateButton<Action, Label: View>: View {
     /// Resolves modifiers again on activation so the action remains correct between live presentation updates.
     private func monitoredButton(for presentedAction: Action) -> some View {
         Button {
-            perform(preferredAction(for: NSEvent.modifierFlags))
+            let eventFlags = NSApp.currentEvent?.modifierFlags ?? []
+            perform(preferredAction(for: NSEvent.modifierFlags.union(eventFlags)))
         } label: {
             presentedLabel(for: presentedAction)
         }

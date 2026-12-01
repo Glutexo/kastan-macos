@@ -1654,9 +1654,13 @@ enum ResultMetadata {
 
         func tint(for colorScheme: ColorScheme) -> Color {
             switch status {
-            case .offset:
+            case .offset(let minutes) where minutes > 30:
+                colorScheme == .dark ? .red : Color(red: 0.65, green: 0.12, blue: 0.14)
+            case .offset(let minutes) where minutes > 15:
                 colorScheme == .dark ? .orange : Color(red: 0.52, green: 0.27, blue: 0.02)
-            case .onTime:
+            case .offset(let minutes) where minutes > 5:
+                colorScheme == .dark ? .yellow : Color(red: 0.43, green: 0.33, blue: 0)
+            case .offset, .onTime:
                 colorScheme == .dark ? .green : Color(red: 0.12, green: 0.38, blue: 0.20)
             case .other:
                 .secondary

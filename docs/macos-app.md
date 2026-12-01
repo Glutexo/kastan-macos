@@ -336,10 +336,12 @@ one ordinary provider is registered.
   details setting is likewise off initially, global, and persistent. Enabling it reveals carriers and historical
   punctuality messages. The View menu's Show current delays setting is on initially and persists across launches.
   It controls current status in connection results, complete-connection views, station boards, and service routes.
-  In result rows with Show item details off, nonzero offsets appear in orange beside the service name, for example
+  In result rows with Show item details off, nonzero offsets appear beside the service name, for example
   `+23 m` for a delay or `−3 m` for an early service. Hovering the value and VoiceOver reveal the full localized
   status. With Show item details on, a full badge shows the localized status, including when the service is currently
-  on time. A nonzero offset also adds a smaller, matching estimate next to each scheduled departure or arrival time
+  on time. The badge, compact offset and estimated times share a color. Green covers on-time services, early
+  running and delays up to five minutes. Delays of 6–15 minutes are yellow, 16–30 minutes orange and longer
+  delays red. A nonzero offset also adds a smaller estimate next to each scheduled departure or arrival time
   for that service. Connection summaries use the offset of the service at each endpoint, and the time range stays
   visible as you scroll through the complete connection. Service route
   windows and previews always use the full badge for the selected run's available current status. The badge stays

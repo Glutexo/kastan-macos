@@ -7237,6 +7237,19 @@ final class KastanAppTests: XCTestCase {
         XCTAssertGreaterThan(fittingWidth(showsLiveDelays: true), fittingWidth(showsLiveDelays: false))
     }
 
+    func testLivePunctualityTintUsesTheDelayThresholds() {
+        let expectedTints: [(minutes: Int, color: Color)] = [
+            (-3, .green), (0, .green), (5, .green),
+            (6, .yellow), (15, .yellow),
+            (16, .orange), (30, .orange),
+            (31, .red), (75, .red),
+        ]
+        for (minutes, color) in expectedTints {
+            let punctuality = ResultMetadata.punctuality("Current delay of \(minutes) minutes")
+            XCTAssertEqual(punctuality?.tint(for: .dark), color, "\(minutes) minutes")
+        }
+    }
+
     func testConnectionEstimatesUseOnlyTheCorrespondingEndpointServices() {
         var result = connection(id: "estimated-endpoints")
         result.legs = [

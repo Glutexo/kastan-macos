@@ -320,12 +320,18 @@ struct ServiceSelection: Codable, Hashable, Identifiable {
     /// Preserves the exact provider-owned timetable needed to resolve an otherwise opaque service identifier.
     let timetable: TransitTimetable
     let highlight: ServiceRouteHighlight?
+    /// Keeps the punctuality snapshot from the result that opened this service.
+    private let delay: String?
     /// IDOS scopes warnings to the searched leg. Other selections use the complete service's notices.
     private let legHasTrafficRestrictions: Bool?
     private(set) var opensAtTrafficRestrictions = false
 
     var dataSourceID: TransitDataSourceID { timetable.dataSourceID }
     var includesTrafficRestrictions: Bool { legHasTrafficRestrictions != false }
+    var livePunctuality: ResultMetadata.Punctuality? {
+        guard let punctuality = ResultMetadata.punctuality(delay), punctuality.status != .other else { return nil }
+        return punctuality
+    }
 
     /// Qualifies provider-owned service identifiers for scene and SwiftUI identity.
     var id: AppTransitValueIdentity {
@@ -340,6 +346,7 @@ struct ServiceSelection: Codable, Hashable, Identifiable {
         lhs.serviceID == rhs.serviceID &&
             lhs.timetable == rhs.timetable &&
             lhs.highlight == rhs.highlight &&
+            lhs.delay == rhs.delay &&
             lhs.legHasTrafficRestrictions == rhs.legHasTrafficRestrictions &&
             lhs.opensAtTrafficRestrictions == rhs.opensAtTrafficRestrictions
     }
@@ -347,6 +354,7 @@ struct ServiceSelection: Codable, Hashable, Identifiable {
     func hash(into hasher: inout Hasher) {
         hasher.combine(id)
         hasher.combine(highlight)
+        hasher.combine(delay)
         hasher.combine(legHasTrafficRestrictions)
         hasher.combine(opensAtTrafficRestrictions)
     }
@@ -361,11 +369,13 @@ struct ServiceSelection: Codable, Hashable, Identifiable {
         id: String,
         timetable: TransitTimetable = .defaultTimetable,
         highlight: ServiceRouteHighlight? = nil,
+        delay: String? = nil,
         legHasTrafficRestrictions: Bool? = nil
     ) {
         serviceID = id
         self.timetable = timetable
         self.highlight = highlight
+        self.delay = delay
         self.legHasTrafficRestrictions = legHasTrafficRestrictions
     }
 
@@ -375,6 +385,7 @@ struct ServiceSelection: Codable, Hashable, Identifiable {
             id: id,
             timetable: timetable,
             highlight: ServiceRouteHighlight(fromStop: leg.fromStation, toStop: leg.toStation),
+            delay: leg.delay,
             legHasTrafficRestrictions: timetable.dataSourceID == .idos
                 ? leg.serviceInformation.contains { $0.category == .trafficRestriction }
                 : nil
@@ -399,6 +410,7 @@ struct ServiceSelection: Codable, Hashable, Identifiable {
         case timetable
         case dataSourceID
         case highlight
+        case delay
         case legHasTrafficRestrictions
         case opensAtTrafficRestrictions
     }
@@ -417,6 +429,7 @@ struct ServiceSelection: Codable, Hashable, Identifiable {
             self.timetable = Self.defaultTimetable(for: dataSourceID)
         }
         highlight = try container.decodeIfPresent(ServiceRouteHighlight.self, forKey: .highlight)
+        delay = try container.decodeIfPresent(String.self, forKey: .delay)
         legHasTrafficRestrictions = try container.decodeIfPresent(Bool.self, forKey: .legHasTrafficRestrictions)
         opensAtTrafficRestrictions = try container.decodeIfPresent(Bool.self, forKey: .opensAtTrafficRestrictions) ?? false
     }
@@ -427,6 +440,7 @@ struct ServiceSelection: Codable, Hashable, Identifiable {
         try container.encode(timetable, forKey: .timetable)
         try container.encode(timetable.dataSourceID, forKey: .dataSourceID)
         try container.encodeIfPresent(highlight, forKey: .highlight)
+        try container.encodeIfPresent(delay, forKey: .delay)
         try container.encodeIfPresent(legHasTrafficRestrictions, forKey: .legHasTrafficRestrictions)
         if opensAtTrafficRestrictions {
             try container.encode(true, forKey: .opensAtTrafficRestrictions)
@@ -869,6 +883,7 @@ struct ServiceDetailView: View {
     }
 
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.showsLiveDelays) private var showsLiveDelays
     @StateObject private var model: ServiceDetailViewModel
     @State private var dateIsUnderTitle = false
     @State private var hasAppliedInitialRoutePosition = false
@@ -878,6 +893,9 @@ struct ServiceDetailView: View {
     @State private var fareLoadAttempt = 0
     private let selection: ServiceSelection
     private var routeHighlight: ServiceRouteHighlight? { selection.highlight }
+    private var livePunctuality: ResultMetadata.Punctuality? {
+        showsLiveDelays ? selection.livePunctuality : nil
+    }
     private let presentation: ResultDetailPresentation
     private let showsItemDetails: Bool
     private let showsStopNoteText: Bool
@@ -952,20 +970,38 @@ struct ServiceDetailView: View {
             if let service = model.service {
                 let notices = service.serviceInformation.filter { $0.category == .replacementBus }
                 let showsPrint = presentation == .preview && actionAvailability.canExportPDF
-                if !notices.isEmpty || showsPrint {
-                    HStack {
-                        if !notices.isEmpty {
-                            ReplacementBusNotice(notices: notices, showsText: showsStopNoteText)
+                VStack(spacing: 0) {
+                    if !notices.isEmpty || showsPrint {
+                        HStack {
+                            if !notices.isEmpty {
+                                ReplacementBusNotice(notices: notices, showsText: showsStopNoteText)
+                            }
+                            Spacer(minLength: 0)
+                            if showsPrint {
+                                serviceActionControl(.printPDF, url: nil)
+                                    .buttonStyle(.bordered)
+                                    .controlSize(.small)
+                            }
                         }
-                        Spacer(minLength: 0)
-                        if showsPrint {
-                            serviceActionControl(.printPDF, url: nil)
-                                .buttonStyle(.bordered)
-                                .controlSize(.small)
-                        }
+                        .padding(.horizontal, 24)
+                        .padding(.top, 8)
                     }
-                    .padding(.horizontal, 24)
-                    .padding(.top, 8)
+                    if let livePunctuality {
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            if let date = service.date {
+                                serviceDateLabel(date)
+                            }
+                            LiveDelayBadge(
+                                punctuality: livePunctuality,
+                                showsSymbolsAsText: showsStopNoteText,
+                                position: IDOSServicePositionRequest(selection: selection, client: client)
+                            )
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 24)
+                        .padding(.vertical, 8)
+                        .background(.bar)
+                    }
                 }
             }
         }
@@ -989,7 +1025,7 @@ struct ServiceDetailView: View {
     private var windowTitle: String {
         ServiceWindowTitlePresentation.title(
             for: model.service,
-            dateIsUnderTitle: dateIsUnderTitle
+            dateIsUnderTitle: dateIsUnderTitle && livePunctuality == nil
         )
     }
 
@@ -1103,6 +1139,11 @@ struct ServiceDetailView: View {
             .labelStyle(.iconOnly)
     }
 
+    private func serviceDateLabel(_ date: String) -> some View {
+        Text(verbatim: AppDatePresentation.providerLabel(date))
+            .foregroundStyle(.secondary)
+    }
+
     private func serviceContent(_ service: TransitServiceDetail) -> some View {
         let highlightedRange = routeHighlight?.range(in: service.stops)
         let departureIndex = routeHighlight?.departureIndex(in: service.stops)
@@ -1118,9 +1159,8 @@ struct ServiceDetailView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
-                        if let date = service.date {
-                            Text(verbatim: AppDatePresentation.providerLabel(date))
-                                .foregroundStyle(.secondary)
+                        if let date = service.date, livePunctuality == nil {
+                            serviceDateLabel(date)
                                 .background {
                                     GeometryReader { geometry in
                                         Color.clear.preference(

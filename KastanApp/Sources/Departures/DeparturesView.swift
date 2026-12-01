@@ -272,7 +272,8 @@ struct DeparturesView: View {
                         timetable: resultTimetable,
                         highlight: model.isArrival
                             ? ServiceRouteHighlight(toStop: station)
-                            : ServiceRouteHighlight(fromStop: station)
+                            : ServiceRouteHighlight(fromStop: station),
+                        delay: departure.delay
                     )
                     DepartureRow(
                         departure: departure,

@@ -624,7 +624,8 @@ final class StationTimetablesViewModel: ObservableObject {
                     highlight: ServiceRouteHighlight(
                         fromStop: selectedStop.name,
                         toStop: sourceResult.toStop
-                    )
+                    ),
+                    delay: resolution.departure.delay
                 ),
                 search: ResolvedDepartureSearch(
                     request: resolution.request,

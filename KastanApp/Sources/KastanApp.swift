@@ -1497,6 +1497,7 @@ struct KastanApp: App {
                     showsStopNoteText: showsSymbolsAsText
                 )
                 .environment(\.showsAlternatingRowBackgrounds, showsAlternatingRowBackgrounds)
+                .environment(\.showsLiveDelays, showsLiveDelays)
             }
         }
         .commandsRemoved()

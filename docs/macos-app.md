@@ -335,10 +335,13 @@ one ordinary provider is registered.
   complete localized title does not fit, and hovering that compact badge reveals the title. The neighboring Show item
   details setting is likewise off initially, global, and persistent. Enabling it reveals carriers and historical
   punctuality messages. The View menu's Show current delays setting is on initially and persists across launches.
-  It controls current status in connection results, complete-connection views, and station boards. With Show item
-  details off, nonzero offsets appear in red beside the service name, for example `+23 m` for a delay or `−3 m`
+  It controls current status in connection results, complete-connection views, station boards, and service routes.
+  In result rows with Show item details off, nonzero offsets appear in red beside the service name,
+  for example `+23 m` for a delay or `−3 m`
   for an early service. Hovering the value and VoiceOver reveal the full localized status. With Show item
-  details on, a full badge shows the localized status, including when the service is currently on time.
+  details on, a full badge shows the localized status, including when the service is currently on time. Service route
+  windows and previews always use the full badge for the selected run's available current status. The badge stays
+  beside the date at the top as you scroll through the stops, regardless of Show item details.
   The system clock icon accompanies the badge text when symbols are enabled. Clicking either live delay presentation
   for an IDOS service opens its position report. Force Clicking anywhere on the service row, including the delay,
   opens only the service preview. The route appears in the position report heading, above the last reported station,

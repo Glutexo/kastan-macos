@@ -8845,6 +8845,34 @@ final class KastanAppTests: XCTestCase {
         )
     }
 
+    func testServiceDetailUsesTheSelectedLegsLivePunctuality() throws {
+        let timetable = IDOSTimetable(slug: "vlaky", displayName: "Trains")
+        var leg = TransitConnectionLeg(
+            name: "EC 145 Ostravan",
+            id: "service-145",
+            departureTime: "19:46",
+            fromStation: "Ostrava hl.n.",
+            arrivalTime: "21:24",
+            toStation: "Žilina",
+            delay: "Current delay of 23 minutes"
+        )
+
+        let delayed = try XCTUnwrap(ServiceSelection(leg: leg, timetable: timetable))
+        let restored = try JSONDecoder().decode(ServiceSelection.self, from: JSONEncoder().encode(delayed))
+        XCTAssertEqual(delayed.livePunctuality?.status, .offset(minutes: 23))
+        XCTAssertEqual(restored, delayed)
+        XCTAssertEqual(restored.livePunctuality, delayed.livePunctuality)
+
+        leg.delay = "Currently no delay"
+        let onTime = try XCTUnwrap(ServiceSelection(leg: leg, timetable: timetable))
+        XCTAssertEqual(onTime.livePunctuality?.status, .onTime)
+        XCTAssertEqual(onTime.id, delayed.id)
+        XCTAssertNotEqual(onTime, delayed)
+
+        leg.delay = "Departure tends to be on time"
+        XCTAssertNil(ServiceSelection(leg: leg, timetable: timetable)?.livePunctuality)
+    }
+
     func testServiceSelectionRestoresLegacyWindowStateAsIDOS() throws {
         let data = Data(#"{"id":"legacy-service"}"#.utf8)
 
@@ -8855,6 +8883,7 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(decoded.dataSourceID, .idos)
         XCTAssertTrue(decoded.includesTrafficRestrictions)
         XCTAssertFalse(decoded.opensAtTrafficRestrictions)
+        XCTAssertNil(decoded.livePunctuality)
         XCTAssertEqual(
             decoded.id,
             AppTransitValueIdentity(

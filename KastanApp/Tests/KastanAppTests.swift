@@ -767,17 +767,17 @@ final class KastanAppTests: XCTestCase {
         let index = try XCTUnwrap(book.infoDictionary?["HPDBookIndexPath"] as? String)
         let spotlightIndex = try XCTUnwrap(book.infoDictionary?["HPDBookCSIndexPath"] as? String)
         let bookResources = try XCTUnwrap(book.resourceURL)
-        let topics = ["service-position.html", "train-position-sms.html"]
+        let pages = [page, "service-position.html", "train-position-sms.html"]
         for language in ["cs", "en"] {
             let localized = bookResources.appendingPathComponent("\(language).lproj")
-            for filename in [page] + topics {
+            for filename in pages {
                 let html = try String(contentsOf: localized.appendingPathComponent(filename), encoding: .utf8)
                 let sidebarRange = try XCTUnwrap(html.range(of: #"<aside class="help-sidebar">[\s\S]+?</aside>"#, options: .regularExpression))
                 let sidebar = html[sidebarRange]
-                for topic in topics {
-                    let link = "href=\"\(topic)\""
+                for destination in pages {
+                    let link = "href=\"\(destination)\""
                     XCTAssertTrue(sidebar.contains(link))
-                    XCTAssertEqual(sidebar.contains("\(link) aria-current=\"page\""), filename == topic)
+                    XCTAssertEqual(sidebar.contains("\(link) aria-current=\"page\""), filename == destination)
                 }
             }
 

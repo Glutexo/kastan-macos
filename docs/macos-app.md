@@ -488,8 +488,8 @@ one ordinary provider is registered.
 - An app-information window describing the data source and linking to IDOS, its terms, and the Kaštan repository.
 - An Apple Help book in Czech and English, available from the Help menu. On every page the sidebar lists the
   introduction, About the service position, and Train position by SMS, with the current page highlighted.
-  The Help menu also links to IDOS,
-  its terms, and the Kaštan repository.
+  The introduction shows the installed version, describes the data source, and explains how holding Option reveals
+  additional actions. It includes the same links to IDOS, its terms, and the Kaštan repository as the Help menu.
 
 ## Run from Xcode
 

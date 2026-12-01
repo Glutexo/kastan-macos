@@ -767,11 +767,23 @@ final class KastanAppTests: XCTestCase {
         let index = try XCTUnwrap(book.infoDictionary?["HPDBookIndexPath"] as? String)
         let spotlightIndex = try XCTUnwrap(book.infoDictionary?["HPDBookCSIndexPath"] as? String)
         let bookResources = try XCTUnwrap(book.resourceURL)
+        let version = try XCTUnwrap(bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
+        let build = try XCTUnwrap(bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String)
+        XCTAssertNotNil(NSImage(contentsOf: bookResources.appendingPathComponent("help-tip-lightbulb.png")))
         let pages = [page, "service-position.html", "train-position-sms.html"]
         for language in ["cs", "en"] {
             let localized = bookResources.appendingPathComponent("\(language).lproj")
             for filename in pages {
                 let html = try String(contentsOf: localized.appendingPathComponent(filename), encoding: .utf8)
+                let withoutLinks = html.replacingOccurrences(of: #"<a\b[^>]*>[\s\S]*?</a>"#, with: "", options: .regularExpression)
+                XCTAssertNil(withoutLinks.range(of: #"\bIDOS"#, options: .regularExpression))
+                if filename == page {
+                    for destination in AppInformationLinks(languageCode: language).destinations {
+                        XCTAssertTrue(html.contains("href=\"\(destination.url.absoluteString)\""))
+                    }
+                    XCTAssertTrue(html.contains("\(version) (\(build))</p>"))
+                    XCTAssertTrue(html.contains("⌥"))
+                }
                 let sidebarRange = try XCTUnwrap(html.range(of: #"<aside class="help-sidebar">[\s\S]+?</aside>"#, options: .regularExpression))
                 let sidebar = html[sidebarRange]
                 for destination in pages {
@@ -792,7 +804,7 @@ final class KastanAppTests: XCTestCase {
         }
     }
 
-    func testHelpMenuKeepsTheNativeHelpItemAndExternalLinks() throws {
+    func testHelpMenuShowsTheLocalizedHelpItemAndExternalLinks() throws {
         let destinations = AppInformationLinks.localized.destinations.map { AppLocalization.string($0.titleKey) }
         let helpMenu = try XCTUnwrap(
             NSApplication.shared.mainMenu?.items.compactMap(\.submenu).first { menu in
@@ -800,7 +812,7 @@ final class KastanAppTests: XCTestCase {
             }
         )
         let items = helpMenu.items
-        XCTAssertTrue(items.contains { $0.action == #selector(NSApplication.showHelp(_:)) })
+        XCTAssertEqual(items.filter { $0.title == AppLocalization.string("Kaštan Help") }.count, 1)
         XCTAssertEqual(items.filter { destinations.contains($0.title) }.map(\.title), destinations)
     }
 

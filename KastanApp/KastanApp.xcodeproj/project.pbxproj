@@ -361,6 +361,7 @@
 			inputPaths = (
 				"$(SRCROOT)/Resources/Kastan.help",
 				"$(SRCROOT)/../Scripts/build-macos-help.sh",
+				"$(SRCROOT)/../Scripts/generate-help-tip-symbol.swift",
 			);
 			name = "Install Help Book";
 			outputPaths = (

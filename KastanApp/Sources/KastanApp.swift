@@ -856,10 +856,13 @@ struct AppInformationCommands: Commands {
     }
 }
 
-/// Keeps the maintained external destinations below the standard macOS help command.
+/// Opens the system Help Viewer with Kaštan's localized menu title and maintained external links.
 struct AppHelpCommands: Commands {
     var body: some Commands {
-        CommandGroup(after: .help) {
+        CommandGroup(replacing: .help) {
+            Button("Kaštan Help") {
+                NSApplication.shared.showHelp(nil)
+            }
             Divider()
             ForEach(AppInformationLinks.localized.destinations) { destination in
                 Button {

@@ -4,8 +4,9 @@
 <dict>
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
+    <!-- Help Viewer caches by book identifier and app version. Use a fresh cache for the new layout. -->
     <key>CFBundleIdentifier</key>
-    <string>cz.glutexo.kastan.help</string>
+    <string>cz.glutexo.kastan.help.v3</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
@@ -13,9 +14,9 @@
     <key>CFBundlePackageType</key>
     <string>BNDL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.0</string>
+    <string>1.1</string>
     <key>CFBundleVersion</key>
-    <string>2</string>
+    <string>3</string>
     <key>HPDBookAccessPath</key>
     <string>index.html</string>
     <key>HPDBookCSIndexPath</key>

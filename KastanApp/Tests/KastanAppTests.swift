@@ -767,11 +767,19 @@ final class KastanAppTests: XCTestCase {
         let index = try XCTUnwrap(book.infoDictionary?["HPDBookIndexPath"] as? String)
         let spotlightIndex = try XCTUnwrap(book.infoDictionary?["HPDBookCSIndexPath"] as? String)
         let bookResources = try XCTUnwrap(book.resourceURL)
+        let topics = ["service-position.html", "train-position-sms.html"]
         for language in ["cs", "en"] {
             let localized = bookResources.appendingPathComponent("\(language).lproj")
-            let contents = try String(contentsOf: localized.appendingPathComponent(page), encoding: .utf8)
-            XCTAssertTrue(contents.contains("href=\"service-position.html\""))
-            XCTAssertTrue(contents.contains("href=\"train-position-sms.html\""))
+            for filename in [page] + topics {
+                let html = try String(contentsOf: localized.appendingPathComponent(filename), encoding: .utf8)
+                let sidebarRange = try XCTUnwrap(html.range(of: #"<aside class="help-sidebar">[\s\S]+?</aside>"#, options: .regularExpression))
+                let sidebar = html[sidebarRange]
+                for topic in topics {
+                    let link = "href=\"\(topic)\""
+                    XCTAssertTrue(sidebar.contains(link))
+                    XCTAssertEqual(sidebar.contains("\(link) aria-current=\"page\""), filename == topic)
+                }
+            }
 
             let position = try String(contentsOf: localized.appendingPathComponent("service-position.html"), encoding: .utf8)
             XCTAssertTrue(position.contains("name=\"service-position\""))

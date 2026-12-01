@@ -486,8 +486,9 @@ one ordinary provider is registered.
 - English and Czech interface localization. Full dates in Czech search summaries, collapsed date controls, timetables,
   service details, and service position reports spell out the month, as in `1. prosince 2026`.
 - An app-information window describing the data source and linking to IDOS, its terms, and the Kaštan repository.
-- An Apple Help book in Czech and English, available from the Help menu. The first two articles explain
-  the service position report and show how to request a train's position by SMS. The Help menu also links to IDOS,
+- An Apple Help book in Czech and English, available from the Help menu. The sidebar lists the articles on every
+  page and highlights the one being viewed. The first two articles explain the service position report and show how
+  to request a train's position by SMS. The Help menu also links to IDOS,
   its terms, and the Kaštan repository.
 
 ## Run from Xcode

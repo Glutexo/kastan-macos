@@ -890,7 +890,6 @@ struct ServiceNotesView: View {
 
     /// Keeps neighboring service-information rows visually distinct in the shared selectable text flow.
     static let informationLineSpacing: CGFloat = 8
-    private static let borderNoteScheme = "kastan-border-note"
     private static let countryCodes = Set(Locale.Region.isoRegions.map(\.identifier))
 
     init(
@@ -916,7 +915,7 @@ struct ServiceNotesView: View {
     var body: some View {
         let content = linkedContent
         Group {
-            if let nativeContent = contentWithFlagTooltips(content) {
+            if let nativeContent = Self.contentWithFlagTooltips(content) {
                 ServiceNotesTextView(content: nativeContent)
             } else {
                 Text(content)
@@ -974,7 +973,7 @@ struct ServiceNotesView: View {
                     destination: Self.calendarDestination(for: index)
                 )
             } else if !showsSymbolsAsText, information.category == .borderCrossing,
-                      let flagNote = Self.borderFlagContent(note, at: index) {
+                      let flagNote = Self.borderFlagContent(note) {
                 content += flagNote
             } else {
                 content += NoteText.linkedContent(note)
@@ -985,39 +984,33 @@ struct ServiceNotesView: View {
         }
     }
 
-    private static func borderFlagContent(_ note: String, at index: Int) -> AttributedString? {
+    private static func borderFlagContent(_ note: String) -> AttributedString? {
         guard let match = note.firstMatch(of: #/\[([A-Z]{2}(?:\s*/\s*[A-Z]{2})+)\]/#) else { return nil }
         let codes = match.1.split(separator: "/").map { $0.trimmingCharacters(in: .whitespaces) }
         guard codes.allSatisfy(countryCodes.contains) else { return nil }
 
         let regionalIndicatorOffset: UInt32 = 0x1F1E6 - 0x41
-        let flags = codes.map { code in
-            String(String.UnicodeScalarView(code.unicodeScalars.compactMap {
+        var flags = AttributedString()
+        for code in codes {
+            if !flags.characters.isEmpty {
+                flags += AttributedString("\u{00A0}")
+            }
+            let emoji = String(String.UnicodeScalarView(code.unicodeScalars.compactMap {
                 UnicodeScalar($0.value + regionalIndicatorOffset)
             }))
-        }.joined(separator: " ")
+            var flag = AttributedString(emoji)
+            flag.appKit.toolTip = code
+            flags += flag
+        }
         var content = NoteText.linkedContent(note)
         guard let range = Range(match.range, in: content) else { return nil }
-        var linkedFlags = AttributedString(flags)
-        linkedFlags.link = borderNoteDestination(for: index)
-        content.replaceSubrange(range, with: linkedFlags)
+        content.replaceSubrange(range, with: flags)
         return content
     }
 
-    static func borderNoteDestination(for index: Int) -> URL {
-        URL(string: "\(borderNoteScheme)://note/\(index)")!
-    }
-
-    func originalBorderNote(for url: URL) -> String? {
-        guard url.scheme == Self.borderNoteScheme, url.host == "note",
-              let index = Int(url.lastPathComponent), notes.indices.contains(index)
-        else { return nil }
-        return notes[index]
-    }
-
-    /// Keeps the tooltip on the flag link's character range in the selectable notes.
-    private func contentWithFlagTooltips(_ content: AttributedString) -> NSAttributedString? {
-        guard content.runs.contains(where: { $0.link?.scheme == Self.borderNoteScheme }) else {
+    /// Bridges per-flag tooltips to AppKit while keeping the notes selectable across lines.
+    private static func contentWithFlagTooltips(_ content: AttributedString) -> NSAttributedString? {
+        guard content.runs.contains(where: { $0.appKit.toolTip != nil }) else {
             return nil
         }
         let text = NSMutableAttributedString(attributedString: NSAttributedString(content))
@@ -1029,11 +1022,6 @@ struct ServiceNotesView: View {
             .foregroundColor: NSColor.labelColor,
             .paragraphStyle: paragraphStyle,
         ], range: range)
-        text.enumerateAttribute(.link, in: range) { value, linkRange, _ in
-            if let url = value as? URL, let note = originalBorderNote(for: url) {
-                text.addAttribute(.toolTip, value: note, range: linkRange)
-            }
-        }
         return text
     }
 
@@ -1096,11 +1084,6 @@ struct ServiceNotesView: View {
     }
 
     private func openServiceNoteLink(_ url: URL) -> OpenURLAction.Result {
-        if url.scheme == Self.borderNoteScheme {
-            informationRulePopoverAnchor = .topLeading
-            presentedInformationText = originalBorderNote(for: url)
-            return .handled
-        }
         guard ServiceInformationRuleLink.matches(url) else {
             return openCalendarLink(url)
         }

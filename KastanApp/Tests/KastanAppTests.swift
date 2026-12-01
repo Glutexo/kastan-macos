@@ -2326,14 +2326,11 @@ final class KastanAppTests: XCTestCase {
         let content = view.linkedContent
         let abbreviation = try XCTUnwrap(content.range(of: "št.hr."))
         let flags = try XCTUnwrap(content.range(of: "🇨🇿 🇸🇰"))
-        let flagLink = ServiceNotesView.borderNoteDestination(for: 1)
         XCTAssertTrue(content[abbreviation].runs.allSatisfy { $0.link == nil })
-        XCTAssertEqual(content[flags].runs.compactMap(\.link), [flagLink])
-        XCTAssertEqual(view.originalBorderNote(for: flagLink), information[1].text)
+        XCTAssertTrue(content[flags].runs.allSatisfy { $0.link == nil })
         XCTAssertEqual(content.runs.compactMap(\.link), [
             ServiceInformationRuleLink.destination(for: 0),
             ServiceInformationRuleLink.destination(for: 1),
-            flagLink,
         ])
 
         let textual = ServiceNotesView(
@@ -2343,10 +2340,10 @@ final class KastanAppTests: XCTestCase {
         ).linkedContent
         XCTAssertNotNil(textual.range(of: information[1].text))
         XCTAssertNil(textual.range(of: "🇨🇿 🇸🇰"))
-        XCTAssertFalse(textual.runs.compactMap(\.link).contains(flagLink))
+        XCTAssertTrue(textual.runs.allSatisfy { $0.appKit.toolTip == nil })
     }
 
-    func testRenderedBorderFlagsHaveTheOriginalNoteAsTheirTooltip() throws {
+    func testRenderedBorderFlagsShowSeparateCountryCodesWithoutLinks() throws {
         let note = "pohraniční přechodový bod [CZ/SK]: Čadca št.hr."
         let hostingView = NSHostingView(rootView: ServiceNotesView(
             notes: ["Web: www.KODIS.cz", note]
@@ -2365,21 +2362,29 @@ final class KastanAppTests: XCTestCase {
 
         let textView = try XCTUnwrap(hostingView.allDescendantViews.compactMap { $0 as? NSTextView }.first)
         let text = try XCTUnwrap(textView.textStorage)
-        let flags = (text.string as NSString).range(of: "🇨🇿 🇸🇰")
-        let stop = (text.string as NSString).range(of: "Čadca")
-        XCTAssertNotEqual(flags.location, NSNotFound)
-        XCTAssertNotEqual(stop.location, NSNotFound)
-        guard flags.location != NSNotFound, stop.location != NSNotFound else { return }
 
-        var tooltipRange = NSRange()
-        let tooltip = text.attribute(.toolTip, at: flags.location, effectiveRange: &tooltipRange)
-        XCTAssertEqual(tooltip as? String, note)
-        XCTAssertEqual(tooltipRange, flags)
-        XCTAssertNil(text.attribute(.toolTip, at: stop.location, effectiveRange: nil))
-        XCTAssertEqual(
-            text.attribute(.link, at: flags.location, effectiveRange: nil) as? URL,
-            ServiceNotesView.borderNoteDestination(for: 1)
-        )
+        let visibleText = text.string as NSString
+        let flags = visibleText.range(of: "🇨🇿 🇸🇰")
+        let webLink = visibleText.range(of: "www.KODIS.cz")
+        XCTAssertNotEqual(flags.location, NSNotFound)
+        XCTAssertNotEqual(webLink.location, NSNotFound)
+        guard flags.location != NSNotFound, webLink.location != NSNotFound else { return }
+
+        var tooltips: [String] = []
+        var tooltipLabels: [String] = []
+        text.enumerateAttribute(.toolTip, in: NSRange(location: 0, length: text.length)) { value, range, _ in
+            if let code = value as? String {
+                tooltips.append(code)
+                tooltipLabels.append(visibleText.substring(with: range))
+            }
+        }
+        XCTAssertEqual(tooltips, ["CZ", "SK"])
+        XCTAssertEqual(tooltipLabels, ["🇨🇿", "🇸🇰"])
+        for index in flags.location..<NSMaxRange(flags) {
+            XCTAssertNil(text.attribute(.link, at: index, effectiveRange: nil))
+        }
+        let webURL = try XCTUnwrap(text.attribute(.link, at: webLink.location, effectiveRange: nil) as? URL)
+        XCTAssertTrue(isKODISWebLink(webURL))
         XCTAssertTrue(textView.isSelectable)
         XCTAssertFalse(textView.isEditable)
     }

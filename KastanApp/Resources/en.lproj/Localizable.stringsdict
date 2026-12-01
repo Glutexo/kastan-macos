@@ -50,6 +50,22 @@
 			<string>Current delay of %lld minutes</string>
 		</dict>
 	</dict>
+	<key>Currently %lld minutes early</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@minutes@</string>
+		<key>minutes</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Currently %lld minute early</string>
+			<key>other</key>
+			<string>Currently %lld minutes early</string>
+		</dict>
+	</dict>
 	<key>Share %lld selected connections</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

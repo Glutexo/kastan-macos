@@ -332,10 +332,12 @@ one ordinary provider is registered.
   complete localized title does not fit, and hovering that compact badge reveals the title. The neighboring Show item
   details setting is likewise off initially, global, and persistent. Enabling it reveals carriers and historical
   punctuality messages. The View menu's Show current delays setting is on initially and persists across launches.
-  It controls the current status badges in connection results, complete-connection views, and station boards
-  independently of Show item details. When IDOS reports current status, the badge shows the delay in localized
-  minutes or indicates that the service is currently on time. The 🕒 emoji accompanies the text when symbols
-  are enabled. Times on the row follow the timetable, and refreshing the results retrieves the latest status
+  It controls current status in connection results, complete-connection views, and station boards. With Show item
+  details off, nonzero offsets appear in red beside the service name, for example `+23 m` for a delay or `−3 m`
+  for an early service. Hovering the value and VoiceOver reveal the full localized status. With Show item
+  details on, a full badge shows the localized status, including when the service is currently on time.
+  The 🕒 emoji accompanies the badge text when symbols are enabled.
+  Times on the row follow the timetable, and refreshing the results retrieves the latest status
   available from IDOS. Connection-service rows always show their
   departure platform beside the service symbols with complete localized wording such as `platform 1`. A railway pair
   uses `platform 2, track 3`, so the two numbers remain unambiguous. Each value stays on one line and falls back to

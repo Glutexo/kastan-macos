@@ -56,6 +56,24 @@
 			<string>Aktuální zpoždění %lld minut</string>
 		</dict>
 	</dict>
+	<key>Currently %lld minutes early</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@minutes@</string>
+		<key>minutes</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Aktuální náskok %lld minuta</string>
+			<key>few</key>
+			<string>Aktuální náskok %lld minuty</string>
+			<key>other</key>
+			<string>Aktuální náskok %lld minut</string>
+		</dict>
+	</dict>
 	<key>Share %lld selected connections</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

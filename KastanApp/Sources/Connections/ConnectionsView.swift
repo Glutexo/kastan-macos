@@ -2873,8 +2873,13 @@ private struct ConnectionLegRow: View {
 
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
-                        Text([leg.transportMode?.emoji, leg.name].compactMap { $0 }.joined(separator: " "))
-                            .font(.headline)
+                        HStack(alignment: .firstTextBaseline, spacing: 4) {
+                            Text([leg.transportMode?.emoji, leg.name].compactMap { $0 }.joined(separator: " "))
+                                .font(.headline)
+                            if !showsItemDetails {
+                                CompactLiveDelay(punctuality: punctuality)
+                            }
+                        }
                         if !showsServiceInformationText {
                             ServiceInformationSummary(
                                 values: otherServiceInformation,
@@ -2900,10 +2905,12 @@ private struct ConnectionLegRow: View {
                             showsText: true
                         )
                     }
-                    LiveDelayBadge(
-                        punctuality: punctuality,
-                        showsSymbolsAsText: showsServiceInformationText
-                    )
+                    if showsItemDetails {
+                        LiveDelayBadge(
+                            punctuality: punctuality,
+                            showsSymbolsAsText: showsServiceInformationText
+                        )
+                    }
                     VStack(alignment: .leading, spacing: 3) {
                         HStack(alignment: .firstTextBaseline, spacing: timeSpacing) {
                             Text(leg.departureTime)

@@ -1469,7 +1469,24 @@ struct AdaptiveConnectionPlatform: View {
     }
 }
 
-/// Shows the provider's current service status even when optional item details are hidden.
+/// Keeps the signed delay beside the service name when the full badge is hidden.
+struct CompactLiveDelay: View {
+    @Environment(\.showsLiveDelays) private var showsLiveDelays
+    let punctuality: ResultMetadata.Punctuality?
+
+    var body: some View {
+        if showsLiveDelays, let punctuality, let text = punctuality.compactDelay {
+            Text(verbatim: text)
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(.red)
+                .fixedSize(horizontal: true, vertical: false)
+                .help(Text(verbatim: punctuality.text))
+                .accessibilityLabel(Text(verbatim: punctuality.text))
+        }
+    }
+}
+
+/// Shows the full current service status in the detailed presentation.
 struct LiveDelayBadge: View {
     @Environment(\.showsLiveDelays) private var showsLiveDelays
     let punctuality: ResultMetadata.Punctuality?
@@ -1477,7 +1494,7 @@ struct LiveDelayBadge: View {
 
     var body: some View {
         if showsLiveDelays, let punctuality, punctuality.status != .other {
-            let color: Color = punctuality.status == .delayed ? .orange : .green
+            let color: Color = punctuality.status == .onTime ? .green : .orange
             HStack(spacing: 4) {
                 if !showsSymbolsAsText {
                     Text(verbatim: "🕒")
@@ -1502,8 +1519,8 @@ enum ResultMetadata {
     }
 
     struct Punctuality: Equatable {
-        enum Status {
-            case delayed
+        enum Status: Equatable {
+            case offset(minutes: Int)
             case onTime
             case other
         }
@@ -1512,11 +1529,17 @@ enum ResultMetadata {
         let status: Status
 
         var itemDetail: String? { status == .other ? text : nil }
+
+        var compactDelay: String? {
+            guard case .offset(let minutes) = status else { return nil }
+            let sign = minutes < 0 ? "−" : "+"
+            return "\(sign)\(minutes.magnitude) m"
+        }
     }
 
     private static let currentDelayExpressions = [
-        #"^Current\s+delay\s+of\s+([0-9]+)\s+minutes?$"#,
-        #"^Aktuální\s+zpoždění\s+([0-9]+)\s+minut(?:a|y)?$"#,
+        #"^Current\s+delay\s+of\s+([+−-]?)([0-9]+)\s+minutes?$"#,
+        #"^Aktuální\s+zpoždění\s+([+−-]?)([0-9]+)\s+minut(?:a|y)?$"#,
     ].compactMap {
         try? NSRegularExpression(pattern: $0, options: [.caseInsensitive])
     }
@@ -1799,13 +1822,10 @@ enum ResultMetadata {
         }
 
         if let minutes = currentDelayMinutes(from: value) {
+            let key = minutes < 0 ? "Currently %lld minutes early" : "Current delay of %lld minutes"
             return Punctuality(
-                text: AppLocalization.plural(
-                    "Current delay of %lld minutes",
-                    count: minutes,
-                    bundle: bundle
-                ),
-                status: minutes > 0 ? .delayed : .onTime
+                text: AppLocalization.plural(key, count: abs(minutes), bundle: bundle),
+                status: minutes == 0 ? .onTime : .offset(minutes: minutes)
             )
         }
 
@@ -1836,12 +1856,14 @@ enum ResultMetadata {
         for expression in currentDelayExpressions {
             guard let match = expression.firstMatch(in: value, range: fullRange),
                match.range == fullRange,
-               let numberRange = Range(match.range(at: 1), in: value),
+               let signRange = Range(match.range(at: 1), in: value),
+               let numberRange = Range(match.range(at: 2), in: value),
                let minutes = Int(value[numberRange])
             else {
                 continue
             }
-            return minutes
+            let sign = value[signRange]
+            return sign == "−" || sign == "-" ? -minutes : minutes
         }
         return nil
     }

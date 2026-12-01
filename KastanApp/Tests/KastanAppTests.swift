@@ -6796,7 +6796,11 @@ final class KastanAppTests: XCTestCase {
     }
 
     func testConnectionCardMakesRoomForNoticesAndLivePunctualityOnTheAffectedLeg() {
-        func cardHeight(for leg: TransitConnectionLeg, showsLiveDelays: Bool = true) -> CGFloat {
+        func cardHeight(
+            for leg: TransitConnectionLeg,
+            showsItemDetails: Bool = false,
+            showsLiveDelays: Bool = true
+        ) -> CGFloat {
             var result = connection(id: "replacement-bus-overview")
             result.legs = [leg]
             let card = ConnectionCard(
@@ -6806,7 +6810,7 @@ final class KastanAppTests: XCTestCase {
                 client: MockIDOSClient(),
                 isShortest: false,
                 showsConnectionBadges: false,
-                showsItemDetails: false,
+                showsItemDetails: showsItemDetails,
                 showsServiceInformationText: false,
                 showsStopNoteText: false,
                 isPerformingAction: false,
@@ -6854,9 +6858,33 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(cardHeight(for: leg), heightWithoutNotice)
         for liveStatus in ["Current delay of 23 minutes", "Currently no delay"] {
             leg.delay = liveStatus
-            XCTAssertGreaterThan(cardHeight(for: leg), heightWithoutNotice + 14, liveStatus)
+            XCTAssertEqual(cardHeight(for: leg), heightWithoutNotice)
             XCTAssertEqual(cardHeight(for: leg, showsLiveDelays: false), heightWithoutNotice)
+            XCTAssertGreaterThan(
+                cardHeight(for: leg, showsItemDetails: true),
+                heightWithoutNotice + 14,
+                liveStatus
+            )
+            XCTAssertEqual(
+                cardHeight(for: leg, showsItemDetails: true, showsLiveDelays: false),
+                heightWithoutNotice
+            )
         }
+    }
+
+    func testCompactLiveDelayReservesSpaceOnlyForVisibleNonzeroOffsets() {
+        func fittingWidth(for delay: String, showsLiveDelays: Bool = true) -> CGFloat {
+            NSHostingView(
+                rootView: CompactLiveDelay(punctuality: ResultMetadata.punctuality(delay))
+                    .environment(\.showsLiveDelays, showsLiveDelays)
+            ).fittingSize.width
+        }
+
+        XCTAssertGreaterThan(fittingWidth(for: "Current delay of 23 minutes"), 0)
+        XCTAssertGreaterThan(fittingWidth(for: "Current delay of -3 minutes"), 0)
+        XCTAssertEqual(fittingWidth(for: "Current delay of 23 minutes", showsLiveDelays: false), 0)
+        XCTAssertEqual(fittingWidth(for: "Currently no delay"), 0)
+        XCTAssertEqual(fittingWidth(for: "Departure tends to be delayed"), 0)
     }
 
     func testConnectionRouteSummaryAppearsOnlyWhenItAddsEndpointInformation() {
@@ -7924,10 +7952,14 @@ final class KastanAppTests: XCTestCase {
             ResultMetadata.punctuality("Aktuální zpoždění 4 minuty", bundle: english)?.text,
             "Current delay of 4 minutes"
         )
-        XCTAssertEqual(
-            ResultMetadata.punctuality("Current delay of 23 minutes", bundle: czech),
-            .init(text: "Aktuální zpoždění 23 minut", status: .delayed)
-        )
+        let delayed = ResultMetadata.punctuality("Current delay of 23 minutes", bundle: czech)
+        XCTAssertEqual(delayed?.text, "Aktuální zpoždění 23 minut")
+        XCTAssertEqual(delayed?.compactDelay, "+23 m")
+        XCTAssertEqual(ResultMetadata.punctuality("Current delay of +23 minutes")?.compactDelay, "+23 m")
+        let early = ResultMetadata.punctuality("Aktuální zpoždění −3 minuty", bundle: czech)
+        XCTAssertEqual(early?.text, "Aktuální náskok 3 minuty")
+        XCTAssertEqual(early?.compactDelay, "−3 m")
+        XCTAssertNil(ResultMetadata.punctuality("Current delay of 0 minutes")?.compactDelay)
         XCTAssertEqual(
             knownStates.map { czech.localizedString(forKey: $0.key, value: nil, table: nil) },
             [

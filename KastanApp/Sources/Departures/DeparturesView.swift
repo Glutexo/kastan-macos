@@ -419,8 +419,13 @@ private struct DepartureRow: View {
 
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
-                        Text([departure.transportMode?.emoji, departure.lineName].compactMap { $0 }.joined(separator: " "))
-                            .font(.headline)
+                        HStack(alignment: .firstTextBaseline, spacing: 4) {
+                            Text([departure.transportMode?.emoji, departure.lineName].compactMap { $0 }.joined(separator: " "))
+                                .font(.headline)
+                            if !showsItemDetails {
+                                CompactLiveDelay(punctuality: punctuality)
+                            }
+                        }
                         if !showsServiceInformationText {
                             ServiceInformationSummary(
                                 values: departure.serviceInformation,
@@ -435,10 +440,12 @@ private struct DepartureRow: View {
                             showsText: true
                         )
                     }
-                    LiveDelayBadge(
-                        punctuality: punctuality,
-                        showsSymbolsAsText: showsServiceInformationText
-                    )
+                    if showsItemDetails {
+                        LiveDelayBadge(
+                            punctuality: punctuality,
+                            showsSymbolsAsText: showsServiceInformationText
+                        )
+                    }
                     if let metadata = ResultMetadata.visible(
                         showsDetails: showsItemDetails,
                         ResultMetadata.station(tariffZone: departure.tariffZone, platform: departure.platform),

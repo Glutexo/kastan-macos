@@ -435,7 +435,10 @@ private struct DepartureRow: View {
                             showsText: true
                         )
                     }
-                    LiveDelayBadge(punctuality: punctuality)
+                    LiveDelayBadge(
+                        punctuality: punctuality,
+                        showsSymbolsAsText: showsServiceInformationText
+                    )
                     if let metadata = ResultMetadata.visible(
                         showsDetails: showsItemDetails,
                         ResultMetadata.station(tariffZone: departure.tariffZone, platform: departure.platform),

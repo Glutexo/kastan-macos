@@ -331,10 +331,12 @@ one ordinary provider is registered.
   forces the connection time and duration onto extra lines: each badge collapses to its semantic emoji when the
   complete localized title does not fit, and hovering that compact badge reveals the title. The neighboring Show item
   details setting is likewise off initially, global, and persistent. Enabling it reveals carriers and historical
-  punctuality messages. When IDOS reports current status, the affected service has a badge in connection results,
-  complete-connection views, and station boards, regardless of that setting. The badge shows the live delay in
-  localized minutes or indicates that the service is currently on time. Times on the row follow the timetable,
-  and refreshing the results retrieves the latest status available from IDOS. Connection-service rows always show their
+  punctuality messages. The View menu's Show current delays setting is on initially and persists across launches.
+  It controls the current status badges in connection results, complete-connection views, and station boards
+  independently of Show item details. When IDOS reports current status, the badge shows the delay in localized
+  minutes or indicates that the service is currently on time. The 🕒 emoji accompanies the text when symbols
+  are enabled. Times on the row follow the timetable, and refreshing the results retrieves the latest status
+  available from IDOS. Connection-service rows always show their
   departure platform beside the service symbols with complete localized wording such as `platform 1`. A railway pair
   uses `platform 2, track 3`, so the two numbers remain unambiguous. Each value stays on one line and falls back to
   IDOS's compact source form, such as `1` or `2/3`, only when the complete phrase does not fit; hovering it and

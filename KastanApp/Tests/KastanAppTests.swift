@@ -101,6 +101,7 @@ final class KastanAppTests: XCTestCase {
     func testViewMenuOffersPersistentResultPresentationSettings() throws {
         let badgeTitle = AppLocalization.string("Show connection badges")
         let detailsTitle = AppLocalization.string("Show item details")
+        let liveDelaysTitle = AppLocalization.string("Show current delays")
         let alternatingRowsTitle = AppLocalization.string("Show alternating row backgrounds")
         let symbolTextTitle = AppLocalization.string("Replace symbols with text")
         let menus = try XCTUnwrap(NSApplication.shared.mainMenu).items
@@ -108,6 +109,7 @@ final class KastanAppTests: XCTestCase {
             .filter { menu in
                 menu.items.contains { $0.title == badgeTitle } &&
                     menu.items.contains { $0.title == detailsTitle } &&
+                    menu.items.contains { $0.title == liveDelaysTitle } &&
                     menu.items.contains { $0.title == alternatingRowsTitle } &&
                     menu.items.contains { $0.title == symbolTextTitle }
             }
@@ -115,6 +117,7 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(menus.count, 1)
         let badgeItem = try XCTUnwrap(menus[0].items.first { $0.title == badgeTitle })
         let detailsItem = try XCTUnwrap(menus[0].items.first { $0.title == detailsTitle })
+        let liveDelaysItem = try XCTUnwrap(menus[0].items.first { $0.title == liveDelaysTitle })
         let alternatingRowsItem = try XCTUnwrap(
             menus[0].items.first { $0.title == alternatingRowsTitle }
         )
@@ -127,6 +130,9 @@ final class KastanAppTests: XCTestCase {
         let storedDetailsValue = UserDefaults.standard.object(
             forKey: ResultItemDetailsPreference.storageKey
         ) as? Bool
+        let storedLiveDelaysValue = UserDefaults.standard.object(
+            forKey: LiveDelayPreference.storageKey
+        ) as? Bool
         let storedAlternatingRowsValue = UserDefaults.standard.object(
             forKey: AlternatingRowBackgroundPreference.storageKey
         ) as? Bool
@@ -135,19 +141,23 @@ final class KastanAppTests: XCTestCase {
         ) as? Bool
         let badgesAreShown = storedBadgeValue ?? ConnectionBadgePreference.defaultValue
         let detailsAreShown = storedDetailsValue ?? ResultItemDetailsPreference.defaultValue
+        let liveDelaysAreShown = storedLiveDelaysValue ?? LiveDelayPreference.defaultValue
         let alternatingRowsAreShown = storedAlternatingRowsValue ??
             AlternatingRowBackgroundPreference.defaultValue
         let symbolsAreShownAsText = storedSymbolTextValue ?? SymbolTextPreference.defaultValue
         XCTAssertEqual(badgeItem.state, badgesAreShown ? .on : .off)
         XCTAssertEqual(detailsItem.state, detailsAreShown ? .on : .off)
+        XCTAssertEqual(liveDelaysItem.state, liveDelaysAreShown ? .on : .off)
         XCTAssertEqual(alternatingRowsItem.state, alternatingRowsAreShown ? .on : .off)
         XCTAssertEqual(symbolTextItem.state, symbolsAreShownAsText ? .on : .off)
         XCTAssertNotNil(badgeItem.image)
         XCTAssertNotNil(detailsItem.image)
+        XCTAssertNotNil(liveDelaysItem.image)
         XCTAssertNotNil(alternatingRowsItem.image)
         XCTAssertNotNil(symbolTextItem.image)
         XCTAssertFalse(ConnectionBadgePreference.defaultValue)
         XCTAssertFalse(ResultItemDetailsPreference.defaultValue)
+        XCTAssertTrue(LiveDelayPreference.defaultValue)
         XCTAssertTrue(AlternatingRowBackgroundPreference.defaultValue)
         XCTAssertFalse(SymbolTextPreference.defaultValue)
 
@@ -157,6 +167,7 @@ final class KastanAppTests: XCTestCase {
             [
                 "Show alternating row backgrounds",
                 "Show connection badges",
+                "Show current delays",
                 "Show item details",
                 "Replace symbols with text",
             ].map {
@@ -165,6 +176,7 @@ final class KastanAppTests: XCTestCase {
             [
                 "Střídat barvy pozadí řádků",
                 "Zobrazit štítky spojení",
+                "Zobrazit aktuální zpoždění",
                 "Zobrazit podrobnosti položek",
                 "Nahradit symboly textem",
             ]
@@ -173,6 +185,7 @@ final class KastanAppTests: XCTestCase {
             [
                 "Show alternating row backgrounds",
                 "Show connection badges",
+                "Show current delays",
                 "Show item details",
                 "Replace symbols with text",
             ].map {
@@ -181,6 +194,7 @@ final class KastanAppTests: XCTestCase {
             [
                 "Show alternating row backgrounds",
                 "Show connection badges",
+                "Show current delays",
                 "Show item details",
                 "Replace symbols with text",
             ]
@@ -6782,7 +6796,7 @@ final class KastanAppTests: XCTestCase {
     }
 
     func testConnectionCardMakesRoomForNoticesAndLivePunctualityOnTheAffectedLeg() {
-        func cardHeight(for leg: TransitConnectionLeg) -> CGFloat {
+        func cardHeight(for leg: TransitConnectionLeg, showsLiveDelays: Bool = true) -> CGFloat {
             var result = connection(id: "replacement-bus-overview")
             result.legs = [leg]
             let card = ConnectionCard(
@@ -6806,7 +6820,11 @@ final class KastanAppTests: XCTestCase {
                 openStationTimetable: nil,
                 openDepartures: nil
             )
-            return NSHostingView(rootView: card.frame(width: 400)).fittingSize.height
+            return NSHostingView(
+                rootView: card
+                    .frame(width: 400)
+                    .environment(\.showsLiveDelays, showsLiveDelays)
+            ).fittingSize.height
         }
 
         var leg = TransitConnectionLeg(
@@ -6837,6 +6855,7 @@ final class KastanAppTests: XCTestCase {
         for liveStatus in ["Current delay of 23 minutes", "Currently no delay"] {
             leg.delay = liveStatus
             XCTAssertGreaterThan(cardHeight(for: leg), heightWithoutNotice + 14, liveStatus)
+            XCTAssertEqual(cardHeight(for: leg, showsLiveDelays: false), heightWithoutNotice)
         }
     }
 

@@ -826,6 +826,23 @@ enum ResultItemDetailsPreference {
     static let defaultValue = false
 }
 
+/// Keeps current service status visible by default and lets the View menu hide it app-wide.
+enum LiveDelayPreference {
+    static let storageKey = "showsLiveDelays"
+    static let defaultValue = true
+}
+
+private struct ShowsLiveDelaysEnvironmentKey: EnvironmentKey {
+    static let defaultValue = LiveDelayPreference.defaultValue
+}
+
+extension EnvironmentValues {
+    var showsLiveDelays: Bool {
+        get { self[ShowsLiveDelaysEnvironmentKey.self] }
+        set { self[ShowsLiveDelaysEnvironmentKey.self] = newValue }
+    }
+}
+
 /// Defines the application-wide persisted choice for visually separating adjacent data rows.
 enum AlternatingRowBackgroundPreference {
     static let storageKey = "showsAlternatingRowBackgrounds"
@@ -1454,14 +1471,18 @@ struct AdaptiveConnectionPlatform: View {
 
 /// Shows the provider's current service status even when optional item details are hidden.
 struct LiveDelayBadge: View {
+    @Environment(\.showsLiveDelays) private var showsLiveDelays
     let punctuality: ResultMetadata.Punctuality?
+    let showsSymbolsAsText: Bool
 
     var body: some View {
-        if let punctuality, punctuality.status != .other {
+        if showsLiveDelays, let punctuality, punctuality.status != .other {
             let color: Color = punctuality.status == .delayed ? .orange : .green
             HStack(spacing: 4) {
-                Image(systemName: "clock")
-                    .accessibilityHidden(true)
+                if !showsSymbolsAsText {
+                    Text(verbatim: "🕒")
+                        .accessibilityHidden(true)
+                }
                 Text(verbatim: punctuality.text)
             }
             .font(.caption.weight(.medium))

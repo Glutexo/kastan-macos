@@ -245,6 +245,7 @@
 "Shortest" = "Nejrychlejší";
 "Show alternating row backgrounds" = "Střídat barvy pozadí řádků";
 "Show connection badges" = "Zobrazit štítky spojení";
+"Show current delays" = "Zobrazit aktuální zpoždění";
 "Show item details" = "Zobrazit podrobnosti položek";
 "Show matched rule" = "Zobrazit použité pravidlo";
 "Replace symbols with text" = "Nahradit symboly textem";

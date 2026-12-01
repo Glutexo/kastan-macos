@@ -1296,6 +1296,7 @@ struct AppSectionCommands: Commands {
     @FocusedValue(\.activeDataSourceDescriptor) private var activeDataSourceDescriptor
     @Binding var showsConnectionBadges: Bool
     @Binding var showsItemDetails: Bool
+    @Binding var showsLiveDelays: Bool
     @Binding var showsAlternatingRowBackgrounds: Bool
     @Binding var showsSymbolsAsText: Bool
     @Binding var showsAddressSuggestions: Bool
@@ -1315,6 +1316,9 @@ struct AppSectionCommands: Commands {
             }
             Toggle(isOn: $showsItemDetails) {
                 Label("Show item details", systemImage: "info.circle")
+            }
+            Toggle(isOn: $showsLiveDelays) {
+                Label("Show current delays", systemImage: "clock")
             }
             Toggle(isOn: $showsAlternatingRowBackgrounds) {
                 Label(
@@ -1380,6 +1384,8 @@ struct KastanApp: App {
     private var showsConnectionBadges = ConnectionBadgePreference.defaultValue
     @AppStorage(ResultItemDetailsPreference.storageKey)
     private var showsItemDetails = ResultItemDetailsPreference.defaultValue
+    @AppStorage(LiveDelayPreference.storageKey)
+    private var showsLiveDelays = LiveDelayPreference.defaultValue
     @AppStorage(AlternatingRowBackgroundPreference.storageKey)
     private var showsAlternatingRowBackgrounds = AlternatingRowBackgroundPreference.defaultValue
     @AppStorage(SymbolTextPreference.storageKey)
@@ -1417,6 +1423,7 @@ struct KastanApp: App {
                 showsStopNoteText: showsSymbolsAsText
             )
                 .environment(\.showsAlternatingRowBackgrounds, showsAlternatingRowBackgrounds)
+                .environment(\.showsLiveDelays, showsLiveDelays)
                 .environment(
                     \.placeSuggestionVisibility,
                     PlaceSuggestionVisibility(
@@ -1444,6 +1451,7 @@ struct KastanApp: App {
             AppSectionCommands(
                 showsConnectionBadges: $showsConnectionBadges,
                 showsItemDetails: $showsItemDetails,
+                showsLiveDelays: $showsLiveDelays,
                 showsAlternatingRowBackgrounds: $showsAlternatingRowBackgrounds,
                 showsSymbolsAsText: $showsSymbolsAsText,
                 showsAddressSuggestions: $showsAddressSuggestions,
@@ -1502,6 +1510,7 @@ struct KastanApp: App {
                     showsStopNoteText: showsSymbolsAsText
                 )
                 .environment(\.showsAlternatingRowBackgrounds, showsAlternatingRowBackgrounds)
+                .environment(\.showsLiveDelays, showsLiveDelays)
             }
         }
         .commandsRemoved()

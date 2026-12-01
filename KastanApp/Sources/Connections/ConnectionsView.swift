@@ -2900,7 +2900,10 @@ private struct ConnectionLegRow: View {
                             showsText: true
                         )
                     }
-                    LiveDelayBadge(punctuality: punctuality)
+                    LiveDelayBadge(
+                        punctuality: punctuality,
+                        showsSymbolsAsText: showsServiceInformationText
+                    )
                     VStack(alignment: .leading, spacing: 3) {
                         HStack(alignment: .firstTextBaseline, spacing: timeSpacing) {
                             Text(leg.departureTime)

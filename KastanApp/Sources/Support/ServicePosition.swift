@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Kastan
 import SwiftUI
@@ -152,6 +153,8 @@ struct ServicePositionLink<Content: View>: View {
 }
 
 private struct ServicePositionPopover: View {
+    static let helpAnchor = "service-position"
+
     let position: IDOSServicePositionRequest
     @State private var report: ServicePositionReport?
     @State private var failed = false
@@ -159,9 +162,21 @@ private struct ServicePositionPopover: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(verbatim: ServicePositionReport.heading(route: report?.route))
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(verbatim: ServicePositionReport.heading(route: report?.route))
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+                Button {
+                    let book = Bundle.main.object(forInfoDictionaryKey: "CFBundleHelpBookName") as? String
+                    NSHelpManager.shared.openHelpAnchor(Self.helpAnchor, inBook: book)
+                } label: {
+                    Image(systemName: "questionmark.circle")
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(Text("About the service position"))
+                .help(Text("About the service position"))
+            }
             if let report {
                 if report.fields.isEmpty {
                     Text("IDOS has no current position for this service.")

@@ -341,7 +341,8 @@ one ordinary provider is registered.
   details on, a full badge shows the localized status, including when the service is currently on time.
   The system clock icon accompanies the badge text when symbols are enabled. Clicking either live delay presentation
   for an IDOS service opens its position report. The route appears in the heading, above the last reported station,
-  scheduled and actual times, and the current delay when IDOS supplies them.
+  scheduled and actual times, and the current delay when IDOS supplies them. The question-mark button opens the
+  corresponding article in the macOS Help Viewer.
   Times on the row follow the timetable, and refreshing the results retrieves the latest status
   available from IDOS. Connection-service rows always show their
   departure platform beside the service symbols with complete localized wording such as `platform 1`. A railway pair
@@ -485,8 +486,9 @@ one ordinary provider is registered.
 - English and Czech interface localization. Full dates in Czech search summaries, collapsed date controls, timetables,
   service details, and service position reports spell out the month, as in `1. prosince 2026`.
 - An app-information window describing the data source and linking to IDOS, its terms, and the Kaštan repository.
-- A Help menu that repeats the About window's maintained links to IDOS, its terms, and the Kaštan repository
-  instead of showing an unavailable system help book.
+- An Apple Help book in Czech and English, available from the Help menu. The first two articles explain
+  the service position report and show how to request a train's position by SMS. The Help menu also links to IDOS,
+  its terms, and the Kaštan repository.
 
 ## Run from Xcode
 

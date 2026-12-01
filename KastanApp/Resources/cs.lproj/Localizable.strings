@@ -260,6 +260,7 @@
 "Connection information" = "Informace o spojení";
 "Traffic restrictions" = "Omezení provozu";
 "Service position" = "Poloha spoje";
+"About the service position" = "Informace k poloze spoje";
 "Show service position" = "Zobrazit polohu spoje";
 "IDOS has no current position for this service." = "IDOS nemá aktuální údaj o poloze tohoto spoje.";
 "Could not load the service position." = "Polohu spoje se nepodařilo načíst.";

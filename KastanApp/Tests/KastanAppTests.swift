@@ -755,6 +755,47 @@ final class KastanAppTests: XCTestCase {
         )
     }
 
+    func testAppleHelpBookIncludesBothIndexedTopicsInEachLanguage() throws {
+        let bundle = Bundle.main
+        let folder = try XCTUnwrap(bundle.object(forInfoDictionaryKey: "CFBundleHelpBookFolder") as? String)
+        let name = try XCTUnwrap(bundle.object(forInfoDictionaryKey: "CFBundleHelpBookName") as? String)
+        let resources = try XCTUnwrap(bundle.resourceURL)
+        let book = try XCTUnwrap(Bundle(url: resources.appendingPathComponent(folder)))
+        XCTAssertEqual(book.bundleIdentifier, name)
+
+        let page = try XCTUnwrap(book.infoDictionary?["HPDBookAccessPath"] as? String)
+        let index = try XCTUnwrap(book.infoDictionary?["HPDBookIndexPath"] as? String)
+        let spotlightIndex = try XCTUnwrap(book.infoDictionary?["HPDBookCSIndexPath"] as? String)
+        let bookResources = try XCTUnwrap(book.resourceURL)
+        for language in ["cs", "en"] {
+            let localized = bookResources.appendingPathComponent("\(language).lproj")
+            let contents = try String(contentsOf: localized.appendingPathComponent(page), encoding: .utf8)
+            XCTAssertTrue(contents.contains("href=\"service-position.html\""))
+            XCTAssertTrue(contents.contains("href=\"train-position-sms.html\""))
+
+            let position = try String(contentsOf: localized.appendingPathComponent("service-position.html"), encoding: .utf8)
+            XCTAssertTrue(position.contains("name=\"service-position\""))
+            let sms = try String(contentsOf: localized.appendingPathComponent("train-position-sms.html"), encoding: .utf8)
+            XCTAssertTrue(sms.contains("ZPO 143"))
+            for indexFile in [index, spotlightIndex] {
+                let searchIndex = try Data(contentsOf: localized.appendingPathComponent(indexFile))
+                XCTAssertFalse(searchIndex.isEmpty)
+            }
+        }
+    }
+
+    func testHelpMenuKeepsTheNativeHelpItemAndExternalLinks() throws {
+        let destinations = AppInformationLinks.localized.destinations.map { AppLocalization.string($0.titleKey) }
+        let helpMenu = try XCTUnwrap(
+            NSApplication.shared.mainMenu?.items.compactMap(\.submenu).first { menu in
+                menu.items.contains { $0.title == destinations.first }
+            }
+        )
+        let items = helpMenu.items
+        XCTAssertTrue(items.contains { $0.action == #selector(NSApplication.showHelp(_:)) })
+        XCTAssertEqual(items.filter { destinations.contains($0.title) }.map(\.title), destinations)
+    }
+
     func testPermanentIDOSLinksFollowTheAppLanguage() {
         let englishURL = "https://idos.cz/en/vlaky/spojeni/prehled/?p=abc%20123#connection"
         let czechURL = "https://idos.cz/vlaky/spojeni/prehled/?p=abc%20123#connection"

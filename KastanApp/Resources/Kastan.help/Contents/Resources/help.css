@@ -1,0 +1,27 @@
+:root {
+    color-scheme: light dark;
+}
+
+body {
+    font: -apple-system-body;
+    line-height: 1.5;
+    max-width: 44rem;
+    margin: 2rem auto;
+    padding: 0 1.5rem;
+}
+
+h1 {
+    line-height: 1.2;
+}
+
+dt {
+    font-weight: 600;
+}
+
+dd {
+    margin: 0 0 0.75rem;
+}
+
+li + li {
+    margin-top: 0.4rem;
+}

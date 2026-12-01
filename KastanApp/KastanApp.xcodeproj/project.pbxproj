@@ -95,6 +95,8 @@
 		A00000000000000000000139 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		A0000000000000000000013A /* cs */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = cs; path = cs.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		A0000000000000000000013B /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
+		A0000000000000000000013C /* Kastan.help */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Kastan.help; sourceTree = "<group>"; };
+		A0000000000000000000013D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A00000000000000000000150 /* KastanAppTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KastanAppTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -124,6 +126,7 @@
 				A00000000000000000000004 /* Sources */,
 				A00000000000000000000009 /* Resources */,
 				A00000000000000000000137 /* KastanApp.entitlements */,
+				A0000000000000000000013D /* Info.plist */,
 				A0000000000000000000000A /* Tests */,
 				A00000000000000000000003 /* Products */,
 			);
@@ -219,6 +222,7 @@
 				A0000000000000000000013B /* AppIcon.icon */,
 				A00000000000000000000133 /* Assets.xcassets */,
 				A00000000000000000000138 /* InfoPlist.strings */,
+				A0000000000000000000013C /* Kastan.help */,
 				A00000000000000000000132 /* Localizable.strings */,
 				A00000000000000000000136 /* Localizable.stringsdict */,
 			);
@@ -243,6 +247,7 @@
 				A00000000000000000000301 /* Sources */,
 				A00000000000000000000302 /* Frameworks */,
 				A00000000000000000000303 /* Resources */,
+				A00000000000000000000304 /* Install Help Book */,
 			);
 			buildRules = (
 			);
@@ -345,6 +350,27 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		A00000000000000000000304 /* Install Help Book */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/Resources/Kastan.help",
+				"$(SRCROOT)/../Scripts/build-macos-help.sh",
+			);
+			name = "Install Help Book";
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Kastan.help",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "/bin/sh \"$SCRIPT_INPUT_FILE_1\" \"$SCRIPT_INPUT_FILE_0\" \"$SCRIPT_OUTPUT_FILE_0\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		A00000000000000000000301 /* Sources */ = {
@@ -481,6 +507,7 @@
 				ENABLE_USER_SELECTED_FILES = readwrite;
 				EXECUTABLE_NAME = KastanApp;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Kastan;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.travel";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Kaštan uses your location only when you choose My location for a journey endpoint.";
@@ -506,6 +533,7 @@
 				ENABLE_USER_SELECTED_FILES = readwrite;
 				EXECUTABLE_NAME = KastanApp;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Kastan;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.travel";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Kaštan uses your location only when you choose My location for a journey endpoint.";

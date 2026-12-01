@@ -260,6 +260,7 @@
 "Connection information" = "Connection information";
 "Traffic restrictions" = "Traffic restrictions";
 "Service position" = "Service position";
+"About the service position" = "About the service position";
 "Show service position" = "Show service position";
 "IDOS has no current position for this service." = "IDOS has no current position for this service.";
 "Could not load the service position." = "Could not load the service position.";

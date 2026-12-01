@@ -856,10 +856,11 @@ struct AppInformationCommands: Commands {
     }
 }
 
-/// Exposes the same maintained external destinations as Kaštan's information window.
+/// Keeps the maintained external destinations below the standard macOS help command.
 struct AppHelpCommands: Commands {
     var body: some Commands {
-        CommandGroup(replacing: .help) {
+        CommandGroup(after: .help) {
+            Divider()
             ForEach(AppInformationLinks.localized.destinations) { destination in
                 Button {
                     NSWorkspace.shared.open(destination.url)

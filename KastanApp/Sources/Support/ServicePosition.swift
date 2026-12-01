@@ -128,17 +128,23 @@ struct ServicePositionReport: Equatable {
 
 /// Makes a live delay interactive only when the data source can resolve that specific service.
 struct ServicePositionLink<Content: View>: View {
+    @Environment(\.isEnabled) private var isEnabled
     let position: IDOSServicePositionRequest?
+    var suppressesPrimaryAction: Binding<Bool>?
     @ViewBuilder let content: () -> Content
     @State private var showsPosition = false
 
     var body: some View {
         if let position {
             Button {
+                guard suppressesPrimaryAction?.wrappedValue != true else { return }
                 showsPosition = true
             } label: {
                 content()
                     .contentShape(Rectangle())
+                    .forceClickAction(acceptsPressure: { isEnabled }, suppressesPrimaryAction: suppressesPrimaryAction) {
+                        showsPosition = true
+                    }
             }
             .buttonStyle(.plain)
             .accessibilityHint(Text("Show service position"))

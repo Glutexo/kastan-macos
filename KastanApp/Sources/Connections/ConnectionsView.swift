@@ -2881,7 +2881,11 @@ private struct ConnectionLegRow: View {
                             Text([leg.transportMode?.emoji, leg.name].compactMap { $0 }.joined(separator: " "))
                                 .font(.headline)
                             if !showsItemDetails {
-                                CompactLiveDelay(punctuality: punctuality, position: position)
+                                CompactLiveDelay(
+                                    punctuality: punctuality,
+                                    position: position,
+                                    suppressesPrimaryAction: $suppressesPrimaryAction
+                                )
                             }
                         }
                         if !showsServiceInformationText {
@@ -2913,7 +2917,8 @@ private struct ConnectionLegRow: View {
                         LiveDelayBadge(
                             punctuality: punctuality,
                             showsSymbolsAsText: showsServiceInformationText,
-                            position: position
+                            position: position,
+                            suppressesPrimaryAction: $suppressesPrimaryAction
                         )
                     }
                     VStack(alignment: .leading, spacing: 3) {
@@ -3009,10 +3014,7 @@ private struct ConnectionLegRow: View {
     }
 
     private func openSelectedService(_ selection: ServiceSelection) {
-        guard !suppressesPrimaryAction else {
-            suppressesPrimaryAction = false
-            return
-        }
+        guard !suppressesPrimaryAction else { return }
         openService(selection)
     }
 

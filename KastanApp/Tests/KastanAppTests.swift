@@ -7305,6 +7305,114 @@ final class KastanAppTests: XCTestCase {
         XCTAssertFalse(window.childWindows?.isEmpty ?? true)
     }
 
+    func testForceClickingEitherDelayPresentationOpensOnlyThePositionPopover() throws {
+        let selection = ServiceSelection(id: "vlaky:0-40490-01.12.2026 13:06:00")
+        let position = try XCTUnwrap(IDOSServicePositionRequest(
+            selection: selection,
+            client: IDOSDataSource(baseURL: URL(fileURLWithPath: "/nonexistent"))
+        ))
+        let punctuality = ResultMetadata.punctuality("Current delay of 23 minutes")
+
+        for showsDetails in [false, true] {
+            var serviceOpened = false
+            var servicePreviewOpened = false
+            var suppressed = false
+            let suppression = Binding(get: { suppressed }, set: { suppressed = $0 })
+            let view = Button {
+                if !suppressed { serviceOpened = true }
+            } label: {
+                HStack {
+                    Text("LE 1258")
+                    if showsDetails {
+                        LiveDelayBadge(
+                            punctuality: punctuality,
+                            showsSymbolsAsText: false,
+                            position: position,
+                            suppressesPrimaryAction: suppression
+                        )
+                    } else {
+                        CompactLiveDelay(
+                            punctuality: punctuality,
+                            position: position,
+                            suppressesPrimaryAction: suppression
+                        )
+                    }
+                }
+                .frame(width: 350, height: 50)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .forceClickAction(acceptsPressure: { true }, suppressesPrimaryAction: suppression) {
+                servicePreviewOpened = true
+            }
+            let hostingView = NSHostingView(rootView: view)
+            hostingView.frame = NSRect(x: 0, y: 0, width: 350, height: 50)
+            let window = NSWindow(contentRect: hostingView.frame, styleMask: .borderless, backing: .buffered, defer: false)
+            window.contentView = hostingView
+            window.makeKeyAndOrderFront(nil)
+            hostingView.layoutSubtreeIfNeeded()
+            RunLoop.current.run(until: Date().addingTimeInterval(0.02))
+            defer {
+                ForceClickPreviewMonitor.shared.finishPressure()
+                window.childWindows?.forEach { $0.close() }
+                window.orderOut(nil)
+            }
+
+            let targets = hostingView.allDescendantViews.compactMap { $0 as? ForceClickPreviewAttachmentView }
+            XCTAssertEqual(targets.count, 2)
+            let delay = try XCTUnwrap(targets.min { $0.bounds.width < $1.bounds.width })
+            let row = try XCTUnwrap(targets.first { $0 !== delay })
+            let delayFrame = delay.convert(delay.bounds, to: nil)
+            let rowFrame = row.convert(row.bounds, to: nil)
+            XCTAssertLessThan(delayFrame.width, rowFrame.width, "Delay \(delayFrame) in row \(rowFrame)")
+            let location = CGPoint(x: delayFrame.midX, y: delayFrame.midY)
+            let otherX = location.x <= rowFrame.midX ? rowFrame.maxX - 1 : rowFrame.minX + 1
+            let otherLocation = CGPoint(x: otherX, y: rowFrame.midY)
+            XCTAssertTrue(rowFrame.contains(location))
+            XCTAssertFalse(delayFrame.contains(otherLocation), "Delay \(delayFrame) in row \(rowFrame)")
+
+            func sendMouseEvent(_ type: NSEvent.EventType) throws {
+                let event = try XCTUnwrap(NSEvent.mouseEvent(
+                    with: type,
+                    location: location,
+                    modifierFlags: [],
+                    timestamp: ProcessInfo.processInfo.systemUptime,
+                    windowNumber: window.windowNumber,
+                    context: nil,
+                    eventNumber: 0,
+                    clickCount: 1,
+                    pressure: type == .leftMouseDown ? 1 : 0
+                ))
+                window.sendEvent(event)
+            }
+
+            let monitor = ForceClickPreviewMonitor.shared
+            monitor.showPreview(in: window, at: otherLocation)
+            XCTAssertTrue(servicePreviewOpened)
+            monitor.finishPressure()
+            for _ in 0..<100 where suppressed {
+                RunLoop.current.run(until: Date().addingTimeInterval(0.01))
+            }
+            servicePreviewOpened = false
+
+            try sendMouseEvent(.leftMouseDown)
+            monitor.showPreview(in: window, at: location)
+            XCTAssertTrue(suppressed)
+            XCTAssertFalse(servicePreviewOpened)
+            monitor.finishPressure()
+            try sendMouseEvent(.leftMouseUp)
+            for _ in 0..<100 where window.childWindows?.isEmpty ?? true {
+                RunLoop.current.run(until: Date().addingTimeInterval(0.01))
+            }
+            XCTAssertEqual(window.childWindows?.count, 1)
+            for _ in 0..<100 where suppressed {
+                RunLoop.current.run(until: Date().addingTimeInterval(0.01))
+            }
+            XCTAssertFalse(suppressed)
+            XCTAssertFalse(serviceOpened)
+        }
+    }
+
     func testConnectionRouteSummaryAppearsOnlyWhenItAddsEndpointInformation() {
         var result = connection(id: "route-summary")
         XCTAssertTrue(ConnectionResultsPresentation.showsRouteSummary(for: result))

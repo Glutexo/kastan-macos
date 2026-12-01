@@ -403,10 +403,7 @@ private struct DepartureRow: View {
             return IDOSServicePositionRequest(selection: selection, client: client)
         }
         Button {
-            guard !suppressesPrimaryAction else {
-                suppressesPrimaryAction = false
-                return
-            }
+            guard !suppressesPrimaryAction else { return }
             guard supportsServiceDetails else { return }
             openService()
         } label: {
@@ -427,7 +424,11 @@ private struct DepartureRow: View {
                             Text([departure.transportMode?.emoji, departure.lineName].compactMap { $0 }.joined(separator: " "))
                                 .font(.headline)
                             if !showsItemDetails {
-                                CompactLiveDelay(punctuality: punctuality, position: position)
+                                CompactLiveDelay(
+                                    punctuality: punctuality,
+                                    position: position,
+                                    suppressesPrimaryAction: $suppressesPrimaryAction
+                                )
                             }
                         }
                         if !showsServiceInformationText {
@@ -448,7 +449,8 @@ private struct DepartureRow: View {
                         LiveDelayBadge(
                             punctuality: punctuality,
                             showsSymbolsAsText: showsServiceInformationText,
-                            position: position
+                            position: position,
+                            suppressesPrimaryAction: $suppressesPrimaryAction
                         )
                     }
                     if let metadata = ResultMetadata.visible(

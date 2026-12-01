@@ -49,7 +49,7 @@ enum ForceClickPreviewTargetResolver {
 
 /// Coordinates native pressure events across overlapping SwiftUI result rows without intercepting normal clicks.
 @MainActor
-private final class ForceClickPreviewMonitor {
+final class ForceClickPreviewMonitor {
     static let shared = ForceClickPreviewMonitor()
 
     private struct Target {
@@ -93,6 +93,9 @@ private final class ForceClickPreviewMonitor {
     }
 
     func unregister(id: UUID) {
+        if triggeredTargetID == id {
+            finishPressure()
+        }
         targets.removeValue(forKey: id)
         if targets.isEmpty, let eventMonitor {
             NSEvent.removeMonitor(eventMonitor)
@@ -114,50 +117,62 @@ private final class ForceClickPreviewMonitor {
     private func handle(_ event: NSEvent) {
         switch event.type {
         case .leftMouseDown:
-            triggeredTargetID = nil
-            if targetID(for: event) != nil {
+            if let targetID = triggeredTargetID {
+                triggeredTargetID = nil
+                targets[targetID]?.pressureEnded()
+            }
+            if let window = event.window, targetID(in: window, at: event.locationInWindow) != nil {
                 pressureConfiguration.set()
             }
         case .pressure:
-            guard event.stage >= 2,
-                  triggeredTargetID == nil,
-                  let targetID = targetID(for: event),
-                  let target = targets[targetID]
-            else { return }
-
-            triggeredTargetID = targetID
-            target.showPreview()
+            guard event.stage >= 2, let window = event.window else { return }
+            showPreview(in: window, at: event.locationInWindow)
         case .leftMouseUp:
-            guard let targetID = triggeredTargetID else { return }
-            let target = targets[targetID]
-            triggeredTargetID = nil
-            // The underlying Button handles this mouse-up first and consumes its normal action.
-            DispatchQueue.main.async {
-                target?.pressureEnded()
-            }
+            finishPressure()
         default:
             break
         }
     }
 
-    private func targetID(for event: NSEvent) -> UUID? {
-        guard let eventWindow = event.window else { return nil }
+    func showPreview(in window: NSWindow, at location: CGPoint) {
+        guard triggeredTargetID == nil,
+              let targetID = targetID(in: window, at: location),
+              let target = targets[targetID]
+        else { return }
+
+        triggeredTargetID = targetID
+        target.showPreview()
+    }
+
+    func finishPressure() {
+        guard let targetID = triggeredTargetID else { return }
+        let target = targets[targetID]
+        triggeredTargetID = nil
+        // The underlying Button handles this mouse-up first and consumes its normal action.
+        DispatchQueue.main.async {
+            target?.pressureEnded()
+        }
+    }
+
+    private func targetID(in window: NSWindow, at location: CGPoint) -> UUID? {
         let frames = targets.compactMap { id, target -> ForceClickPreviewTargetFrame? in
             guard let view = target.attachmentView,
-                  view.window === eventWindow,
-                  !view.isHidden,
-                  !view.visibleRect.isEmpty
+                  view.window === window,
+                  !view.isHidden
             else { return nil }
+            // An unclipped attachment's visibleRect can extend beyond the control's bounds.
+            let visibleBounds = view.bounds.intersection(view.visibleRect)
+            guard !visibleBounds.isEmpty else { return nil }
 
             return ForceClickPreviewTargetFrame(
                 id: id,
-                frame: view.convert(view.visibleRect, to: nil),
+                frame: view.convert(visibleBounds, to: nil),
                 registrationOrder: target.registrationOrder,
                 acceptsPressure: target.acceptsPressure()
             )
         }
         return ForceClickPreviewTargetResolver.targetID(
-            at: event.locationInWindow,
+            at: location,
             in: frames
         )
     }
@@ -218,17 +233,8 @@ private struct ForceClickPreviewModifier<Preview: View>: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onHover { isHovered = $0 }
-            .background {
-                ForceClickPreviewAttachment(
-                    acceptsPressure: { isEnabled && isHovered },
-                    showPreview: {
-                        suppressesPrimaryAction?.wrappedValue = true
-                        isPreviewPresented = true
-                    },
-                    pressureEnded: {
-                        suppressesPrimaryAction?.wrappedValue = false
-                    }
-                )
+            .forceClickAction(acceptsPressure: { isEnabled && isHovered }, suppressesPrimaryAction: suppressesPrimaryAction) {
+                isPreviewPresented = true
             }
             .popover(isPresented: $isPreviewPresented, arrowEdge: .trailing) {
                 preview()
@@ -238,6 +244,26 @@ private struct ForceClickPreviewModifier<Preview: View>: ViewModifier {
 }
 
 extension View {
+    /// Registers the visible bounds of a control whose own popover also opens on a Force Click.
+    func forceClickAction(
+        acceptsPressure: @escaping @MainActor () -> Bool,
+        suppressesPrimaryAction: Binding<Bool>?,
+        perform: @escaping @MainActor () -> Void
+    ) -> some View {
+        background {
+            ForceClickPreviewAttachment(
+                acceptsPressure: acceptsPressure,
+                showPreview: {
+                    suppressesPrimaryAction?.wrappedValue = true
+                    perform()
+                },
+                pressureEnded: {
+                    suppressesPrimaryAction?.wrappedValue = false
+                }
+            )
+        }
+    }
+
     /// Adds the standard result preview without changing the view's normal click behavior.
     func forceClickPreview<Preview: View>(
         size: CGSize,

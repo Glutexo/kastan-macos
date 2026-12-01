@@ -1504,10 +1504,11 @@ struct CompactLiveDelay: View {
     @Environment(\.showsLiveDelays) private var showsLiveDelays
     let punctuality: ResultMetadata.Punctuality?
     var position: IDOSServicePositionRequest?
+    var suppressesPrimaryAction: Binding<Bool>?
 
     var body: some View {
         if showsLiveDelays, let punctuality, let text = punctuality.compactDelay {
-            ServicePositionLink(position: position) {
+            ServicePositionLink(position: position, suppressesPrimaryAction: suppressesPrimaryAction) {
                 Text(verbatim: text)
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.red)
@@ -1525,11 +1526,12 @@ struct LiveDelayBadge: View {
     let punctuality: ResultMetadata.Punctuality?
     let showsSymbolsAsText: Bool
     var position: IDOSServicePositionRequest?
+    var suppressesPrimaryAction: Binding<Bool>?
 
     var body: some View {
         if showsLiveDelays, let punctuality, punctuality.status != .other {
             let color: Color = punctuality.status == .onTime ? .green : .orange
-            ServicePositionLink(position: position) {
+            ServicePositionLink(position: position, suppressesPrimaryAction: suppressesPrimaryAction) {
                 HStack(spacing: 4) {
                     if !showsSymbolsAsText {
                         Image(systemName: "clock")

@@ -7305,7 +7305,7 @@ final class KastanAppTests: XCTestCase {
         XCTAssertFalse(window.childWindows?.isEmpty ?? true)
     }
 
-    func testForceClickingEitherDelayPresentationOpensOnlyThePositionPopover() throws {
+    func testForceClickingEitherDelayPresentationOpensOnlyTheServicePreview() throws {
         let selection = ServiceSelection(id: "vlaky:0-40490-01.12.2026 13:06:00")
         let position = try XCTUnwrap(IDOSServicePositionRequest(
             selection: selection,
@@ -7321,22 +7321,25 @@ final class KastanAppTests: XCTestCase {
             let view = Button {
                 if !suppressed { serviceOpened = true }
             } label: {
-                HStack {
-                    Text("LE 1258")
-                    if showsDetails {
-                        LiveDelayBadge(
-                            punctuality: punctuality,
-                            showsSymbolsAsText: false,
-                            position: position,
-                            suppressesPrimaryAction: suppression
-                        )
-                    } else {
-                        CompactLiveDelay(
-                            punctuality: punctuality,
-                            position: position,
-                            suppressesPrimaryAction: suppression
-                        )
+                HStack(spacing: 0) {
+                    Text("LE 1258").frame(width: 100)
+                    Group {
+                        if showsDetails {
+                            LiveDelayBadge(
+                                punctuality: punctuality,
+                                showsSymbolsAsText: false,
+                                position: position,
+                                suppressesPrimaryAction: suppression
+                            )
+                        } else {
+                            CompactLiveDelay(
+                                punctuality: punctuality,
+                                position: position,
+                                suppressesPrimaryAction: suppression
+                            )
+                        }
                     }
+                    .frame(width: 250)
                 }
                 .frame(width: 350, height: 50)
                 .contentShape(Rectangle())
@@ -7358,18 +7361,8 @@ final class KastanAppTests: XCTestCase {
                 window.orderOut(nil)
             }
 
-            let targets = hostingView.allDescendantViews.compactMap { $0 as? ForceClickPreviewAttachmentView }
-            XCTAssertEqual(targets.count, 2)
-            let delay = try XCTUnwrap(targets.min { $0.bounds.width < $1.bounds.width })
-            let row = try XCTUnwrap(targets.first { $0 !== delay })
-            let delayFrame = delay.convert(delay.bounds, to: nil)
-            let rowFrame = row.convert(row.bounds, to: nil)
-            XCTAssertLessThan(delayFrame.width, rowFrame.width, "Delay \(delayFrame) in row \(rowFrame)")
-            let location = CGPoint(x: delayFrame.midX, y: delayFrame.midY)
-            let otherX = location.x <= rowFrame.midX ? rowFrame.maxX - 1 : rowFrame.minX + 1
-            let otherLocation = CGPoint(x: otherX, y: rowFrame.midY)
-            XCTAssertTrue(rowFrame.contains(location))
-            XCTAssertFalse(delayFrame.contains(otherLocation), "Delay \(delayFrame) in row \(rowFrame)")
+            XCTAssertEqual(forceClickPreviewAttachmentCount(in: hostingView), 1)
+            let location = CGPoint(x: 225, y: 25)
 
             func sendMouseEvent(_ type: NSEvent.EventType) throws {
                 let event = try XCTUnwrap(NSEvent.mouseEvent(
@@ -7387,28 +7380,23 @@ final class KastanAppTests: XCTestCase {
             }
 
             let monitor = ForceClickPreviewMonitor.shared
-            monitor.showPreview(in: window, at: otherLocation)
-            XCTAssertTrue(servicePreviewOpened)
-            monitor.finishPressure()
-            for _ in 0..<100 where suppressed {
-                RunLoop.current.run(until: Date().addingTimeInterval(0.01))
-            }
-            servicePreviewOpened = false
-
             try sendMouseEvent(.leftMouseDown)
             monitor.showPreview(in: window, at: location)
             XCTAssertTrue(suppressed)
-            XCTAssertFalse(servicePreviewOpened)
+            XCTAssertTrue(servicePreviewOpened)
             monitor.finishPressure()
+            try sendMouseEvent(.leftMouseUp)
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+            XCTAssertTrue(window.childWindows?.isEmpty ?? true)
+            XCTAssertFalse(suppressed)
+            XCTAssertFalse(serviceOpened)
+
+            try sendMouseEvent(.leftMouseDown)
             try sendMouseEvent(.leftMouseUp)
             for _ in 0..<100 where window.childWindows?.isEmpty ?? true {
                 RunLoop.current.run(until: Date().addingTimeInterval(0.01))
             }
             XCTAssertEqual(window.childWindows?.count, 1)
-            for _ in 0..<100 where suppressed {
-                RunLoop.current.run(until: Date().addingTimeInterval(0.01))
-            }
-            XCTAssertFalse(suppressed)
             XCTAssertFalse(serviceOpened)
         }
     }

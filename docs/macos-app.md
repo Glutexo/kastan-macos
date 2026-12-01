@@ -339,9 +339,9 @@ one ordinary provider is registered.
   details off, nonzero offsets appear in red beside the service name, for example `+23 m` for a delay or `−3 m`
   for an early service. Hovering the value and VoiceOver reveal the full localized status. With Show item
   details on, a full badge shows the localized status, including when the service is currently on time.
-  The system clock icon accompanies the badge text when symbols are enabled. Clicking or Force Clicking either live delay
-  presentation for an IDOS service opens its position report. Force Clicking elsewhere on the service row opens the
-  service preview. The route appears in the heading, above the last reported station,
+  The system clock icon accompanies the badge text when symbols are enabled. Clicking either live delay presentation
+  for an IDOS service opens its position report. Force Clicking anywhere on the service row, including the delay,
+  opens only the service preview. The route appears in the position report heading, above the last reported station,
   scheduled and actual times, and the current delay when IDOS supplies them. The question-mark button opens the
   article about the service position in the macOS Help Viewer. Holding Option shows a phone button that opens
   the article about requesting a train's position by SMS. The two articles link to each other.

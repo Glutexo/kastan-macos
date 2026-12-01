@@ -244,7 +244,7 @@ private struct ForceClickPreviewModifier<Preview: View>: ViewModifier {
 }
 
 extension View {
-    /// Registers the visible bounds of a control whose own popover also opens on a Force Click.
+    /// Registers a Force Click target and suppresses its ordinary action through mouse-up.
     func forceClickAction(
         acceptsPressure: @escaping @MainActor () -> Bool,
         suppressesPrimaryAction: Binding<Bool>?,

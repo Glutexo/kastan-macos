@@ -336,7 +336,7 @@ one ordinary provider is registered.
   details off, nonzero offsets appear in red beside the service name, for example `+23 m` for a delay or `−3 m`
   for an early service. Hovering the value and VoiceOver reveal the full localized status. With Show item
   details on, a full badge shows the localized status, including when the service is currently on time.
-  The 🕒 emoji accompanies the badge text when symbols are enabled.
+  The system clock icon accompanies the badge text when symbols are enabled.
   Times on the row follow the timetable, and refreshing the results retrieves the latest status
   available from IDOS. Connection-service rows always show their
   departure platform beside the service symbols with complete localized wording such as `platform 1`. A railway pair
@@ -348,10 +348,10 @@ one ordinary provider is registered.
   rows still reveal via descriptions, station-scoped
   tariff zones, and platforms or stands. Both row types always preserve the passenger facilities and restrictions
   printed beside a service by IDOS. In connection results, replacement bus and traffic restriction notices appear
-  between the departure and arrival of the legs for which IDOS reports them. The ⚠️ emoji accompanies the
-  original traffic restriction text when symbols are enabled. Service symbols use semantic emoji by default and
-  expose the complete wording to VoiceOver and on hover. Option-clicking an emoji opens a selectable popover with
-  the exact phrase, regular-expression, or structural classifier rule that matched the IDOS wording. The popover
+  between the departure and arrival of the legs for which IDOS reports them. An orange system warning triangle
+  marks traffic restrictions in results and detail windows when symbols are enabled. Service symbols use semantic
+  emoji by default and expose the complete wording to VoiceOver and on hover. Option-clicking an emoji opens a
+  selectable popover with the exact phrase, regular-expression, or structural classifier rule that matched the IDOS wording. The popover
   neither repeats that wording nor substitutes the resulting category name or emoji for the rule. Low-floor vehicle
   notices use ♿, the same marker as other accessibility wording, instead of the generic ℹ️ marker. The global, persistent Replace symbols with text
   setting replaces those service symbols and recognized

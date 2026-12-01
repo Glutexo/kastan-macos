@@ -1497,7 +1497,7 @@ struct LiveDelayBadge: View {
             let color: Color = punctuality.status == .onTime ? .green : .orange
             HStack(spacing: 4) {
                 if !showsSymbolsAsText {
-                    Text(verbatim: "🕒")
+                    Image(systemName: "clock")
                         .accessibilityHidden(true)
                 }
                 Text(verbatim: punctuality.text)

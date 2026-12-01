@@ -2204,7 +2204,8 @@ struct TrafficRestrictionsSection: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 if !showsSymbolsAsText {
-                    Text(verbatim: "⚠️")
+                    Image(systemName: "exclamationmark.triangle")
+                        .foregroundStyle(.orange)
                         .accessibilityHidden(true)
                 }
                 Text("Traffic restrictions")
@@ -2925,7 +2926,8 @@ private struct ConnectionLegRow: View {
                         ForEach(Array(trafficRestrictions.enumerated()), id: \.offset) { _, restriction in
                             HStack(alignment: .firstTextBaseline, spacing: 6) {
                                 if !showsServiceInformationText {
-                                    Text(verbatim: "⚠️")
+                                    Image(systemName: "exclamationmark.triangle")
+                                        .foregroundStyle(.orange)
                                         .accessibilityHidden(true)
                                 }
                                 Text(verbatim: restriction.text)

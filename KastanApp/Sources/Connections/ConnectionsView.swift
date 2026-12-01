@@ -2197,6 +2197,8 @@ struct ConnectionInformationSection: View {
 
 /// Shows the provider's published restriction details without requiring a disclosure click.
 struct TrafficRestrictionsSection: View {
+    fileprivate static let backgroundTint = Color.orange.opacity(0.12)
+
     let restrictions: [TransitConnectionInformation]
     let showsSymbolsAsText: Bool
 
@@ -2220,7 +2222,7 @@ struct TrafficRestrictionsSection: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
+        .background(Self.backgroundTint, in: RoundedRectangle(cornerRadius: 10))
     }
 
     /// Breaks a trailing list of route links into selectable bullet lines while preserving their destinations.
@@ -2933,6 +2935,12 @@ private struct ConnectionLegRow: View {
                                 Text(verbatim: restriction.text)
                             }
                             .font(.callout.weight(.medium))
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 3)
+                            .background(
+                                TrafficRestrictionsSection.backgroundTint,
+                                in: RoundedRectangle(cornerRadius: 4)
+                            )
                             .padding(.leading, timeWidth + timeSpacing)
                         }
                         HStack(alignment: .firstTextBaseline, spacing: timeSpacing) {

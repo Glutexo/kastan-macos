@@ -348,11 +348,12 @@ one ordinary provider is registered.
   rows still reveal via descriptions, station-scoped
   tariff zones, and platforms or stands. Both row types always preserve the passenger facilities and restrictions
   printed beside a service by IDOS. In connection results, replacement bus and traffic restriction notices appear
-  between the departure and arrival of the legs for which IDOS reports them. An orange system warning triangle
-  marks traffic restrictions in results and detail windows when symbols are enabled. Service symbols use semantic
-  emoji by default and expose the complete wording to VoiceOver and on hover. Option-clicking an emoji opens a
-  selectable popover with the exact phrase, regular-expression, or structural classifier rule that matched the IDOS wording. The popover
-  neither repeats that wording nor substitutes the resulting category name or emoji for the rule. Low-floor vehicle
+  between the departure and arrival of the legs for which IDOS reports them. Traffic restrictions have a subtle
+  orange background in results and detail windows, with an orange system warning triangle when symbols are enabled.
+  Service symbols use semantic emoji by default and expose the complete wording to VoiceOver and on hover.
+  Option-clicking an emoji opens a selectable popover with the exact phrase, regular-expression, or structural
+  classifier rule that matched the IDOS wording. The popover neither repeats that wording nor substitutes the
+  resulting category name or emoji for the rule. Low-floor vehicle
   notices use ♿, the same marker as other accessibility wording, instead of the generic ℹ️ marker. The global, persistent Replace symbols with text
   setting replaces those service symbols and recognized
   stop-note emoji with the complete wording supplied by IDOS; the setting is off initially. It applies equally to

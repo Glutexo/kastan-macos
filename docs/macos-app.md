@@ -132,7 +132,8 @@ one ordinary provider is registered.
   removes the zero-transfer row. The previous positive transfer count and both time values remain remembered; manually
   adding any of these subchoices later restores its last value instead of its default. A source that advertises Direct
   connections only without the maximum-transfer option still gets the checkbox, without an unsupported synthetic row.
-  After a supported search, right-clicking its compact summary offers Find departures, Find arrivals, and Station
+  The compact search summary places Departure or Arrival directly before the requested time. After a supported
+  search, right-clicking that summary offers Find departures, Find arrivals, and Station
   timetable actions, without adding another visible control. The File menu exposes all three actions at its root in
   the same order and with the same labels. A search-level Station
   timetable action carries over its timetable, date, and submitted direction stops, clears any older result, and
@@ -432,7 +433,8 @@ one ordinary provider is registered.
   family and bicycle services,
   tickets, baggage, passenger and reservation restrictions, cancellation policies, routes including skipped-stop
   instructions, carriers, and calendar-backed operating rules. Country codes in border-crossing notes appear as flags.
-  Click the flags to read the original note in a popover. Replace symbols with text displays the original country codes.
+  Hover over the flags to read the original note in a tooltip or click them to open it in a popover.
+  Replace symbols with text displays the original country codes.
   Warning headings such as `UPOZORNĚNÍ:` use ⚠️, and notes requiring passengers to book stops marked with a phone
   symbol use 📞. Both markers also appear in station timetable notes.
   When a structured data source supplies those categories directly, the app retains them unchanged instead of

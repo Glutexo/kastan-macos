@@ -2346,6 +2346,44 @@ final class KastanAppTests: XCTestCase {
         XCTAssertFalse(textual.runs.compactMap(\.link).contains(flagLink))
     }
 
+    func testRenderedBorderFlagsHaveTheOriginalNoteAsTheirTooltip() throws {
+        let note = "pohraniční přechodový bod [CZ/SK]: Čadca št.hr."
+        let hostingView = NSHostingView(rootView: ServiceNotesView(
+            notes: ["Web: www.KODIS.cz", note]
+        ).frame(width: 300))
+        hostingView.frame = NSRect(x: 0, y: 0, width: 300, height: 140)
+        let window = NSWindow(
+            contentRect: hostingView.frame,
+            styleMask: .borderless,
+            backing: .buffered,
+            defer: false
+        )
+        window.contentView = hostingView
+        window.makeKeyAndOrderFront(nil)
+        hostingView.layoutSubtreeIfNeeded()
+        defer { window.orderOut(nil) }
+
+        let textView = try XCTUnwrap(hostingView.allDescendantViews.compactMap { $0 as? NSTextView }.first)
+        let text = try XCTUnwrap(textView.textStorage)
+        let flags = (text.string as NSString).range(of: "🇨🇿 🇸🇰")
+        let stop = (text.string as NSString).range(of: "Čadca")
+        XCTAssertNotEqual(flags.location, NSNotFound)
+        XCTAssertNotEqual(stop.location, NSNotFound)
+        guard flags.location != NSNotFound, stop.location != NSNotFound else { return }
+
+        var tooltipRange = NSRange()
+        let tooltip = text.attribute(.toolTip, at: flags.location, effectiveRange: &tooltipRange)
+        XCTAssertEqual(tooltip as? String, note)
+        XCTAssertEqual(tooltipRange, flags)
+        XCTAssertNil(text.attribute(.toolTip, at: stop.location, effectiveRange: nil))
+        XCTAssertEqual(
+            text.attribute(.link, at: flags.location, effectiveRange: nil) as? URL,
+            ServiceNotesView.borderNoteDestination(for: 1)
+        )
+        XCTAssertTrue(textView.isSelectable)
+        XCTAssertFalse(textView.isEditable)
+    }
+
     func testNonDatedAndOutOfValidityNotesDoNotOfferServiceCalendars() {
         XCTAssertNil(StationTimetableServiceCalendar(
             note: "A: jede jen do zastávky Háje",
@@ -6015,6 +6053,16 @@ final class KastanAppTests: XCTestCase {
             via: ["", "Jihlava"],
             transferLimit: "Jen přímé"
         )
+        let arrival = SearchSummaryPresentation.connection(
+            from: "Praha",
+            to: "Brno",
+            timetable: "Vlaky",
+            date: "16.7.2026",
+            time: "15:00",
+            mode: "Příjezd",
+            via: [],
+            transferLimit: ""
+        )
         let departures = SearchSummaryPresentation.station(
             name: " Ostrava-Svinov ",
             timetable: "ODIS",
@@ -6026,8 +6074,9 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(connection.title, "Praha → Brno")
         XCTAssertEqual(
             connection.details,
-            ["Vlaky", "16.7.2026 14:30", "Odjezd", AppLocalization.string("via %@", "Jihlava"), "Jen přímé"]
+            ["Vlaky", "16.7.2026 Odjezd 14:30", AppLocalization.string("via %@", "Jihlava"), "Jen přímé"]
         )
+        XCTAssertEqual(arrival.detailText, "Vlaky · 16.7.2026 Příjezd 15:00")
         XCTAssertEqual(departures.title, "Ostrava-Svinov")
         XCTAssertEqual(departures.detailText, "ODIS · 16.7.2026 15:00 · Odjezdy")
     }

@@ -914,10 +914,17 @@ struct ServiceNotesView: View {
     }
 
     var body: some View {
-        Text(linkedContent)
+        let content = linkedContent
+        Group {
+            if let nativeContent = contentWithFlagTooltips(content) {
+                ServiceNotesTextView(content: nativeContent)
+            } else {
+                Text(content)
+                    .lineSpacing(Self.informationLineSpacing)
+            }
+        }
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .lineSpacing(Self.informationLineSpacing)
             .environment(\.openURL, OpenURLAction { url in
                 openServiceNoteLink(url)
             })
@@ -1006,6 +1013,28 @@ struct ServiceNotesView: View {
               let index = Int(url.lastPathComponent), notes.indices.contains(index)
         else { return nil }
         return notes[index]
+    }
+
+    /// Keeps the tooltip on the flag link's character range in the selectable notes.
+    private func contentWithFlagTooltips(_ content: AttributedString) -> NSAttributedString? {
+        guard content.runs.contains(where: { $0.link?.scheme == Self.borderNoteScheme }) else {
+            return nil
+        }
+        let text = NSMutableAttributedString(attributedString: NSAttributedString(content))
+        let range = NSRange(location: 0, length: text.length)
+        let paragraphStyle = NSMutableParagraphStyle()
+        paragraphStyle.lineSpacing = Self.informationLineSpacing
+        text.addAttributes([
+            .font: NSFont.preferredFont(forTextStyle: .body),
+            .foregroundColor: NSColor.labelColor,
+            .paragraphStyle: paragraphStyle,
+        ], range: range)
+        text.enumerateAttribute(.link, in: range) { value, linkRange, _ in
+            if let url = value as? URL, let note = originalBorderNote(for: url) {
+                text.addAttribute(.toolTip, value: note, range: linkRange)
+            }
+        }
+        return text
     }
 
     /// Prefers an exact provider meaning while preserving historical fallback classification for raw notes.
@@ -1126,6 +1155,59 @@ struct ServiceNotesView: View {
                 }
             }
         )
+    }
+}
+
+/// Uses AppKit for notes with flag tooltips so selection can still span the entire text.
+private struct ServiceNotesTextView: NSViewRepresentable {
+    @Environment(\.openURL) private var openURL
+    let content: NSAttributedString
+
+    func makeNSView(context: Context) -> NSTextView {
+        let view = NSTextView(frame: .zero)
+        view.drawsBackground = false
+        view.isEditable = false
+        view.isSelectable = true
+        view.displaysLinkToolTips = false
+        view.textContainerInset = .zero
+        view.textContainer?.lineFragmentPadding = 0
+        view.delegate = context.coordinator
+        return view
+    }
+
+    func updateNSView(_ view: NSTextView, context: Context) {
+        context.coordinator.openURL = openURL
+        if let storage = view.textStorage, !storage.isEqual(to: content) {
+            storage.setAttributedString(content)
+        }
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView: NSTextView, context: Context) -> CGSize? {
+        let width = max(1, proposal.width ?? ceil(content.size().width))
+        guard width.isFinite else { return nil }
+        let bounds = content.boundingRect(
+            with: CGSize(width: width, height: .greatestFiniteMagnitude),
+            options: [.usesLineFragmentOrigin, .usesFontLeading]
+        )
+        return CGSize(width: width, height: ceil(bounds.height))
+    }
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(openURL: openURL)
+    }
+
+    final class Coordinator: NSObject, NSTextViewDelegate {
+        var openURL: OpenURLAction
+
+        init(openURL: OpenURLAction) {
+            self.openURL = openURL
+        }
+
+        func textView(_ textView: NSTextView, clickedOnLink link: Any, at charIndex: Int) -> Bool {
+            guard let url = link as? URL else { return false }
+            openURL(url)
+            return true
+        }
     }
 }
 

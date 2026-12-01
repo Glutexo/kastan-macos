@@ -96,7 +96,7 @@ struct SearchSummaryPresentation: Equatable {
         let departure = cleaned(from)
         let arrival = cleaned(to)
         let viaPlaces = via.map(cleaned).filter { !$0.isEmpty }
-        var details = baseDetails(timetable: timetable, date: date, time: time, mode: mode)
+        var details = [cleaned(timetable), timestamp(date, mode, time)]
 
         if !viaPlaces.isEmpty {
             details.append(AppLocalization.string("via %@", viaPlaces.joined(separator: " → ")))
@@ -118,20 +118,14 @@ struct SearchSummaryPresentation: Equatable {
     ) -> Self {
         Self(
             title: cleaned(name),
-            details: baseDetails(timetable: timetable, date: date, time: time, mode: mode)
+            details: [cleaned(timetable), timestamp(date, time), cleaned(mode)].filter { !$0.isEmpty }
         )
     }
 
-    private static func baseDetails(
-        timetable: String,
-        date: String,
-        time: String,
-        mode: String
-    ) -> [String] {
-        let dateTime = [cleaned(date), cleaned(time)]
+    private static func timestamp(_ parts: String...) -> String {
+        parts.map(cleaned)
             .filter { !$0.isEmpty }
             .joined(separator: " ")
-        return [cleaned(timetable), dateTime, cleaned(mode)].filter { !$0.isEmpty }
     }
 
     private static func cleaned(_ value: String) -> String {

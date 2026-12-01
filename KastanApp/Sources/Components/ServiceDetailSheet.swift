@@ -987,7 +987,7 @@ struct ServiceDetailView: View {
                         .padding(.top, 8)
                     }
                     if let livePunctuality {
-                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        HStack(alignment: .center, spacing: 8) {
                             if let date = service.date {
                                 serviceDateLabel(date)
                             }

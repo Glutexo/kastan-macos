@@ -447,7 +447,7 @@ struct ConnectionsView: View {
                         .buttonStyle(.bordered)
                         .controlSize(.small)
                         .fixedSize()
-                        .disabled(!model.canSearch)
+                        .disabled(!model.canRefresh)
                         .help("Refresh connections")
                     }
                 }
@@ -2406,11 +2406,13 @@ struct ConnectionDetailView: View {
     @Environment(\.openWindow) private var openWindow
     @Environment(\.showsLiveDelays) private var showsLiveDelays
     @StateObject private var actionsModel: ConnectionsViewModel
+    @State private var displayedConnection: TransitConnection
     @State private var timeIsUnderTitle = false
     @State private var isEmailPresented = false
     @State private var detail = TransitConnectionDetail()
     @State private var detailLoadError: String?
-    @State private var detailLoadAttempt = 0
+    @State private var isLoadingDetail = false
+    @State private var isRefreshing = false
     @State private var isInformationExpanded = false
     @State private var isFareExpanded = false
     private let selection: ConnectionSelection
@@ -2431,6 +2433,7 @@ struct ConnectionDetailView: View {
         presentation: ResultDetailPresentation = .window
     ) {
         self.selection = selection
+        _displayedConnection = State(initialValue: selection.connection)
         self.presentation = presentation
         self.client = client
         self.showsConnectionBadges = showsConnectionBadges
@@ -2455,7 +2458,7 @@ struct ConnectionDetailView: View {
 
                 ConnectionCard(
                     number: nil,
-                    connection: selection.connection,
+                    connection: displayedConnection,
                     timetable: selection.timetable,
                     client: client,
                     isShortest: false,
@@ -2513,16 +2516,18 @@ struct ConnectionDetailView: View {
                 }
 
                 if let detailLoadError {
-                    Button("Retry loading connection details") { detailLoadAttempt += 1 }
+                    Button("Retry loading connection details") { ResultRefreshAction.run(refreshAction) }
+                        .disabled(!refreshAction.isEnabled)
                         .help(detailLoadError)
                 }
             }
             .padding(24)
+            .pullToRefreshResult(refreshAction)
         }
         .coordinateSpace(name: Self.scrollCoordinateSpace)
         .safeAreaInset(edge: .top, spacing: 0) {
             if showsPinnedTimeRange {
-                ConnectionResultTimes(connection: selection.connection)
+                ConnectionResultTimes(connection: displayedConnection)
                     .font(.title2.bold().monospacedDigit())
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 24)
@@ -2539,7 +2544,7 @@ struct ConnectionDetailView: View {
         .onAppear {
             timeIsUnderTitle = false
         }
-        .task(id: detailLoadAttempt) {
+        .task {
             await loadDetails()
         }
         .frame(
@@ -2549,6 +2554,10 @@ struct ConnectionDetailView: View {
         .navigationTitle(windowTitle)
         .toolbar {
             if presentation == .window {
+                ToolbarItem(placement: .primaryAction) {
+                    ResultRefreshButton(action: refreshAction)
+                        .labelStyle(.iconOnly)
+                }
                 ToolbarItemGroup(placement: .primaryAction) {
                     ForEach(
                         ResultDetailAction.availableActions(
@@ -2563,6 +2572,12 @@ struct ConnectionDetailView: View {
             }
         }
         .focusedSceneValue(\.resultDetailCommandContext, resultDetailCommandContext)
+        .focusedSceneValue(\.resultRefresh, refreshAction)
+        .overlay(alignment: .bottomTrailing) {
+            if isRefreshing {
+                ProgressView().controlSize(.small).padding()
+            }
+        }
         .safeAreaInset(edge: .top, alignment: .trailing, spacing: 0) {
             if presentation == .preview, actionAvailability.canExportPDF {
                 connectionActionControl(.printPDF, url: nil)
@@ -2593,7 +2608,9 @@ struct ConnectionDetailView: View {
     }
 
     private func loadDetails() async {
-        guard let provider = client as? any TransitConnectionFareProviding else { return }
+        guard !isLoadingDetail, let provider = client as? any TransitConnectionFareProviding else { return }
+        isLoadingDetail = true
+        defer { isLoadingDetail = false }
         detailLoadError = nil
         let language = AppLanguagePreference.transitLanguage
         do {
@@ -2619,13 +2636,47 @@ struct ConnectionDetailView: View {
         }
     }
 
+    private var refreshAction: ResultRefreshAction {
+        ResultRefreshAction(isEnabled: !isLoadingDetail && !isRefreshing && client is any TransitConnectionFareProviding) {
+            Task { await refresh() }
+        }
+    }
+
+    private func refresh() async {
+        guard refreshAction.isEnabled else { return }
+        isRefreshing = true
+        defer { isRefreshing = false }
+
+        async let delays: Void = refreshLiveDelays()
+        await loadDetails()
+        await delays
+    }
+
+    private func refreshLiveDelays() async {
+        guard showsLiveDelays else { return }
+        var connection = displayedConnection
+        await withTaskGroup(of: (Int, String?).self) { group in
+            for (index, leg) in connection.legs.enumerated() {
+                guard let service = ServiceSelection(leg: leg, timetable: selection.timetable),
+                      let position = IDOSServicePositionRequest(selection: service, client: client)
+                else { continue }
+                group.addTask { (index, await position.refreshDelay()) }
+            }
+            for await (index, delay) in group {
+                if let delay { connection.legs[index].delay = delay }
+            }
+        }
+        guard !Task.isCancelled else { return }
+        displayedConnection = connection
+    }
+
     private var showsPinnedTimeRange: Bool {
-        showsLiveDelays && ConnectionResultTimes(connection: selection.connection).hasAdjustedTime
+        showsLiveDelays && ConnectionResultTimes(connection: displayedConnection).hasAdjustedTime
     }
 
     private var windowTitle: String {
         ConnectionWindowTitlePresentation.title(
-            for: selection.connection,
+            for: displayedConnection,
             timeIsUnderTitle: timeIsUnderTitle && !showsPinnedTimeRange
         )
     }
@@ -2636,7 +2687,7 @@ struct ConnectionDetailView: View {
 
     private var connectionShareText: String {
         CLIPlainTextPresentation().connection(
-            selection.connection,
+            displayedConnection,
             timetable: selection.timetable
         )
     }

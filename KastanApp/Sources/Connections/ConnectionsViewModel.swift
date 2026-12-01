@@ -685,6 +685,7 @@ final class ConnectionsViewModel: ObservableObject {
     private let emailMailComposer: any ConnectionEmailMailComposing
     private let currentLocationProvider: any CurrentLocationProviding
     private var resultPage: TransitConnectionPage?
+    private(set) var submittedRequest: TransitConnectionRequest?
     private var isRefreshingCurrentDateAndTime = false
     private var rememberedTransferValues = RememberedTransferValues()
     private var hasPendingInitialSelection = false
@@ -820,6 +821,7 @@ final class ConnectionsViewModel: ObservableObject {
         connections = []
         hasCompletedSearch = false
         resultPage = nil
+        submittedRequest = nil
         isSearching = false
         isLoadingEarlier = false
         isLoadingLater = false
@@ -1472,6 +1474,7 @@ final class ConnectionsViewModel: ObservableObject {
     }
 
     func search() async {
+        guard !isSearching, !isLoadingEarlier, !isLoadingLater else { return }
         hasPendingInitialSelection = false
         let enteredDeparture = from.trimmingCharacters(in: .whitespacesAndNewlines)
         let enteredArrival = to.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1597,6 +1600,7 @@ final class ConnectionsViewModel: ObservableObject {
             resultLimit: 10
         )
 
+        submittedRequest = request
         do {
             let page = try await client.findConnectionsPage(
                 request: request,
@@ -1933,7 +1937,28 @@ final class ConnectionsViewModel: ObservableObject {
 
     /// Repeats the submitted query to replace stale results and establish fresh IDOS paging state.
     func refresh() async {
-        await search()
+        guard let request = submittedRequest, canRefresh else { return }
+        isSearching = true
+        errorMessage = nil
+        defer { isSearching = false }
+
+        do {
+            let page = try await client.findConnectionsPage(
+                request: request,
+                language: AppLanguagePreference.transitLanguage
+            )
+            guard !Task.isCancelled, submittedRequest == request else { return }
+            connections = page.connections
+            resultPage = page
+            selectedConnectionIDs.formIntersection(connections.map(\.appIdentity))
+        } catch {
+            guard !Task.isCancelled, submittedRequest == request else { return }
+            errorMessage = AppErrorPresentation.message(for: error)
+        }
+    }
+
+    var canRefresh: Bool {
+        submittedRequest != nil && !isSearching && !isLoadingEarlier && !isLoadingLater
     }
 
     /// Extends the submitted connection search at the selected chronological edge without replacing results.

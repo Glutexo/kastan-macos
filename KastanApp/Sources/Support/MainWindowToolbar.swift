@@ -8,6 +8,7 @@ extension NSToolbarItem.Identifier {
     static let favoriteTimetables = NSToolbarItem.Identifier("cz.glutexo.kastan.favorite-timetables")
     static let shareConnectionBatch = NSToolbarItem.Identifier("cz.glutexo.kastan.share-connection-batch")
     static let printConnectionBatch = NSToolbarItem.Identifier("cz.glutexo.kastan.print-connection-batch")
+    static let refreshResults = NSToolbarItem.Identifier("cz.glutexo.kastan.refresh-results")
 }
 
 private extension ConnectionBatchAction {
@@ -95,6 +96,7 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
     let allowsDataSourceSelection: Bool
     let connectionBatch: ConnectionBatch?
     let pdfAction: PDFExportAction
+    let refreshAction: ResultRefreshAction?
     let openFavoriteTimetables: @MainActor () -> Void
 
     init(
@@ -105,6 +107,7 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
         allowsDataSourceSelection: Bool = true,
         connectionBatch: ConnectionBatch? = nil,
         pdfAction: PDFExportAction = .print,
+        refreshAction: ResultRefreshAction? = nil,
         openFavoriteTimetables: @escaping @MainActor () -> Void
     ) {
         _selection = selection
@@ -114,6 +117,7 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
         self.allowsDataSourceSelection = allowsDataSourceSelection
         self.connectionBatch = connectionBatch
         self.pdfAction = pdfAction
+        self.refreshAction = refreshAction
         self.openFavoriteTimetables = openFavoriteTimetables
     }
 
@@ -126,6 +130,7 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
             allowsDataSourceSelection: allowsDataSourceSelection,
             connectionBatch: connectionBatch,
             pdfAction: pdfAction,
+            refreshAction: refreshAction,
             openFavoriteTimetables: openFavoriteTimetables
         )
     }
@@ -146,6 +151,7 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
             allowsDataSourceSelection: allowsDataSourceSelection,
             connectionBatch: connectionBatch,
             pdfAction: pdfAction,
+            refreshAction: refreshAction,
             openFavoriteTimetables: openFavoriteTimetables
         )
         context.coordinator.install(on: nsView.window)
@@ -175,6 +181,7 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
         private var allowsDataSourceSelection: Bool
         private var connectionBatch: ConnectionBatch?
         private var pdfAction: PDFExportAction
+        private var refreshAction: ResultRefreshAction?
         private var openFavoriteTimetables: () -> Void
         private weak var window: NSWindow?
         private weak var modeControl: NSSegmentedControl?
@@ -202,6 +209,7 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
             allowsDataSourceSelection: Bool = true,
             connectionBatch: ConnectionBatch? = nil,
             pdfAction: PDFExportAction = .print,
+            refreshAction: ResultRefreshAction? = nil,
             openFavoriteTimetables: @escaping () -> Void
         ) {
             self.selection = selection
@@ -211,6 +219,7 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
             self.allowsDataSourceSelection = allowsDataSourceSelection
             self.connectionBatch = connectionBatch
             self.pdfAction = pdfAction
+            self.refreshAction = refreshAction
             self.openFavoriteTimetables = openFavoriteTimetables
             super.init()
         }
@@ -223,6 +232,7 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
             allowsDataSourceSelection: Bool = true,
             connectionBatch: ConnectionBatch? = nil,
             pdfAction: PDFExportAction = .print,
+            refreshAction: ResultRefreshAction? = nil,
             openFavoriteTimetables: @escaping () -> Void
         ) {
             let sectionsChanged = self.sections != sections
@@ -236,6 +246,7 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
             self.allowsDataSourceSelection = allowsDataSourceSelection
             self.connectionBatch = connectionBatch
             self.pdfAction = pdfAction
+            self.refreshAction = refreshAction
             self.openFavoriteTimetables = openFavoriteTimetables
             if sectionsChanged {
                 refreshModeItem()
@@ -248,6 +259,7 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
             updateDataSourceControlState()
             updateDataSourceMenuState()
             updateConnectionBatchItems(pdfActionChanged: pdfActionChanged)
+            updateRefreshItem()
             updateModePresentation()
         }
 
@@ -295,6 +307,9 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
                 identifiers.append(.dataSource)
             }
             identifiers += [.flexibleSpace, .searchMode, .flexibleSpace]
+            if refreshAction != nil {
+                identifiers.append(.refreshResults)
+            }
             if connectionBatch != nil {
                 identifiers += ConnectionBatchAction.toolbarActions.map(\.toolbarIdentifier)
                 identifiers.append(.space)
@@ -309,7 +324,7 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
                 identifiers.append(.dataSource)
             }
             identifiers += ConnectionBatchAction.toolbarActions.map(\.toolbarIdentifier)
-            identifiers += [.space, .favoriteTimetables]
+            identifiers += [.refreshResults, .space, .favoriteTimetables]
             return identifiers
         }
 
@@ -330,6 +345,8 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
                     ConnectionBatchAction(pdfAction: pdfAction),
                     selector: #selector(performConnectionBatchPDFAction(_:))
                 )
+            case .refreshResults:
+                makeRefreshItem()
             case .favoriteTimetables:
                 makeActionToolbarItem(
                     identifier: itemIdentifier,
@@ -339,6 +356,36 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
                 )
             default:
                 nil
+            }
+        }
+
+        private func makeRefreshItem() -> NSToolbarItem {
+            let item = makeActionToolbarItem(
+                identifier: .refreshResults,
+                title: AppLocalization.string(ResultRefreshAction.title),
+                systemImage: ResultRefreshAction.systemImage,
+                action: #selector(refreshResults(_:))
+            )
+            item.autovalidates = false
+            item.isEnabled = refreshAction?.isEnabled == true
+            item.menuFormRepresentation?.isEnabled = item.isEnabled
+            return item
+        }
+
+        private func updateRefreshItem() {
+            guard window != nil else { return }
+            if let index = toolbar.items.firstIndex(where: { $0.itemIdentifier == .refreshResults }) {
+                if let refreshAction {
+                    toolbar.items[index].isEnabled = refreshAction.isEnabled
+                    toolbar.items[index].menuFormRepresentation?.isEnabled = refreshAction.isEnabled
+                } else {
+                    toolbar.removeItem(at: index)
+                }
+            } else if refreshAction != nil,
+                      let index = toolbar.items.firstIndex(where: {
+                          [.shareConnectionBatch, .space, .favoriteTimetables].contains($0.itemIdentifier)
+                      }) {
+                toolbar.insertItem(withItemIdentifier: .refreshResults, at: index)
             }
         }
 
@@ -559,9 +606,10 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
             let toolbarButtonWidth: CGFloat = 42
             let toolbarGroupSpacing: CGFloat = 16
             let batchGroupWidth = connectionBatch == nil ? 0 : 2 * toolbarButtonWidth + toolbarGroupSpacing
+            let refreshWidth = refreshAction == nil ? 0 : toolbarButtonWidth
             let sourcePickerWidth = showsDataSourceSelector ? (dataSourceControl?.fittingSize.width ?? 0) : 0
             let requiredWidth = labelsWidth + windowButtonsWidth + toolbarInsets
-                + 2 * toolbarButtonWidth + batchGroupWidth + sourcePickerWidth
+                + 2 * toolbarButtonWidth + batchGroupWidth + sourcePickerWidth + refreshWidth
             return window.frame.width < requiredWidth
         }
 
@@ -674,6 +722,10 @@ struct MainWindowToolbarInstaller: NSViewRepresentable {
 
         @objc private func showFavoriteTimetables(_ sender: Any?) {
             openFavoriteTimetables()
+        }
+
+        @objc private func refreshResults(_ sender: Any?) {
+            ResultRefreshAction.run(refreshAction)
         }
 
         @objc private func shareConnectionBatch(_ sender: Any?) {

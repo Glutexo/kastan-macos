@@ -5472,6 +5472,31 @@ final class KastanAppTests: XCTestCase {
         coordinator.detach()
     }
 
+    func testDetailPullRefreshUsesOnlyTheTopEdgeEvenWithShortContent() {
+        var trigger = SearchResultPullTrigger()
+        func pull(to offset: CGFloat) -> SearchResultPagingEdge? {
+            trigger.edgeToLoad(
+                metrics: SearchResultScrollMetrics(
+                    visibleBounds: CGRect(x: 0, y: offset, width: 400, height: 500),
+                    documentFrame: CGRect(x: 0, y: 0, width: 400, height: 300),
+                    documentIsFlipped: true
+                ),
+                canLoadEarlier: true,
+                canLoadLater: false,
+                isLoadingEarlier: false,
+                isLoadingLater: false,
+                allowsShortContent: true
+            )
+        }
+
+        XCTAssertNil(pull(to: 70))
+        XCTAssertNil(pull(to: -47))
+        XCTAssertEqual(pull(to: -48), .earlier)
+        XCTAssertNil(pull(to: -70))
+        XCTAssertNil(pull(to: 0))
+        XCTAssertEqual(pull(to: -48), .earlier)
+    }
+
     func testResultPagingProgressLabelsAreLocalized() throws {
         let czech = try XCTUnwrap(localizationBundle(languageCode: "cs"))
         let english = try XCTUnwrap(localizationBundle(languageCode: "en"))
@@ -7319,6 +7344,7 @@ final class KastanAppTests: XCTestCase {
         let json = try JSONSerialization.data(withJSONObject: ["content": html, "hasError": false])
         let report = try ServicePositionReport(data: Data("idosCallback(\(String(decoding: json, as: UTF8.self)));".utf8))
         XCTAssertEqual(report.route, "Praha hl.n. → Žilina")
+        XCTAssertEqual(report.currentDelayMinutes, 0)
         let czech = try XCTUnwrap(localizationBundle(languageCode: "cs"))
         XCTAssertEqual(
             ServicePositionReport.heading(route: report.route, bundle: czech),
@@ -8969,6 +8995,28 @@ final class KastanAppTests: XCTestCase {
 
         let requestedTimetables = await client.serviceDetailRequestTimetables
         XCTAssertEqual(requestedTimetables, [timetable])
+    }
+
+    func testServiceRefreshReplacesTheRouteAndKeepsItIfANewRequestFails() async {
+        let client = MockIDOSClient()
+        let first = IDOSServiceDetail(id: "service-1", name: "Original route", stops: [])
+        let updated = IDOSServiceDetail(id: "service-1", name: "Updated route", stops: [])
+        await client.configureServiceDetail(first)
+        let model = ServiceDetailViewModel(id: first.id, client: client)
+        await model.load()
+        XCTAssertEqual(model.service, first)
+
+        await client.configureServiceDetail(updated)
+        await model.refresh()
+        XCTAssertEqual(model.service, updated)
+        XCTAssertFalse(model.isLoading)
+
+        await client.configureServiceDetailFailure(detail: "Offline")
+        await model.refresh()
+        XCTAssertEqual(model.service, updated)
+        XCTAssertNotNil(model.errorMessage)
+        let requestCount = await client.serviceDetailRequestCount
+        XCTAssertEqual(requestCount, 3)
     }
 
     func testOpeningServiceDetailRequestsFareForTheHighlightedStopsAndBoardingDate() async {
@@ -11060,16 +11108,52 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(model.connections.map(\.id), ["connection-1"])
         XCTAssertNotNil(model.errorMessage)
 
+        model.from = "Ostrava"
         await model.refresh()
 
         XCTAssertNil(model.errorMessage)
         let searchCount = await client.connectionSearchCount
+        let refreshedRequest = await client.lastConnectionRequest
         XCTAssertEqual(searchCount, 2)
+        XCTAssertEqual(refreshedRequest?.from, "Praha")
+        XCTAssertEqual(model.from, "Ostrava")
         XCTAssertTrue(model.canLoadEarlier)
 
         await model.loadMore(.earlier)
 
         XCTAssertEqual(model.connections.map(\.id), ["connection-0", "connection-1"])
+    }
+
+    func testStationBoardAndTimetableRefreshUseTheirSubmittedRequests() async {
+        let client = MockIDOSClient()
+        let departures = DeparturesViewModel(client: client)
+        XCTAssertFalse(departures.canRefresh)
+        departures.station = "Praha hl.n."
+        await departures.search()
+        departures.station = "Brno hl.n."
+        departures.isArrival = true
+        await departures.refresh()
+
+        let boardRequests = await client.departureRequests
+        XCTAssertEqual(boardRequests.map(\.station), ["Praha hl.n.", "Praha hl.n."])
+        XCTAssertEqual(boardRequests.map(\.isArrival), [false, false])
+        XCTAssertEqual(departures.station, "Brno hl.n.")
+
+        let timetable = StationTimetablesViewModel(client: client)
+        XCTAssertFalse(timetable.canRefresh)
+        timetable.selectTimetable(slug: "pid")
+        timetable.selectLineSuggestion(IDOSSuggestion(text: "Bus 154", from: "Strašnická", to: "Sídliště Libuš"))
+        timetable.wholeWeek = true
+        await timetable.search()
+        timetable.wholeWeek = false
+        timetable.date = .distantFuture
+        await timetable.refresh()
+
+        let timetableRequest = await client.lastStationTimetableRequest
+        XCTAssertEqual(timetableRequest?.wholeWeek, true)
+        XCTAssertEqual(timetableRequest?.serviceDate, timetable.submittedRequest?.serviceDate)
+        XCTAssertFalse(timetable.wholeWeek)
+        XCTAssertEqual(timetable.result?.selectedStop?.name, "Strašnická")
     }
 
     func testDeparturePagingPrependsAndAppendsUniqueResults() async {

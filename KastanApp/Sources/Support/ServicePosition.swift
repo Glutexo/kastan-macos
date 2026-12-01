@@ -4,7 +4,7 @@ import Kastan
 import SwiftUI
 
 /// Requests the IDOS station-board position report for the exact run behind a delay indicator.
-struct IDOSServicePositionRequest: Equatable {
+struct IDOSServicePositionRequest: Equatable, Sendable {
     let request: URLRequest
 
     init?(
@@ -55,6 +55,12 @@ struct IDOSServicePositionRequest: Equatable {
         }
         return try ServicePositionReport(data: data)
     }
+
+    /// Provides a fresh live-status value for the exact run, when IDOS has a position report.
+    func refreshDelay() async -> String? {
+        guard let minutes = try? await load().currentDelayMinutes else { return nil }
+        return "Current delay of \(minutes) minutes"
+    }
 }
 
 /// Keeps the provider's localized station, event times, and delay as selectable plain text.
@@ -66,6 +72,15 @@ struct ServicePositionReport: Equatable {
 
     let route: String?
     let fields: [Field]
+
+    var currentDelayMinutes: Int? {
+        fields.first { field in
+            let label = field.label.trimmingCharacters(in: CharacterSet(charactersIn: ": ")).lowercased()
+            return label == "aktuální zpoždění" || label == "current delay"
+        }?.value.wholeMatch(of: #/([−+-]?\d+)\s*(?:min\.?|minute[s]?)/#).flatMap {
+            Int($0.1.replacingOccurrences(of: "−", with: "-"))
+        }
+    }
 
     static func heading(route: String?, bundle: Bundle = .main) -> String {
         let title = bundle.localizedString(forKey: "Service position", value: "Service position", table: nil)

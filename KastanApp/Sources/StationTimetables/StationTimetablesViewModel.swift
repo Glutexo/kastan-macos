@@ -198,6 +198,7 @@ final class StationTimetablesViewModel: ObservableObject {
     private var resultSearchDate: TransitDate?
     private var resultUsesWholeWeek = false
     private var resultRequest: TransitStationTimetableRequest?
+    private(set) var submittedRequest: TransitStationTimetableRequest?
     private var hasPendingInitialSelection = false
     @Published var requestsLineFocus = false
 
@@ -262,6 +263,7 @@ final class StationTimetablesViewModel: ObservableObject {
         resultSearchDate = nil
         resultUsesWholeWeek = false
         resultRequest = nil
+        submittedRequest = nil
         resolvingDeparture = nil
         errorMessage = nil
         hasPendingInitialSelection = canSearch
@@ -374,6 +376,7 @@ final class StationTimetablesViewModel: ObservableObject {
         result = nil
         resultSearchDate = nil
         resultRequest = nil
+        submittedRequest = nil
         resolvingDeparture = nil
         errorMessage = nil
     }
@@ -389,6 +392,7 @@ final class StationTimetablesViewModel: ObservableObject {
     }
 
     func search() async {
+        guard !isSearching else { return }
         let line = line.trimmingCharacters(in: .whitespacesAndNewlines)
         let from = from.trimmingCharacters(in: .whitespacesAndNewlines)
         let to = to.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -404,9 +408,6 @@ final class StationTimetablesViewModel: ObservableObject {
         resolvingDeparture = nil
         defer { isSearching = false }
 
-        let requestedDate = TransitRequestFormatting.serviceDate(from: date)
-        let requestedWholeWeek = wholeWeek
-
         let request = TransitStationTimetableRequest(
             timetable: timetable,
             municipality: municipality,
@@ -417,16 +418,35 @@ final class StationTimetablesViewModel: ObservableObject {
             wholeWeek: wholeWeek
         )
 
+        submittedRequest = request
+        await loadTimetable(request)
+    }
+
+    var canRefresh: Bool {
+        submittedRequest != nil && !isSearching && resolvingDeparture == nil
+    }
+
+    func refresh() async {
+        guard let request = submittedRequest, canRefresh else { return }
+        isSearching = true
+        errorMessage = nil
+        defer { isSearching = false }
+        await loadTimetable(request)
+    }
+
+    private func loadTimetable(_ request: TransitStationTimetableRequest) async {
         do {
             let loadedResult = try await client.findStationTimetable(
                 request: request,
                 language: AppLanguagePreference.transitLanguage
             )
-            resultSearchDate = requestedDate
-            resultUsesWholeWeek = requestedWholeWeek
+            guard !Task.isCancelled, submittedRequest == request else { return }
+            resultSearchDate = request.serviceDate
+            resultUsesWholeWeek = request.wholeWeek
             resultRequest = request
             result = loadedResult
         } catch {
+            guard !Task.isCancelled, submittedRequest == request else { return }
             errorMessage = AppErrorPresentation.message(for: error)
         }
     }

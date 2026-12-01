@@ -41,7 +41,8 @@ struct SearchResultPullTrigger {
         canLoadEarlier: Bool,
         canLoadLater: Bool,
         isLoadingEarlier: Bool,
-        isLoadingLater: Bool
+        isLoadingLater: Bool,
+        allowsShortContent: Bool = false
     ) -> SearchResultPagingEdge? {
         if metrics.earlierDistance <= Self.releaseDistance, !isLoadingEarlier {
             didTriggerEarlier = false
@@ -50,7 +51,7 @@ struct SearchResultPullTrigger {
             didTriggerLater = false
         }
 
-        guard metrics.contentIsScrollable else { return nil }
+        guard metrics.contentIsScrollable || allowsShortContent else { return nil }
 
         if canLoadEarlier,
            !isLoadingEarlier,
@@ -78,6 +79,7 @@ struct SearchResultPullMonitor: NSViewRepresentable {
     let canLoadLater: Bool
     let isLoadingEarlier: Bool
     let isLoadingLater: Bool
+    var allowsShortContent = false
     let load: @MainActor (SearchResultPagingEdge) -> Void
 
     func makeCoordinator() -> Coordinator {
@@ -158,7 +160,8 @@ struct SearchResultPullMonitor: NSViewRepresentable {
                 canLoadEarlier: configuration.canLoadEarlier,
                 canLoadLater: configuration.canLoadLater,
                 isLoadingEarlier: configuration.isLoadingEarlier,
-                isLoadingLater: configuration.isLoadingLater
+                isLoadingLater: configuration.isLoadingLater,
+                allowsShortContent: configuration.allowsShortContent
             ) else {
                 return
             }
@@ -182,6 +185,24 @@ struct SearchResultPullMonitor: NSViewRepresentable {
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             coordinator?.attach(to: enclosingScrollView)
+        }
+    }
+}
+
+extension View {
+    /// Installs the same elastic-scroll trigger used by paging, restricted to the top edge of a detail.
+    func pullToRefreshResult(_ action: ResultRefreshAction) -> some View {
+        background {
+            SearchResultPullMonitor(
+                canLoadEarlier: action.isEnabled,
+                canLoadLater: false,
+                isLoadingEarlier: !action.isEnabled,
+                isLoadingLater: false,
+                allowsShortContent: true
+            ) { _ in
+                ResultRefreshAction.run(action)
+            }
+            .frame(width: 0, height: 0)
         }
     }
 }

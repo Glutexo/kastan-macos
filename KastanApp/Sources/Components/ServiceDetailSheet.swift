@@ -25,6 +25,8 @@ final class ServiceDetailViewModel: ObservableObject {
     private let pdfExporter: any PDFExporting
     private var activeLoadTask: Task<TransitServiceDetail, Error>?
     private var activeLoadIdentifier: UUID?
+    private var fareGeneration = UUID()
+    private var loadingFaresFor: UUID?
 
     init(
         id: String,
@@ -50,7 +52,13 @@ final class ServiceDetailViewModel: ObservableObject {
 
     /// Requests the basic fare for the same part of the route that the detail highlights.
     func loadFares(routeHighlight: ServiceRouteHighlight?) async {
-        guard fares == nil, let service, let provider = client as? any TransitServiceFareProviding else { return }
+        let generation = fareGeneration
+        guard fares == nil, loadingFaresFor != generation,
+              let service, let provider = client as? any TransitServiceFareProviding else { return }
+        loadingFaresFor = generation
+        defer {
+            if loadingFaresFor == generation { loadingFaresFor = nil }
+        }
         fareLoadError = nil
         let range = routeHighlight == nil && !service.stops.isEmpty
             ? service.stops.startIndex...(service.stops.endIndex - 1)
@@ -69,10 +77,10 @@ final class ServiceDetailViewModel: ObservableObject {
                 departureDate: date,
                 language: AppLanguagePreference.transitLanguage
             )
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, fareGeneration == generation else { return }
             fares = loaded
         } catch {
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, fareGeneration == generation else { return }
             fareLoadError = AppErrorPresentation.message(for: error)
         }
     }
@@ -88,7 +96,16 @@ final class ServiceDetailViewModel: ObservableObject {
     }
 
     func load() async {
-        guard service == nil else { return }
+        await load(replacingExisting: false)
+    }
+
+    func refresh() async {
+        guard !isLoading else { return }
+        await load(replacingExisting: true)
+    }
+
+    private func load(replacingExisting: Bool) async {
+        guard service == nil || replacingExisting else { return }
 
         let loadTask: Task<TransitServiceDetail, Error>
         let loadIdentifier: UUID
@@ -117,12 +134,13 @@ final class ServiceDetailViewModel: ObservableObject {
 
         do {
             let service = try await loadTask.value
-            guard self.service == nil, activeLoadIdentifier == loadIdentifier else { return }
+            guard activeLoadIdentifier == loadIdentifier, activeLoadTask != nil else { return }
 
             activeLoadTask = nil
-            activeLoadIdentifier = nil
+            fareGeneration = UUID()
+            fares = nil
+            fareLoadError = nil
             self.service = service
-            isLoading = false
             let language = AppLanguagePreference.transitLanguage
             async let loadedTimetableValidity = loadTimetableValidity(
                 for: service,
@@ -133,8 +151,11 @@ final class ServiceDetailViewModel: ObservableObject {
                 language: language
             )
             let auxiliaryData = await (loadedTimetableValidity, loadedServiceDateLimits)
+            guard activeLoadIdentifier == loadIdentifier else { return }
             timetableValidity = auxiliaryData.0
             serviceDateLimits = auxiliaryData.1
+            activeLoadIdentifier = nil
+            isLoading = false
         } catch {
             guard activeLoadIdentifier == loadIdentifier else { return }
 
@@ -891,10 +912,13 @@ struct ServiceDetailView: View {
     @State private var isServiceInformationExpanded = false
     @State private var isFareExpanded = false
     @State private var fareLoadAttempt = 0
+    @State private var isRefreshing = false
+    @State private var refreshedDelay: String?
     private let selection: ServiceSelection
     private var routeHighlight: ServiceRouteHighlight? { selection.highlight }
     private var livePunctuality: ResultMetadata.Punctuality? {
-        showsLiveDelays ? selection.livePunctuality : nil
+        guard showsLiveDelays else { return nil }
+        return ResultMetadata.punctuality(refreshedDelay) ?? selection.livePunctuality
     }
     private let presentation: ResultDetailPresentation
     private let showsItemDetails: Bool
@@ -924,7 +948,12 @@ struct ServiceDetailView: View {
 
     var body: some View {
         Group {
-            if model.isLoading {
+            if let service = model.service {
+                serviceContent(service)
+                    .task(id: fareLoadAttempt) {
+                        await model.loadFares(routeHighlight: routeHighlight)
+                    }
+            } else if model.isLoading {
                 ProgressView("Loading service route…")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let errorMessage = model.errorMessage {
@@ -939,11 +968,6 @@ struct ServiceDetailView: View {
                 }
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if let service = model.service {
-                serviceContent(service)
-                    .task(id: fareLoadAttempt) {
-                        await model.loadFares(routeHighlight: routeHighlight)
-                    }
             } else {
                 Color.clear
             }
@@ -951,6 +975,12 @@ struct ServiceDetailView: View {
         .frame(minWidth: Self.minimumWindowWidth, minHeight: 520)
         .navigationTitle(windowTitle)
         .toolbar {
+            if presentation == .window {
+                ToolbarItem(placement: .primaryAction) {
+                    ResultRefreshButton(action: refreshAction)
+                        .labelStyle(.iconOnly)
+                }
+            }
             if presentation == .window, model.service != nil {
                 ToolbarItemGroup(placement: .primaryAction) {
                     ForEach(
@@ -966,6 +996,12 @@ struct ServiceDetailView: View {
             }
         }
         .focusedSceneValue(\.resultDetailCommandContext, resultDetailCommandContext)
+        .focusedSceneValue(\.resultRefresh, refreshAction)
+        .overlay(alignment: .bottomTrailing) {
+            if isRefreshing {
+                ProgressView().controlSize(.small).padding()
+            }
+        }
         .safeAreaInset(edge: .top, spacing: 0) {
             if let service = model.service {
                 let notices = service.serviceInformation.filter { $0.category == .replacementBus }
@@ -1020,6 +1056,26 @@ struct ServiceDetailView: View {
         .resultActionErrorAlert(model.actionError) {
             model.dismissActionError()
         }
+    }
+
+    private var refreshAction: ResultRefreshAction {
+        ResultRefreshAction(isEnabled: !isRefreshing && !model.isLoading) {
+            Task { await refresh() }
+        }
+    }
+
+    private func refresh() async {
+        guard !isRefreshing, !model.isLoading else { return }
+        isRefreshing = true
+        defer { isRefreshing = false }
+
+        let position = showsLiveDelays ? IDOSServicePositionRequest(selection: selection, client: client) : nil
+        async let delay = position?.refreshDelay()
+        await model.refresh()
+        if model.errorMessage == nil {
+            await model.loadFares(routeHighlight: routeHighlight)
+        }
+        if let delay = await delay { refreshedDelay = delay }
     }
 
     private var windowTitle: String {
@@ -1159,6 +1215,10 @@ struct ServiceDetailView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
+                        if let error = model.errorMessage {
+                            Label(error, systemImage: "exclamationmark.triangle")
+                                .foregroundStyle(.red)
+                        }
                         if let date = service.date, livePunctuality == nil {
                             serviceDateLabel(date)
                                 .background {
@@ -1278,6 +1338,7 @@ struct ServiceDetailView: View {
                         }
                     }
                     .padding(24)
+                    .pullToRefreshResult(refreshAction)
                 }
                 .coordinateSpace(name: Self.scrollCoordinateSpace)
                 .onPreferenceChange(ServiceDateFramePreferenceKey.self) { frame in

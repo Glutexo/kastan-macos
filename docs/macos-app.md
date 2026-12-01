@@ -277,8 +277,10 @@ one ordinary provider is registered.
   fresh response arrives. A completed search without matches shows dedicated no-results guidance instead of retaining
   the initial instruction to start a search. Connection and station-board paging still extends results chronologically
   without replacement: pulling past the top loads earlier results, while pulling past the bottom loads the following
-  results and removes duplicate rows. If connection paging fails after its IDOS session expires, the error banner
-  can repeat the unchanged search, replace the stale list with progress, and establish a fresh paging session.
+  results and removes duplicate rows. Refresh in the toolbar or the View menu (Command-R) repeats the last submitted
+  connection, station-board, or station-timetable query and establishes a fresh paging session when applicable.
+  Refresh uses the submitted criteria even while the next query is being edited. Existing results stay visible until
+  the refresh succeeds. The connection paging error banner invokes the same action.
 - Native tabs and windows, including independent favorite-timetable, complete-connection, and resizable
   service-route windows. Every provider-specific File menu action opens a fresh primary search window or tab; even two
   windows for the same provider retain distinct restorable identities. Supporting detail scenes open only from the
@@ -290,7 +292,9 @@ one ordinary provider is registered.
   The File menu omits actions that the active data source does not advertise. The favorite-timetable manager opens at its narrow
   320-point minimum, while complete connections and service routes open at their compact 400-point minimum. When
   scrolling hides the connection's main time range, that range moves into the window title until its content label
-  is visible again.
+  is visible again. Complete connections and service routes also have Refresh in the toolbar and View menu. Pull
+  down past the top of either detail to run the same refresh. It retrieves the latest provider details and updates
+  live delays when IDOS returns a current position report for the service.
 - Connection cards, complete connections, and complete service routes share their permanent link by default.
   Holding Option changes that same action to Share Text. The shared text follows the app language and the CLI's
   default human-readable layout, including its semantic emoji and the complete route for a service, while omitting

@@ -1175,7 +1175,42 @@ struct ConnectionBatchCommandContextKey: FocusedValueKey {
     typealias Value = ConnectionBatch
 }
 
+/// Shares the focused result's reload action across the menu and toolbar.
+struct ResultRefreshAction: FocusedValueKey {
+    typealias Value = Self
+
+    static let title = "Refresh results"
+    static let systemImage = "arrow.clockwise"
+
+    let isEnabled: Bool
+    let perform: @MainActor () -> Void
+
+    @MainActor
+    static func run(_ action: Self?) {
+        guard let action, action.isEnabled else { return }
+        action.perform()
+    }
+}
+
+struct ResultRefreshButton: View {
+    let action: ResultRefreshAction?
+
+    var body: some View {
+        Button {
+            ResultRefreshAction.run(action)
+        } label: {
+            Label(LocalizedStringKey(ResultRefreshAction.title), systemImage: ResultRefreshAction.systemImage)
+        }
+        .disabled(action?.isEnabled != true)
+    }
+}
+
 extension FocusedValues {
+    var resultRefresh: ResultRefreshAction? {
+        get { self[ResultRefreshAction.self] }
+        set { self[ResultRefreshAction.self] = newValue }
+    }
+
     var resultDetailCommandContext: ResultDetailCommandContext? {
         get { self[ResultDetailCommandContextKey.self] }
         set { self[ResultDetailCommandContextKey.self] = newValue }
@@ -1298,6 +1333,7 @@ struct AppSectionCommands: Commands {
     @FocusedValue(\.appSectionSelection) private var selection: Binding<AppSection>?
     @FocusedValue(\.availableAppSections) private var availableSections: Set<AppSection>?
     @FocusedValue(\.activeDataSourceDescriptor) private var activeDataSourceDescriptor
+    @FocusedValue(\.resultRefresh) private var resultRefresh
     @Binding var showsConnectionBadges: Bool
     @Binding var showsItemDetails: Bool
     @Binding var showsLiveDelays: Bool
@@ -1309,6 +1345,11 @@ struct AppSectionCommands: Commands {
 
     var body: some Commands {
         CommandGroup(after: .toolbar) {
+            ResultRefreshButton(action: resultRefresh)
+                .keyboardShortcut("r")
+
+            Divider()
+
             sectionToggle(.connections)
             sectionToggle(.departures)
             sectionToggle(.stationTimetables)

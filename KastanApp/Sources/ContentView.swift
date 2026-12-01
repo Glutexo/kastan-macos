@@ -568,6 +568,8 @@ struct ContentView: View {
         ProviderSearchWorkspaceView(
             workspace: dataSourceSelection.workspace,
             connectionsModel: dataSourceSelection.workspace.connectionsModel,
+            departuresModel: dataSourceSelection.workspace.departuresModel,
+            stationTimetablesModel: dataSourceSelection.workspace.stationTimetablesModel,
             dataSourceDescriptors: dataSourceSelection.descriptors,
             selectedDataSourceID: Binding(
                 get: { dataSourceSelection.selectedDataSourceID },
@@ -621,6 +623,8 @@ private struct ProviderSearchWorkspaceView: View {
     @Environment(\.openWindow) private var openWindow
     @ObservedObject var workspace: AppDataSourceWorkspace
     @ObservedObject var connectionsModel: ConnectionsViewModel
+    @ObservedObject var departuresModel: DeparturesViewModel
+    @ObservedObject var stationTimetablesModel: StationTimetablesViewModel
     @State private var optionIsPressed = NSEvent.modifierFlags.contains(.option)
     let dataSourceDescriptors: [TransitDataSourceDescriptor]
     @Binding var selectedDataSourceID: TransitDataSourceID
@@ -632,8 +636,29 @@ private struct ProviderSearchWorkspaceView: View {
 
     private var client: any TransitDataSource { workspace.client }
 
+    private var refreshAction: ResultRefreshAction? {
+        switch workspace.selection {
+        case .connections:
+            guard connectionsModel.submittedRequest != nil else { return nil }
+            return ResultRefreshAction(isEnabled: connectionsModel.canRefresh) {
+                Task { await connectionsModel.refresh() }
+            }
+        case .departures:
+            guard departuresModel.submittedRequest != nil else { return nil }
+            return ResultRefreshAction(isEnabled: departuresModel.canRefresh) {
+                Task { await departuresModel.refresh() }
+            }
+        case .stationTimetables:
+            guard stationTimetablesModel.submittedRequest != nil else { return nil }
+            return ResultRefreshAction(isEnabled: stationTimetablesModel.canRefresh) {
+                Task { await stationTimetablesModel.refresh() }
+            }
+        }
+    }
+
     var body: some View {
         let batch = workspace.selection == .connections ? connectionsModel.connectionBatch : nil
+        let refreshAction = refreshAction
         selectedContent
             .background {
                 MainWindowToolbarInstaller(
@@ -644,6 +669,7 @@ private struct ProviderSearchWorkspaceView: View {
                     allowsDataSourceSelection: allowsDataSourceSelection,
                     connectionBatch: batch,
                     pdfAction: optionIsPressed ? .download : .print,
+                    refreshAction: refreshAction,
                     openFavoriteTimetables: { openWindow(id: AppWindow.favoriteTimetables) }
                 )
                 OptionModifierMonitor(isPressed: $optionIsPressed)
@@ -653,6 +679,7 @@ private struct ProviderSearchWorkspaceView: View {
             .focusedSceneValue(\.availableAppSections, Set(workspace.availableSections))
             .focusedSceneValue(\.activeDataSourceDescriptor, client.descriptor)
             .focusedSceneValue(\.connectionBatch, batch)
+            .focusedSceneValue(\.resultRefresh, refreshAction)
     }
 
     @ViewBuilder

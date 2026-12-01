@@ -371,6 +371,7 @@ final class DeparturesViewModel: ObservableObject {
     let client: any TransitDataSource
     private let rememberTimetable: (TransitTimetable) -> Void
     private var resultPage: TransitDeparturePage?
+    private(set) var submittedRequest: TransitDeparturesRequest?
     private var isRefreshingCurrentDateAndTime = false
     private var hasPendingInitialSelection = false
 
@@ -514,6 +515,7 @@ final class DeparturesViewModel: ObservableObject {
         isArrival = selection.isArrival
         departures = []
         resultPage = nil
+        submittedRequest = nil
         isSearching = false
         isLoadingEarlier = false
         isLoadingLater = false
@@ -534,6 +536,7 @@ final class DeparturesViewModel: ObservableObject {
         isArrival = search.request.isArrival
         departures = search.page.departures
         resultPage = search.page
+        submittedRequest = search.request
         isSearching = false
         isLoadingEarlier = false
         isLoadingLater = false
@@ -565,6 +568,7 @@ final class DeparturesViewModel: ObservableObject {
     }
 
     func search() async {
+        guard !isSearching, !isLoadingEarlier, !isLoadingLater else { return }
         hasPendingInitialSelection = false
         let station = station.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !station.isEmpty else {
@@ -587,15 +591,34 @@ final class DeparturesViewModel: ObservableObject {
             isArrival: isArrival
         )
 
+        submittedRequest = request
+        await loadBoard(request, replacingResultsOnFailure: true)
+    }
+
+    var canRefresh: Bool {
+        submittedRequest != nil && !isSearching && !isLoadingEarlier && !isLoadingLater
+    }
+
+    func refresh() async {
+        guard let request = submittedRequest, canRefresh else { return }
+        isSearching = true
+        errorMessage = nil
+        defer { isSearching = false }
+        await loadBoard(request, replacingResultsOnFailure: false)
+    }
+
+    private func loadBoard(_ request: TransitDeparturesRequest, replacingResultsOnFailure: Bool) async {
         do {
             let page = try await client.findDeparturesPage(
                 request: request,
                 language: AppLanguagePreference.transitLanguage
             )
+            guard !Task.isCancelled, submittedRequest == request else { return }
             departures = page.departures
             resultPage = page
         } catch {
-            departures = []
+            guard !Task.isCancelled, submittedRequest == request else { return }
+            if replacingResultsOnFailure { departures = [] }
             errorMessage = AppErrorPresentation.message(for: error)
         }
     }

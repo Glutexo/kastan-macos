@@ -1,0 +1,205 @@
+import Foundation
+import Kastan
+import SwiftUI
+
+/// Requests the IDOS station-board position report for the exact run behind a delay indicator.
+struct IDOSServicePositionRequest: Equatable {
+    let request: URLRequest
+    let serviceName: String
+
+    init?(
+        selection: ServiceSelection,
+        serviceName: String,
+        client: any TransitDataSource,
+        language: TransitLanguage = AppLanguagePreference.transitLanguage
+    ) {
+        guard let source = client as? IDOSDataSource, selection.dataSourceID == .idos,
+              let run = selection.serviceID.wholeMatch(
+                  of: #/(?:(?<timetable>[a-zA-Z0-9-]+):)?(?<index>\d+)-(?<train>\d+)-(?<day>\d{2})\.(?<month>\d{2})\.(?<year>\d{4}) (?<time>\d{2}:\d{2}):\d{2}/#
+              ),
+              let day = Int(run.day), let month = Int(run.month)
+        else { return nil }
+        let timetable = run.timetable.map(String.init) ?? selection.timetable.identifier
+        guard timetable.wholeMatch(of: #/[a-zA-Z0-9-]+/#) != nil else { return nil }
+
+        let localizedBase = language == .english ? source.baseURL.appendingPathComponent("en") : source.baseURL
+        let timetableURL = localizedBase.appendingPathComponent(timetable)
+        let endpoint = timetableURL.appendingPathComponent("Ajax/DepTrainPosition")
+        guard var url = URLComponents(url: endpoint, resolvingAgainstBaseURL: false) else { return nil }
+        url.queryItems = [URLQueryItem(name: "callback", value: "idosCallback")]
+        guard let requestURL = url.url else { return nil }
+
+        let fields = [
+            ("ttIndex", String(run.index)),
+            ("train", String(run.train)),
+            ("dateFrom", "\(day).\(month)."),
+            ("dateFromValue", "\(run.year)-\(run.month)-\(run.day)T00:00:00"),
+            ("timeFrom", String(run.time)),
+            ("isDep", "true"),
+        ]
+        var form = URLComponents()
+        form.queryItems = fields.map { URLQueryItem(name: "trainDetail[\($0.0)]", value: $0.1) }
+
+        var request = URLRequest(url: requestURL, timeoutInterval: 20)
+        request.httpMethod = "POST"
+        request.setValue("application/x-www-form-urlencoded; charset=UTF-8", forHTTPHeaderField: "Content-Type")
+        request.setValue("XMLHttpRequest", forHTTPHeaderField: "X-Requested-With")
+        request.setValue(timetableURL.appendingPathComponent("odjezdy/").absoluteString, forHTTPHeaderField: "Referer")
+        request.httpBody = form.percentEncodedQuery?.data(using: .utf8)
+        self.request = request
+        self.serviceName = serviceName
+    }
+
+    func load() async throws -> ServicePositionReport {
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let response = response as? HTTPURLResponse, (200..<300).contains(response.statusCode) else {
+            throw URLError(.badServerResponse)
+        }
+        return try ServicePositionReport(data: data)
+    }
+}
+
+/// Keeps the provider's localized station, event times, and delay as selectable plain text.
+struct ServicePositionReport: Equatable {
+    struct Field: Equatable {
+        let label: String
+        let value: String
+    }
+
+    let route: String?
+    let fields: [Field]
+
+    private struct Response: Decodable {
+        let content: String?
+        let hasError: Bool?
+    }
+
+    init(data: Data) throws {
+        let text = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        let response: Response
+        if let match = text.wholeMatch(of: #/idosCallback\((?<payload>[\s\S]+)\)\s*;?/#) {
+            response = try JSONDecoder().decode(Response.self, from: Data(match.payload.utf8))
+        } else {
+            response = try JSONDecoder().decode(Response.self, from: data)
+        }
+        guard response.hasError != true, let html = response.content else {
+            throw URLError(.cannotParseResponse)
+        }
+        route = html.firstMatch(of: #/<p\b[^>]*\bclass="owner"[^>]*>([\s\S]*?)<\/p>/#)
+            .map { Self.plainText($0.1).replacingOccurrences(of: ">>", with: "→") }
+        let table = html.firstMatch(of: #/<table\b[^>]*\bclass="delay__table"[^>]*>([\s\S]*?)<\/table>/#)?.1
+        fields = table?.matches(of: #/<tr\b[^>]*>([\s\S]*?)<\/tr>/#).compactMap { row in
+            let cells = row.1.matches(of: #/<td\b[^>]*>([\s\S]*?)<\/td>/#)
+            guard cells.count >= 2 else { return nil }
+            let label = Self.plainText(cells[0].1)
+            let value = Self.plainText(cells[1].1)
+            guard !label.isEmpty, !value.isEmpty else { return nil }
+            return Field(label: label, value: value)
+        } ?? []
+    }
+
+    private static func plainText(_ html: Substring) -> String {
+        let text = html.replacing(#/<[^>]*>/#, with: "")
+        let names = ["amp": "&", "lt": "<", "gt": ">", "quot": "\"", "apos": "'", "nbsp": " "]
+        var result = ""
+        var start = text.startIndex
+        for entity in text.matches(of: #/&(#x[0-9A-Fa-f]+|#[0-9]+|[a-z]+);/#) {
+            result += text[start..<entity.range.lowerBound]
+            let name = entity.1
+            if let value = names[String(name)] {
+                result += value
+            } else if name.hasPrefix("#") {
+                let hex = name.hasPrefix("#x")
+                if let value = UInt32(name.dropFirst(hex ? 2 : 1), radix: hex ? 16 : 10),
+                   let scalar = UnicodeScalar(value) {
+                    result.unicodeScalars.append(scalar)
+                }
+            }
+            start = entity.range.upperBound
+        }
+        result += text[start...]
+        return result.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+}
+
+/// Makes a live delay interactive only when the data source can resolve that specific service.
+struct ServicePositionLink<Content: View>: View {
+    let position: IDOSServicePositionRequest?
+    @ViewBuilder let content: () -> Content
+    @State private var showsPosition = false
+
+    var body: some View {
+        if let position {
+            Button {
+                showsPosition = true
+            } label: {
+                content()
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(Text("Show service position"))
+            .popover(isPresented: $showsPosition, arrowEdge: .bottom) {
+                ServicePositionPopover(position: position)
+                    .id(position.request)
+            }
+        } else {
+            content()
+        }
+    }
+}
+
+private struct ServicePositionPopover: View {
+    let position: IDOSServicePositionRequest
+    @State private var report: ServicePositionReport?
+    @State private var failed = false
+    @State private var attempt = 0
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Service position")
+                .font(.headline)
+            Text(verbatim: position.serviceName)
+                .font(.subheadline)
+            if let report {
+                if let route = report.route, !route.isEmpty {
+                    Text(verbatim: route)
+                        .foregroundStyle(.secondary)
+                }
+                if report.fields.isEmpty {
+                    Text("IDOS has no current position for this service.")
+                        .foregroundStyle(.secondary)
+                } else {
+                    Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 8) {
+                        ForEach(Array(report.fields.enumerated()), id: \.offset) { _, field in
+                            GridRow(alignment: .firstTextBaseline) {
+                                Text(verbatim: field.label)
+                                    .foregroundStyle(.secondary)
+                                Text(verbatim: field.value)
+                            }
+                        }
+                    }
+                    .textSelection(.enabled)
+                }
+            } else if failed {
+                Text("Could not load the service position.")
+                Button("Retry") { attempt += 1 }
+            } else {
+                ProgressView()
+                    .controlSize(.small)
+            }
+        }
+        .frame(width: 350, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(16)
+        .task(id: attempt) {
+            failed = false
+            do {
+                report = try await position.load()
+            } catch {
+                if !Task.isCancelled {
+                    failed = true
+                }
+            }
+        }
+    }
+}

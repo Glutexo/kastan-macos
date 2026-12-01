@@ -1467,15 +1467,18 @@ struct AdaptiveConnectionPlatform: View {
 struct CompactLiveDelay: View {
     @Environment(\.showsLiveDelays) private var showsLiveDelays
     let punctuality: ResultMetadata.Punctuality?
+    var position: IDOSServicePositionRequest?
 
     var body: some View {
         if showsLiveDelays, let punctuality, let text = punctuality.compactDelay {
-            Text(verbatim: text)
-                .font(.caption.monospacedDigit())
-                .foregroundStyle(.red)
-                .fixedSize(horizontal: true, vertical: false)
-                .help(Text(verbatim: punctuality.text))
-                .accessibilityLabel(Text(verbatim: punctuality.text))
+            ServicePositionLink(position: position) {
+                Text(verbatim: text)
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.red)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .accessibilityLabel(Text(verbatim: punctuality.text))
+            }
+            .help(Text(verbatim: punctuality.text))
         }
     }
 }
@@ -1485,21 +1488,24 @@ struct LiveDelayBadge: View {
     @Environment(\.showsLiveDelays) private var showsLiveDelays
     let punctuality: ResultMetadata.Punctuality?
     let showsSymbolsAsText: Bool
+    var position: IDOSServicePositionRequest?
 
     var body: some View {
         if showsLiveDelays, let punctuality, punctuality.status != .other {
             let color: Color = punctuality.status == .onTime ? .green : .orange
-            HStack(spacing: 4) {
-                if !showsSymbolsAsText {
-                    Image(systemName: "clock")
-                        .accessibilityHidden(true)
+            ServicePositionLink(position: position) {
+                HStack(spacing: 4) {
+                    if !showsSymbolsAsText {
+                        Image(systemName: "clock")
+                            .accessibilityHidden(true)
+                    }
+                    Text(verbatim: punctuality.text)
                 }
-                Text(verbatim: punctuality.text)
+                .font(.caption.weight(.medium))
+                .padding(.horizontal, 6)
+                .padding(.vertical, 3)
+                .background(color.opacity(0.18), in: RoundedRectangle(cornerRadius: 4))
             }
-            .font(.caption.weight(.medium))
-            .padding(.horizontal, 6)
-            .padding(.vertical, 3)
-            .background(color.opacity(0.18), in: RoundedRectangle(cornerRadius: 4))
         }
     }
 }

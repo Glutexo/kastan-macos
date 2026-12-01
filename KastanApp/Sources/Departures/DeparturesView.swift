@@ -398,6 +398,10 @@ private struct DepartureRow: View {
 
     var body: some View {
         let punctuality = ResultMetadata.punctuality(departure.delay)
+        let position: IDOSServicePositionRequest? = punctuality.flatMap { value in
+            guard value.status != .other else { return nil }
+            return IDOSServicePositionRequest(selection: selection, serviceName: departure.lineName, client: client)
+        }
         Button {
             guard !suppressesPrimaryAction else {
                 suppressesPrimaryAction = false
@@ -423,7 +427,7 @@ private struct DepartureRow: View {
                             Text([departure.transportMode?.emoji, departure.lineName].compactMap { $0 }.joined(separator: " "))
                                 .font(.headline)
                             if !showsItemDetails {
-                                CompactLiveDelay(punctuality: punctuality)
+                                CompactLiveDelay(punctuality: punctuality, position: position)
                             }
                         }
                         if !showsServiceInformationText {
@@ -443,7 +447,8 @@ private struct DepartureRow: View {
                     if showsItemDetails {
                         LiveDelayBadge(
                             punctuality: punctuality,
-                            showsSymbolsAsText: showsServiceInformationText
+                            showsSymbolsAsText: showsServiceInformationText,
+                            position: position
                         )
                     }
                     if let metadata = ResultMetadata.visible(

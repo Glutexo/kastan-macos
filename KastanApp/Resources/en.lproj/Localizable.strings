@@ -259,6 +259,11 @@
 "Service information" = "Service information";
 "Connection information" = "Connection information";
 "Traffic restrictions" = "Traffic restrictions";
+"Service position" = "Service position";
+"Show service position" = "Show service position";
+"IDOS has no current position for this service." = "IDOS has no current position for this service.";
+"Could not load the service position." = "Could not load the service position.";
+"Retry" = "Retry";
 "Retry loading connection details" = "Retry loading connection details";
 "Fare" = "Fare";
 "Section" = "Section";

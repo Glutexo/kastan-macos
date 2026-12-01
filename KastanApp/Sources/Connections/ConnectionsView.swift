@@ -2844,6 +2844,10 @@ private struct ConnectionLegRow: View {
 
     private func rowButton(selection: ServiceSelection?) -> some View {
         let punctuality = ResultMetadata.punctuality(leg.delay)
+        let position: IDOSServicePositionRequest? = punctuality.flatMap { value in
+            guard value.status != .other, let selection else { return nil }
+            return IDOSServicePositionRequest(selection: selection, serviceName: leg.name, client: client)
+        }
         let replacementNotices = leg.serviceInformation.filter { $0.category == .replacementBus }
         let trafficRestrictions = leg.serviceInformation.filter { $0.category == .trafficRestriction }
         let otherServiceInformation = leg.serviceInformation.filter {
@@ -2880,7 +2884,7 @@ private struct ConnectionLegRow: View {
                             Text([leg.transportMode?.emoji, leg.name].compactMap { $0 }.joined(separator: " "))
                                 .font(.headline)
                             if !showsItemDetails {
-                                CompactLiveDelay(punctuality: punctuality)
+                                CompactLiveDelay(punctuality: punctuality, position: position)
                             }
                         }
                         if !showsServiceInformationText {
@@ -2911,7 +2915,8 @@ private struct ConnectionLegRow: View {
                     if showsItemDetails {
                         LiveDelayBadge(
                             punctuality: punctuality,
-                            showsSymbolsAsText: showsServiceInformationText
+                            showsSymbolsAsText: showsServiceInformationText,
+                            position: position
                         )
                     }
                     VStack(alignment: .leading, spacing: 3) {

@@ -259,6 +259,11 @@
 "Service information" = "Informace o spoji";
 "Connection information" = "Informace o spojení";
 "Traffic restrictions" = "Omezení provozu";
+"Service position" = "Poloha spoje";
+"Show service position" = "Zobrazit polohu spoje";
+"IDOS has no current position for this service." = "IDOS nemá aktuální údaj o poloze tohoto spoje.";
+"Could not load the service position." = "Polohu spoje se nepodařilo načíst.";
+"Retry" = "Zkusit znovu";
 "Retry loading connection details" = "Načíst podrobnosti spojení znovu";
 "Fare" = "Jízdné";
 "Section" = "Úsek";

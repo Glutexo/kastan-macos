@@ -6973,6 +6973,109 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(fittingWidth(for: "Departure tends to be delayed"), 0)
     }
 
+    func testIDOSServicePositionUsesExactServiceIdentifierAndRequestedLanguage() throws {
+        let selection = ServiceSelection(id: "vlaky:0-40490-01.12.2026 13:06:00")
+        let position = try XCTUnwrap(IDOSServicePositionRequest(
+            selection: selection,
+            serviceName: "LE 1258",
+            client: IDOSDataSource(),
+            language: .english
+        ))
+        XCTAssertEqual(
+            position.request.url?.absoluteString,
+            "https://idos.cz/en/vlaky/Ajax/DepTrainPosition?callback=idosCallback"
+        )
+        XCTAssertEqual(position.request.httpMethod, "POST")
+        let data = try XCTUnwrap(position.request.httpBody)
+        var form = URLComponents()
+        form.percentEncodedQuery = String(decoding: data, as: UTF8.self)
+        XCTAssertTrue(form.queryItems?.contains(URLQueryItem(name: "trainDetail[train]", value: "40490")) == true)
+        XCTAssertTrue(form.queryItems?.contains(
+            URLQueryItem(name: "trainDetail[dateFromValue]", value: "2026-12-01T00:00:00")
+        ) == true)
+        XCTAssertNil(IDOSServicePositionRequest(
+            selection: selection,
+            serviceName: "LE 1258",
+            client: MockTransitDataSource()
+        ))
+    }
+
+    func testServicePositionReportKeepsOnlyReportedRouteAndCurrentFields() throws {
+        let html = """
+        <p class="owner">Praha hl.n. &gt;&gt; Žilina</p>
+        <table class="delay__table"><tbody>
+         <tr><td>Informace ze stanice:</td><td>Řečany nad Labem</td><td><img></td></tr>
+         <tr><td>Pravideln&#253; odjezd:</td><td>13:01</td><td></td></tr>
+         <tr><td>Skutečn&#253; odjezd:</td><td>1.12.2026 13:00</td><td></td></tr>
+         <tr><td>Aktu&#225;ln&#237; zpožděn&#237;:</td><td>0 min</td><td></td></tr>
+        </tbody></table>
+        <table class="history_position__table"><tr><td>Date</td><td>30.11.</td></tr></table>
+        """
+        let json = try JSONSerialization.data(withJSONObject: ["content": html, "hasError": false])
+        let report = try ServicePositionReport(data: Data("idosCallback(\(String(decoding: json, as: UTF8.self)));".utf8))
+        XCTAssertEqual(report.route, "Praha hl.n. → Žilina")
+        XCTAssertEqual(report.fields, [
+            .init(label: "Informace ze stanice:", value: "Řečany nad Labem"),
+            .init(label: "Pravidelný odjezd:", value: "13:01"),
+            .init(label: "Skutečný odjezd:", value: "1.12.2026 13:00"),
+            .init(label: "Aktuální zpoždění:", value: "0 min"),
+        ])
+        let unavailable = Data(#"{"hasError":false,"content":"<p>No current position</p>"}"#.utf8)
+        XCTAssertTrue(try ServicePositionReport(data: unavailable).fields.isEmpty)
+    }
+
+    func testClickingCompactDelayOpensPositionWithoutOpeningTheServiceRow() throws {
+        let selection = ServiceSelection(id: "vlaky:0-40490-01.12.2026 13:06:00")
+        let position = try XCTUnwrap(IDOSServicePositionRequest(
+            selection: selection,
+            serviceName: "LE 1258",
+            client: IDOSDataSource(baseURL: URL(fileURLWithPath: "/nonexistent"))
+        ))
+        var openedService = false
+        let view = Button {
+            openedService = true
+        } label: {
+            HStack(spacing: 0) {
+                Text("LE 1258").frame(width: 100)
+                CompactLiveDelay(punctuality: ResultMetadata.punctuality("Current delay of 23 minutes"), position: position)
+                    .frame(width: 100)
+            }
+            .frame(width: 200, height: 40)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        let hostingView = NSHostingView(rootView: view)
+        hostingView.frame = NSRect(x: 0, y: 0, width: 200, height: 40)
+        let window = NSWindow(contentRect: hostingView.frame, styleMask: .borderless, backing: .buffered, defer: false)
+        window.contentView = hostingView
+        window.makeKeyAndOrderFront(nil)
+        hostingView.layoutSubtreeIfNeeded()
+        defer {
+            window.childWindows?.forEach { $0.close() }
+            window.orderOut(nil)
+        }
+
+        for eventType in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            let event = try XCTUnwrap(NSEvent.mouseEvent(
+                with: eventType,
+                location: NSPoint(x: 150, y: 20),
+                modifierFlags: [],
+                timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber,
+                context: nil,
+                eventNumber: 0,
+                clickCount: 1,
+                pressure: eventType == .leftMouseDown ? 1 : 0
+            ))
+            window.sendEvent(event)
+        }
+        for _ in 0..<100 where window.childWindows?.isEmpty ?? true {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.01))
+        }
+        XCTAssertFalse(openedService)
+        XCTAssertFalse(window.childWindows?.isEmpty ?? true)
+    }
+
     func testConnectionRouteSummaryAppearsOnlyWhenItAddsEndpointInformation() {
         var result = connection(id: "route-summary")
         XCTAssertTrue(ConnectionResultsPresentation.showsRouteSummary(for: result))

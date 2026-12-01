@@ -1193,7 +1193,8 @@ struct ServiceDetailView: View {
                                         } ?? false,
                                         highlightedColor: highlightedColor,
                                         showsItemDetails: showsItemDetails,
-                                        showsStopNoteText: showsStopNoteText
+                                        showsStopNoteText: showsStopNoteText,
+                                        punctuality: livePunctuality
                                     )
                                     .contentShape(Rectangle())
                                     .contextMenu {
@@ -1548,6 +1549,7 @@ struct ServiceStopRow: View {
     let highlightedColor: Color
     let showsItemDetails: Bool
     let showsStopNoteText: Bool
+    var punctuality: ResultMetadata.Punctuality? = nil
 
     var body: some View {
         let stationMetadata = ResultMetadata.station(
@@ -1611,7 +1613,7 @@ struct ServiceStopRow: View {
                     .font(.headline)
                     .foregroundStyle(isDimmed ? Color.secondary : Color.primary)
                     Spacer()
-                    Text(stopTimes)
+                    stopTimes
                         .font(.body.monospacedDigit())
                         .foregroundStyle(isDimmed ? Color.secondary : Color.primary)
                 }
@@ -1656,16 +1658,18 @@ struct ServiceStopRow: View {
         hasHighlight && !isHighlighted
     }
 
-    private var stopTimes: String {
-        switch (stop.arrivalTime, stop.departureTime) {
-        case let (arrival?, departure?) where arrival != departure:
-            return "\(arrival) / \(departure)"
-        case let (arrival?, _):
-            return arrival
-        case let (_, departure?):
-            return departure
-        default:
-            return ""
+    private var stopTimes: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            if let arrival = stop.arrivalTime {
+                ScheduledResultTime(scheduled: arrival, punctuality: punctuality)
+                if let departure = stop.departureTime, departure != arrival {
+                    Text("/")
+                    ScheduledResultTime(scheduled: departure, punctuality: punctuality)
+                }
+            } else if let departure = stop.departureTime {
+                ScheduledResultTime(scheduled: departure, punctuality: punctuality)
+            }
         }
+        .fixedSize(horizontal: true, vertical: false)
     }
 }

@@ -409,9 +409,9 @@ private struct DepartureRow: View {
             openService()
         } label: {
             HStack(spacing: 14) {
-                Text(departure.time)
+                ScheduledResultTime(scheduled: departure.time, punctuality: punctuality)
                     .font(.title3.bold().monospacedDigit())
-                    .frame(width: 58, alignment: .leading)
+                    .frame(minWidth: 58, alignment: .leading)
 
                 if let color = Color(idosHTMLColor: departure.lineColor) {
                     RoundedRectangle(cornerRadius: 2)

@@ -7218,6 +7218,55 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(fittingWidth(for: "Departure tends to be delayed"), 0)
     }
 
+    func testEstimatedTimesApplyOnlyNonzeroLiveOffsetsAndWrapAtMidnight() {
+        let delayed = ResultMetadata.punctuality("Current delay of 23 minutes")
+        let early = ResultMetadata.punctuality("Aktuální zpoždění −3 minuty")
+
+        XCTAssertEqual(delayed?.adjustedTime("9:56"), "10:19")
+        XCTAssertEqual(delayed?.adjustedTime("23:52"), "00:15")
+        XCTAssertEqual(early?.adjustedTime("00:02"), "23:59")
+        XCTAssertNil(delayed?.adjustedTime("—"))
+        XCTAssertNil(delayed?.adjustedTime("9:99"))
+        XCTAssertNil(ResultMetadata.punctuality("Currently no delay")?.adjustedTime("09:56"))
+        XCTAssertNil(ResultMetadata.punctuality("Departure tends to be delayed")?.adjustedTime("09:56"))
+
+        func fittingWidth(showsLiveDelays: Bool) -> CGFloat {
+            NSHostingView(rootView: ScheduledResultTime(scheduled: "23:52", punctuality: delayed)
+                .environment(\.showsLiveDelays, showsLiveDelays)).fittingSize.width
+        }
+        XCTAssertGreaterThan(fittingWidth(showsLiveDelays: true), fittingWidth(showsLiveDelays: false))
+    }
+
+    func testConnectionEstimatesUseOnlyTheCorrespondingEndpointServices() {
+        var result = connection(id: "estimated-endpoints")
+        result.legs = [
+            TransitConnectionLeg(
+                name: "First train",
+                departureTime: result.departureTime,
+                fromStation: result.departureStation,
+                arrivalTime: "13:00",
+                toStation: "Transfer station",
+                delay: "Current delay of 23 minutes"
+            ),
+            TransitConnectionLeg(
+                name: "Second train",
+                departureTime: "13:20",
+                fromStation: "Transfer station",
+                arrivalTime: result.arrivalTime,
+                toStation: result.arrivalStation,
+                delay: "Aktuální zpoždění −3 minuty"
+            ),
+        ]
+        let times = ConnectionResultTimes(connection: result)
+        XCTAssertEqual(times.departurePunctuality?.adjustedTime(result.departureTime), "12:23")
+        XCTAssertEqual(times.arrivalPunctuality?.adjustedTime(result.arrivalTime), "14:27")
+
+        result.legs[1].delay = nil
+        XCTAssertNil(ConnectionResultTimes(connection: result).arrivalPunctuality)
+        result.legs[0].transportMode = .walk
+        XCTAssertFalse(ConnectionResultTimes(connection: result).hasAdjustedTime)
+    }
+
     func testIDOSServicePositionUsesExactServiceIdentifierAndRequestedLanguage() throws {
         let selection = ServiceSelection(id: "vlaky:0-40490-01.12.2026 13:06:00")
         let position = try XCTUnwrap(IDOSServicePositionRequest(

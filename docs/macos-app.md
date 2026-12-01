@@ -336,10 +336,12 @@ one ordinary provider is registered.
   details setting is likewise off initially, global, and persistent. Enabling it reveals carriers and historical
   punctuality messages. The View menu's Show current delays setting is on initially and persists across launches.
   It controls current status in connection results, complete-connection views, station boards, and service routes.
-  In result rows with Show item details off, nonzero offsets appear in red beside the service name,
-  for example `+23 m` for a delay or `−3 m`
-  for an early service. Hovering the value and VoiceOver reveal the full localized status. With Show item
-  details on, a full badge shows the localized status, including when the service is currently on time. Service route
+  In result rows with Show item details off, nonzero offsets appear in orange beside the service name, for example
+  `+23 m` for a delay or `−3 m` for an early service. Hovering the value and VoiceOver reveal the full localized
+  status. With Show item details on, a full badge shows the localized status, including when the service is currently
+  on time. A nonzero offset also adds a smaller, matching estimate next to each scheduled departure or arrival time
+  for that service. Connection summaries use the offset of the service at each endpoint, and the time range stays
+  visible as you scroll through the complete connection. Service route
   windows and previews always use the full badge for the selected run's available current status. The badge stays
   beside the date at the top as you scroll through the stops, regardless of Show item details.
   The system clock icon accompanies the badge text when symbols are enabled. Clicking either live delay presentation
@@ -348,8 +350,9 @@ one ordinary provider is registered.
   scheduled and actual times, and the current delay when IDOS supplies them. The question-mark button opens the
   article about the service position in the macOS Help Viewer. Holding Option shows a phone button that opens
   the article about requesting a train's position by SMS. The two articles link to each other.
-  Times on the row follow the timetable, and refreshing the results retrieves the latest status
-  available from IDOS. Connection-service rows always show their
+  The original times follow the timetable. The estimates use the offset from the loaded results, which you can
+  refresh to retrieve the latest status available from IDOS. Station timetable grids display their published
+  schedules. Connection-service rows always show their
   departure platform beside the service symbols with complete localized wording such as `platform 1`. A railway pair
   uses `platform 2, track 3`, so the two numbers remain unambiguous. Each value stays on one line and falls back to
   IDOS's compact source form, such as `1` or `2/3`, only when the complete phrase does not fit; hovering it and

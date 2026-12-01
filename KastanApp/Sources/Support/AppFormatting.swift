@@ -1544,6 +1544,7 @@ enum StopNamePresentation {
 /// Keeps the signed delay beside the service name when the full badge is hidden.
 struct CompactLiveDelay: View {
     @Environment(\.showsLiveDelays) private var showsLiveDelays
+    @Environment(\.colorScheme) private var colorScheme
     let punctuality: ResultMetadata.Punctuality?
     var position: IDOSServicePositionRequest?
     var suppressesPrimaryAction: Binding<Bool>?
@@ -1553,7 +1554,7 @@ struct CompactLiveDelay: View {
             ServicePositionLink(position: position, suppressesPrimaryAction: suppressesPrimaryAction) {
                 Text(verbatim: text)
                     .font(.caption.monospacedDigit())
-                    .foregroundStyle(.red)
+                    .foregroundStyle(punctuality.tint(for: colorScheme))
                     .fixedSize(horizontal: true, vertical: false)
                     .accessibilityLabel(Text(verbatim: punctuality.text))
             }
@@ -1565,6 +1566,7 @@ struct CompactLiveDelay: View {
 /// Shows the full current service status in the detailed presentation.
 struct LiveDelayBadge: View {
     @Environment(\.showsLiveDelays) private var showsLiveDelays
+    @Environment(\.colorScheme) private var colorScheme
     let punctuality: ResultMetadata.Punctuality?
     let showsSymbolsAsText: Bool
     var position: IDOSServicePositionRequest?
@@ -1572,7 +1574,7 @@ struct LiveDelayBadge: View {
 
     var body: some View {
         if showsLiveDelays, let punctuality, punctuality.status != .other {
-            let color: Color = punctuality.status == .onTime ? .green : .orange
+            let color = punctuality.tint(for: colorScheme)
             ServicePositionLink(position: position, suppressesPrimaryAction: suppressesPrimaryAction) {
                 HStack(spacing: 4) {
                     if !showsSymbolsAsText {
@@ -1582,11 +1584,35 @@ struct LiveDelayBadge: View {
                     Text(verbatim: punctuality.text)
                 }
                 .font(.caption.weight(.medium))
+                .foregroundStyle(color)
                 .padding(.horizontal, 6)
                 .padding(.vertical, 3)
                 .background(color.opacity(0.18), in: RoundedRectangle(cornerRadius: 4))
             }
         }
+    }
+}
+
+/// Keeps the scheduled time beside a compact estimate based on the service's reported offset.
+struct ScheduledResultTime: View {
+    @Environment(\.showsLiveDelays) private var showsLiveDelays
+    @Environment(\.colorScheme) private var colorScheme
+    let scheduled: String
+    let punctuality: ResultMetadata.Punctuality?
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            Text(verbatim: scheduled)
+            if showsLiveDelays, let punctuality, let adjusted = punctuality.adjustedTime(scheduled) {
+                let description = AppLocalization.string("Estimated time %@", adjusted)
+                Text(verbatim: adjusted)
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(punctuality.tint(for: colorScheme))
+                    .help(description)
+                    .accessibilityLabel(description)
+            }
+        }
+        .fixedSize(horizontal: true, vertical: false)
     }
 }
 
@@ -1614,6 +1640,27 @@ enum ResultMetadata {
             guard case .offset(let minutes) = status else { return nil }
             let sign = minutes < 0 ? "−" : "+"
             return "\(sign)\(minutes.magnitude) m"
+        }
+
+        func adjustedTime(_ scheduled: String) -> String? {
+            guard case .offset(let minutes) = status, minutes != 0,
+                  let time = TransitRequestFormatting.serviceTime(from: scheduled)
+            else { return nil }
+            let minutesPerDay = 24 * 60
+            let shifted = time.hour * 60 + time.minute + minutes % minutesPerDay
+            let wrapped = (shifted + minutesPerDay) % minutesPerDay
+            return String(format: "%02d:%02d", wrapped / 60, wrapped % 60)
+        }
+
+        func tint(for colorScheme: ColorScheme) -> Color {
+            switch status {
+            case .offset:
+                colorScheme == .dark ? .orange : Color(red: 0.52, green: 0.27, blue: 0.02)
+            case .onTime:
+                colorScheme == .dark ? .green : Color(red: 0.12, green: 0.38, blue: 0.20)
+            case .other:
+                .secondary
+            }
         }
     }
 

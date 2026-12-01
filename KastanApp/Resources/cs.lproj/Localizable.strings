@@ -38,6 +38,7 @@
 "Compose in Mail" = "Napsat v Mailu";
 "Could not build the IDOS URL." = "Adresu URL pro IDOS se nepodařilo sestavit.";
 "Currently no delay" = "Aktuálně bez zpoždění";
+"Estimated time %@" = "Odhadovaný čas %@";
 "Connection %lld" = "Spojení %lld";
 "Connection %@ – %@" = "Spojení %@ – %@";
 "Connection detail" = "Detail spojení";

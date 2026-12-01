@@ -1844,8 +1844,49 @@ private struct ConnectionTimeFramePreferenceKey: PreferenceKey {
     }
 }
 
+/// Applies the offset of each endpoint's own service without carrying delays across transfers or walks.
+struct ConnectionResultTimes: View {
+    let connection: TransitConnection
+
+    var departurePunctuality: ResultMetadata.Punctuality? {
+        punctuality(for: connection.legs.first, event: \.departureTime, at: connection.departureTime)
+    }
+
+    var arrivalPunctuality: ResultMetadata.Punctuality? {
+        punctuality(for: connection.legs.last, event: \.arrivalTime, at: connection.arrivalTime)
+    }
+
+    var hasAdjustedTime: Bool {
+        departurePunctuality?.adjustedTime(connection.departureTime) != nil ||
+            arrivalPunctuality?.adjustedTime(connection.arrivalTime) != nil
+    }
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            ScheduledResultTime(scheduled: connection.departureTime, punctuality: departurePunctuality)
+            Text("→")
+            ScheduledResultTime(scheduled: connection.arrivalTime, punctuality: arrivalPunctuality)
+        }
+        .lineLimit(1)
+        .fixedSize(horizontal: true, vertical: false)
+    }
+
+    private func punctuality(
+        for leg: TransitConnectionLeg?,
+        event: KeyPath<TransitConnectionLeg, String>,
+        at scheduled: String
+    ) -> ResultMetadata.Punctuality? {
+        guard let leg, leg.transportMode != .walk,
+              let time = TransitRequestFormatting.serviceTime(from: scheduled),
+              TransitRequestFormatting.serviceTime(from: leg[keyPath: event]) == time
+        else { return nil }
+        return ResultMetadata.punctuality(leg.delay)
+    }
+}
+
 /// Contains one complete journey and offers its summary as a direct new-window shortcut.
 struct ConnectionCard: View {
+    @Environment(\.showsLiveDelays) private var showsLiveDelays
     let number: Int?
     let connection: TransitConnection
     let timetable: TransitTimetable
@@ -1865,6 +1906,7 @@ struct ConnectionCard: View {
     let fallbackServiceDate: TransitDate?
     let openStationTimetable: ((StationTimetableSelection, StationTimetableOpenDestination) -> Void)?
     let openDepartures: ((DepartureSearchSelection, DepartureSearchOpenDestination) -> Void)?
+    var showsTimeRange = true
     var showsSelectionCheckbox = false
     var isSelected: Binding<Bool>? = nil
     @State private var suppressesPrimaryAction = false
@@ -1980,51 +2022,7 @@ struct ConnectionCard: View {
 
     private var summaryContent: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                if let number {
-                    Text(AppLocalization.string("Connection %lld", number))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: true, vertical: false)
-                }
-                Text("\(connection.departureTime) → \(connection.arrivalTime)")
-                    .font(.title2.bold().monospacedDigit())
-                    .lineLimit(1)
-                    .fixedSize(horizontal: true, vertical: false)
-                    .layoutPriority(2)
-                    .background {
-                        if let timeFrameCoordinateSpace {
-                            GeometryReader { geometry in
-                                Color.clear.preference(
-                                    key: ConnectionTimeFramePreferenceKey.self,
-                                    value: geometry.frame(in: .named(timeFrameCoordinateSpace))
-                                )
-                            }
-                        }
-                    }
-                let details = [connection.duration, ConnectionResultsPresentation.transferSummary(for: connection)]
-                    .compactMap { $0 }
-                    .filter { !$0.isEmpty }
-                    .joined(separator: " · ")
-                if !details.isEmpty {
-                    Text(details)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
-                        .layoutPriority(1)
-                }
-                ForEach(
-                    ConnectionBadgePresentation.visibleKinds(
-                        showsBadges: showsConnectionBadges,
-                        isDirect: connection.legs.count <= 1,
-                        isShortest: isShortest
-                    ),
-                    id: \.self
-                ) { kind in
-                    AdaptiveConnectionBadge(kind: kind)
-                }
-                Spacer(minLength: 0)
-            }
+            summaryHeader
 
             if ConnectionResultsPresentation.showsRouteSummary(for: connection) {
                 ViewThatFits(in: .horizontal) {
@@ -2052,6 +2050,85 @@ struct ConnectionCard: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private var summaryHeader: some View {
+        if showsTimeRange && showsLiveDelays && ConnectionResultTimes(connection: connection).hasAdjustedTime {
+            ViewThatFits(in: .horizontal) {
+                singleLineSummary
+                VStack(alignment: .leading, spacing: 4) {
+                    summaryHeading
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        summaryMetadata
+                    }
+                }
+            }
+        } else {
+            singleLineSummary
+        }
+    }
+
+    private var singleLineSummary: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            summaryHeading
+            summaryMetadata
+            Spacer(minLength: 0)
+        }
+    }
+
+    @ViewBuilder
+    private var summaryHeading: some View {
+        if number != nil || showsTimeRange {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                if let number {
+                    Text(AppLocalization.string("Connection %lld", number))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+                if showsTimeRange {
+                    ConnectionResultTimes(connection: connection)
+                        .font(.title2.bold().monospacedDigit())
+                        .background {
+                            if let timeFrameCoordinateSpace {
+                                GeometryReader { geometry in
+                                    Color.clear.preference(
+                                        key: ConnectionTimeFramePreferenceKey.self,
+                                        value: geometry.frame(in: .named(timeFrameCoordinateSpace))
+                                    )
+                                }
+                            }
+                        }
+                }
+            }
+            .layoutPriority(2)
+        }
+    }
+
+    @ViewBuilder
+    private var summaryMetadata: some View {
+        let details = [connection.duration, ConnectionResultsPresentation.transferSummary(for: connection)]
+            .compactMap { $0 }
+            .filter { !$0.isEmpty }
+            .joined(separator: " · ")
+        if !details.isEmpty {
+            Text(details)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+                .layoutPriority(1)
+        }
+        ForEach(
+            ConnectionBadgePresentation.visibleKinds(
+                showsBadges: showsConnectionBadges,
+                isDirect: connection.legs.count <= 1,
+                isShortest: isShortest
+            ),
+            id: \.self
+        ) { kind in
+            AdaptiveConnectionBadge(kind: kind)
+        }
     }
 
     private var connectionActionURL: URL? {
@@ -2327,6 +2404,7 @@ struct ConnectionDetailView: View {
     private static let scrollCoordinateSpace = "connection-detail-scroll"
 
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.showsLiveDelays) private var showsLiveDelays
     @StateObject private var actionsModel: ConnectionsViewModel
     @State private var timeIsUnderTitle = false
     @State private var isEmailPresented = false
@@ -2408,7 +2486,8 @@ struct ConnectionDetailView: View {
                     },
                     fallbackServiceDate: nil,
                     openStationTimetable: nil,
-                    openDepartures: nil
+                    openDepartures: nil,
+                    showsTimeRange: !showsPinnedTimeRange
                 )
 
                 if !detail.trafficRestrictions.isEmpty {
@@ -2441,6 +2520,16 @@ struct ConnectionDetailView: View {
             .padding(24)
         }
         .coordinateSpace(name: Self.scrollCoordinateSpace)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if showsPinnedTimeRange {
+                ConnectionResultTimes(connection: selection.connection)
+                    .font(.title2.bold().monospacedDigit())
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 8)
+                    .background(.bar)
+            }
+        }
         .onPreferenceChange(ConnectionTimeFramePreferenceKey.self) { frame in
             let newValue = ConnectionWindowTitlePresentation.timeIsUnderTitle(frame: frame)
             if timeIsUnderTitle != newValue {
@@ -2530,10 +2619,14 @@ struct ConnectionDetailView: View {
         }
     }
 
+    private var showsPinnedTimeRange: Bool {
+        showsLiveDelays && ConnectionResultTimes(connection: selection.connection).hasAdjustedTime
+    }
+
     private var windowTitle: String {
         ConnectionWindowTitlePresentation.title(
             for: selection.connection,
-            timeIsUnderTitle: timeIsUnderTitle
+            timeIsUnderTitle: timeIsUnderTitle && !showsPinnedTimeRange
         )
     }
 
@@ -2854,8 +2947,6 @@ private struct ConnectionLegRow: View {
         let otherServiceInformation = leg.serviceInformation.filter {
             $0.category != .replacementBus && $0.category != .trafficRestriction
         }
-        let timeWidth: CGFloat = 48
-        let timeSpacing: CGFloat = 8
 
         return Button {
             if let selection {
@@ -2921,25 +3012,29 @@ private struct ConnectionLegRow: View {
                             suppressesPrimaryAction: $suppressesPrimaryAction
                         )
                     }
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack(alignment: .firstTextBaseline, spacing: timeSpacing) {
-                            Text(leg.departureTime)
+                    Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 3) {
+                        GridRow(alignment: .firstTextBaseline) {
+                            ScheduledResultTime(scheduled: leg.departureTime, punctuality: punctuality)
                                 .font(.body.bold().monospacedDigit())
-                                .frame(width: timeWidth, alignment: .leading)
+                                .frame(minWidth: 48, alignment: .leading)
                             StopNamePresentation.text(leg.fromStation)
                         }
                         if !replacementNotices.isEmpty {
-                            ReplacementBusNotice(notices: replacementNotices, showsText: showsServiceInformationText)
-                                .padding(.leading, timeWidth + timeSpacing)
+                            GridRow {
+                                Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+                                ReplacementBusNotice(notices: replacementNotices, showsText: showsServiceInformationText)
+                            }
                         }
                         if !trafficRestrictions.isEmpty {
-                            trafficRestrictionNotices(trafficRestrictions, selection: selection)
-                                .padding(.leading, timeWidth + timeSpacing)
+                            GridRow {
+                                Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+                                trafficRestrictionNotices(trafficRestrictions, selection: selection)
+                            }
                         }
-                        HStack(alignment: .firstTextBaseline, spacing: timeSpacing) {
-                            Text(leg.arrivalTime)
+                        GridRow(alignment: .firstTextBaseline) {
+                            ScheduledResultTime(scheduled: leg.arrivalTime, punctuality: punctuality)
                                 .font(.body.bold().monospacedDigit())
-                                .frame(width: timeWidth, alignment: .leading)
+                                .frame(minWidth: 48, alignment: .leading)
                             StopNamePresentation.text(leg.toStation)
                         }
                     }

@@ -6074,9 +6074,9 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(connection.title, "Praha → Brno")
         XCTAssertEqual(
             connection.details,
-            ["Vlaky", "16.7.2026 Odjezd 14:30", AppLocalization.string("via %@", "Jihlava"), "Jen přímé"]
+            ["Vlaky", "Odjezd 16.7.2026 14:30", AppLocalization.string("via %@", "Jihlava"), "Jen přímé"]
         )
-        XCTAssertEqual(arrival.detailText, "Vlaky · 16.7.2026 Příjezd 15:00")
+        XCTAssertEqual(arrival.detailText, "Vlaky · Příjezd 16.7.2026 15:00")
         XCTAssertEqual(departures.title, "Ostrava-Svinov")
         XCTAssertEqual(departures.detailText, "ODIS · 16.7.2026 15:00 · Odjezdy")
     }

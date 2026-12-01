@@ -96,7 +96,7 @@ struct SearchSummaryPresentation: Equatable {
         let departure = cleaned(from)
         let arrival = cleaned(to)
         let viaPlaces = via.map(cleaned).filter { !$0.isEmpty }
-        var details = [cleaned(timetable), timestamp(date, mode, time)]
+        var details = [cleaned(timetable), timestamp(mode, date, time)]
 
         if !viaPlaces.isEmpty {
             details.append(AppLocalization.string("via %@", viaPlaces.joined(separator: " → ")))

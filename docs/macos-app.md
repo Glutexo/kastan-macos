@@ -132,7 +132,7 @@ one ordinary provider is registered.
   removes the zero-transfer row. The previous positive transfer count and both time values remain remembered; manually
   adding any of these subchoices later restores its last value instead of its default. A source that advertises Direct
   connections only without the maximum-transfer option still gets the checkbox, without an unsupported synthetic row.
-  The compact search summary places Departure or Arrival directly before the requested time. After a supported
+  The compact search summary places Departure or Arrival directly before the requested date and time. After a supported
   search, right-clicking that summary offers Find departures, Find arrivals, and Station
   timetable actions, without adding another visible control. The File menu exposes all three actions at its root in
   the same order and with the same labels. A search-level Station

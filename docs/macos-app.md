@@ -433,7 +433,8 @@ one ordinary provider is registered.
   family and bicycle services,
   tickets, baggage, passenger and reservation restrictions, cancellation policies, routes including skipped-stop
   instructions, carriers, and calendar-backed operating rules. Country codes in border-crossing notes appear as flags.
-  Hovering over an individual flag shows its two-letter country code in a tooltip.
+  Hovering over an individual flag shows its two-letter country code in a tooltip. The note emoji use plain
+  symbol styling, and web and telephone links are underlined.
   Replace symbols with text displays the original country codes.
   Warning headings such as `UPOZORNĚNÍ:` use ⚠️, and notes requiring passengers to book stops marked with a phone
   symbol use 📞. Both markers also appear in station timetable notes.

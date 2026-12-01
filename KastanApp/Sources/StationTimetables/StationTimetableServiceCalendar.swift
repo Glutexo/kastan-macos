@@ -1022,6 +1022,19 @@ struct ServiceNotesView: View {
             .foregroundColor: NSColor.labelColor,
             .paragraphStyle: paragraphStyle,
         ], range: range)
+        text.enumerateAttribute(.link, in: range) { value, linkRange, _ in
+            guard let url = value as? URL, !ServiceInformationRuleLink.matches(url) else { return }
+            text.addAttributes([
+                .foregroundColor: NSColor.linkColor,
+                .underlineStyle: NSUnderlineStyle.single.rawValue,
+                .cursor: NSCursor.pointingHand,
+            ], range: linkRange)
+        }
+        text.enumerateAttribute(.toolTip, in: range) { value, flagRange, _ in
+            guard let code = value as? String else { return }
+            text.addAttribute(ServiceNotesNativeTextView.flagCountryCode, value: code, range: flagRange)
+        }
+        text.removeAttribute(.toolTip, range: range)
         return text
     }
 
@@ -1146,26 +1159,28 @@ private struct ServiceNotesTextView: NSViewRepresentable {
     @Environment(\.openURL) private var openURL
     let content: NSAttributedString
 
-    func makeNSView(context: Context) -> NSTextView {
-        let view = NSTextView(frame: .zero)
+    func makeNSView(context: Context) -> ServiceNotesNativeTextView {
+        let view = ServiceNotesNativeTextView(usingTextLayoutManager: false)
         view.drawsBackground = false
         view.isEditable = false
         view.isSelectable = true
         view.displaysLinkToolTips = false
+        view.linkTextAttributes = [:]
         view.textContainerInset = .zero
         view.textContainer?.lineFragmentPadding = 0
         view.delegate = context.coordinator
         return view
     }
 
-    func updateNSView(_ view: NSTextView, context: Context) {
+    func updateNSView(_ view: ServiceNotesNativeTextView, context: Context) {
         context.coordinator.openURL = openURL
         if let storage = view.textStorage, !storage.isEqual(to: content) {
             storage.setAttributedString(content)
+            view.needsLayout = true
         }
     }
 
-    func sizeThatFits(_ proposal: ProposedViewSize, nsView: NSTextView, context: Context) -> CGSize? {
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView: ServiceNotesNativeTextView, context: Context) -> CGSize? {
         let width = max(1, proposal.width ?? ceil(content.size().width))
         guard width.isFinite else { return nil }
         let bounds = content.boundingRect(
@@ -1191,6 +1206,55 @@ private struct ServiceNotesTextView: NSViewRepresentable {
             openURL(url)
             return true
         }
+    }
+}
+
+/// Registers each flag's laid-out glyph rectangle as a native tooltip target.
+final class ServiceNotesNativeTextView: NSTextView, NSViewToolTipOwner {
+    struct FlagRegion: Equatable {
+        let rect: NSRect
+        let code: String
+    }
+
+    static let flagCountryCode = NSAttributedString.Key("Kaštan flag country code")
+    private(set) var flagToolTips: [(tag: NSView.ToolTipTag, region: FlagRegion)] = []
+
+    override func layout() {
+        super.layout()
+        guard let storage = textStorage, let manager = layoutManager, let container = textContainer else { return }
+        manager.ensureLayout(for: container)
+
+        var regions: [FlagRegion] = []
+        storage.enumerateAttribute(
+            Self.flagCountryCode,
+            in: NSRange(location: 0, length: storage.length)
+        ) { value, range, _ in
+            guard let code = value as? String else { return }
+            let glyphs = manager.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
+            let rect = manager.boundingRect(forGlyphRange: glyphs, in: container)
+                .offsetBy(dx: textContainerOrigin.x, dy: textContainerOrigin.y)
+                .intersection(bounds)
+            if !rect.isEmpty {
+                regions.append(FlagRegion(rect: rect, code: code))
+            }
+        }
+
+        guard regions != flagToolTips.map(\.region) else { return }
+        for tooltip in flagToolTips {
+            removeToolTip(tooltip.tag)
+        }
+        flagToolTips = regions.map { region in
+            (addToolTip(region.rect, owner: self, userData: nil), region)
+        }
+    }
+
+    func view(
+        _ view: NSView,
+        stringForToolTip tag: NSView.ToolTipTag,
+        point: NSPoint,
+        userData: UnsafeMutableRawPointer?
+    ) -> String {
+        flagToolTips.first { $0.tag == tag }?.region.code ?? ""
     }
 }
 

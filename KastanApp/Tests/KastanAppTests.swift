@@ -2360,7 +2360,9 @@ final class KastanAppTests: XCTestCase {
         hostingView.layoutSubtreeIfNeeded()
         defer { window.orderOut(nil) }
 
-        let textView = try XCTUnwrap(hostingView.allDescendantViews.compactMap { $0 as? NSTextView }.first)
+        let textView = try XCTUnwrap(
+            hostingView.allDescendantViews.compactMap { $0 as? ServiceNotesNativeTextView }.first
+        )
         let text = try XCTUnwrap(textView.textStorage)
 
         let visibleText = text.string as NSString
@@ -2372,7 +2374,10 @@ final class KastanAppTests: XCTestCase {
 
         var tooltips: [String] = []
         var tooltipLabels: [String] = []
-        text.enumerateAttribute(.toolTip, in: NSRange(location: 0, length: text.length)) { value, range, _ in
+        text.enumerateAttribute(
+            ServiceNotesNativeTextView.flagCountryCode,
+            in: NSRange(location: 0, length: text.length)
+        ) { value, range, _ in
             if let code = value as? String {
                 tooltips.append(code)
                 tooltipLabels.append(visibleText.substring(with: range))
@@ -2380,11 +2385,38 @@ final class KastanAppTests: XCTestCase {
         }
         XCTAssertEqual(tooltips, ["CZ", "SK"])
         XCTAssertEqual(tooltipLabels, ["🇨🇿", "🇸🇰"])
+        let registered = textView.flagToolTips
+        XCTAssertEqual(registered.map(\.region.code), ["CZ", "SK"])
+        if registered.count == 2 {
+            XCTAssertFalse(registered[0].region.rect.intersects(registered[1].region.rect))
+        }
+        for tooltip in registered {
+            XCTAssertNotEqual(tooltip.tag, 0)
+            XCTAssertEqual(
+                textView.view(textView, stringForToolTip: tooltip.tag, point: tooltip.region.rect.origin, userData: nil),
+                tooltip.region.code
+            )
+        }
+
         for index in flags.location..<NSMaxRange(flags) {
             XCTAssertNil(text.attribute(.link, at: index, effectiveRange: nil))
         }
         let webURL = try XCTUnwrap(text.attribute(.link, at: webLink.location, effectiveRange: nil) as? URL)
         XCTAssertTrue(isKODISWebLink(webURL))
+        XCTAssertEqual(
+            text.attribute(.underlineStyle, at: webLink.location, effectiveRange: nil) as? Int,
+            NSUnderlineStyle.single.rawValue
+        )
+        let symbol = visibleText.range(of: "🛂")
+        XCTAssertNotEqual(symbol.location, NSNotFound)
+        if symbol.location != NSNotFound {
+            XCTAssertEqual(
+                text.attribute(.link, at: symbol.location, effectiveRange: nil) as? URL,
+                ServiceInformationRuleLink.destination(for: 1)
+            )
+            XCTAssertNil(text.attribute(.underlineStyle, at: symbol.location, effectiveRange: nil))
+        }
+        XCTAssertTrue(textView.linkTextAttributes?.isEmpty == true)
         XCTAssertTrue(textView.isSelectable)
         XCTAssertFalse(textView.isEditable)
     }

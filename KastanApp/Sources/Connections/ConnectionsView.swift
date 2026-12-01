@@ -2214,7 +2214,7 @@ struct TrafficRestrictionsSection: View {
 
             Text(Self.formattedContent(restrictions))
                 .fixedSize(horizontal: false, vertical: true)
-                .lineSpacing(ServiceNotesView.informationLineSpacing)
+                .lineSpacing(4)
                 .textSelection(.enabled)
         }
         .padding(12)
@@ -2227,11 +2227,10 @@ struct TrafficRestrictionsSection: View {
         var result = AttributedString()
         for (index, restriction) in restrictions.enumerated() {
             if index > 0 { result += AttributedString("\n") }
-            let note = NoteText.linkedContent([restriction])
+            let note = noteWithRouteDashes(restriction)
             let links = note.runs.filter { $0.link != nil }.map(\.range)
             guard let first = links.first, let last = links.last,
                   links.count == restriction.links.count,
-                  note[last.upperBound...].characters.allSatisfy(\.isWhitespace),
                   zip(links, links.dropFirst()).allSatisfy({ previous, next in
                       note[previous.upperBound..<next.lowerBound].characters.allSatisfy {
                           $0.isWhitespace || $0 == "," || $0 == ";"
@@ -2243,17 +2242,35 @@ struct TrafficRestrictionsSection: View {
             }
 
             let introduction = String(note[..<first.lowerBound].characters).trimmingCharacters(in: .whitespacesAndNewlines)
-            guard introduction.hasSuffix(":") else {
+            let ending = String(note[last.upperBound...].characters).trimmingCharacters(in: .whitespacesAndNewlines)
+            guard introduction.hasSuffix(":"), ending.isEmpty || ending == "." else {
                 result += note
                 continue
             }
 
             result += AttributedString(introduction)
             for link in links {
-                result += AttributedString("\n• ") + AttributedString(note[link])
+                result += AttributedString("\n • ") + AttributedString(note[link])
             }
+            result += AttributedString(ending)
         }
         return result
+    }
+
+    /// Applies station-pair typography to provider links, retaining the original prose and link destinations.
+    private static func noteWithRouteDashes(_ restriction: TransitConnectionInformation) -> AttributedString {
+        let note = NoteText.linkedContent([restriction])
+        let routeDestinations = Set(restriction.links.map(\.url))
+        return note.runs.reduce(into: AttributedString()) { result, run in
+            guard let url = run.link, routeDestinations.contains(url) else {
+                result += AttributedString(note[run.range])
+                return
+            }
+            let label = String(note[run.range].characters).replacingOccurrences(of: " - ", with: " – ")
+            var linkedLabel = AttributedString(label)
+            linkedLabel.mergeAttributes(run.attributes)
+            result += linkedLabel
+        }
     }
 }
 

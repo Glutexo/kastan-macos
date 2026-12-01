@@ -2657,10 +2657,24 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(linkedRuns.compactMap(\.link), destinations)
 
         let formatted = TrafficRestrictionsSection.formattedContent([restriction])
+        let displayedLabels = [
+            "Dlouhá Třebová – Třebovice v Čechách",
+            "Lipník n.Bečvou – Drahotuše",
+            "Lipník n.Bečvou – Drahotuše",
+        ]
+        let formattedLinks = formatted.runs.filter { $0.link != nil }
         XCTAssertEqual(String(formatted.characters).components(separatedBy: "\n"), [
             "Na trase spojení je toto plánované omezení provozu:",
-        ] + labels.map { "• \($0)" })
-        XCTAssertEqual(formatted.runs.compactMap(\.link), destinations)
+        ] + displayedLabels.map { " • \($0)" })
+        XCTAssertEqual(formattedLinks.map { String(formatted[$0.range].characters) }, displayedLabels)
+        XCTAssertEqual(formattedLinks.compactMap(\.link), destinations)
+
+        let stationPair = "Ostrava-Svinov - Studénka"
+        let single = TrafficRestrictionsSection.formattedContent([
+            TransitConnectionInformation(text: "Úsek: \(stationPair).", links: [.init(label: stationPair, url: destinations[0])]),
+        ])
+        XCTAssertEqual(String(single.characters), "Úsek:\n • Ostrava-Svinov – Studénka.")
+        XCTAssertEqual(single.runs.compactMap(\.link), [destinations[0]])
     }
 
     func testConnectionFareDisclosureWrapsTariffsAtTheCompactDetailWidth() throws {

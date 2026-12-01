@@ -1498,12 +1498,13 @@ struct StationTimetableDepartureFlowLayout: Layout {
     }
 }
 
-/// Keeps an IDOS schedule date intact while presenting its following weekday as inline prose.
+/// Localizes an IDOS schedule date and presents its following weekday as inline prose.
 enum StationTimetableScheduleLabelPresentation {
     static func title(
-        _ value: String,
+        _ label: String,
         locale: Locale = AppLocalization.locale(for: .main)
     ) -> String {
+        let value = AppDatePresentation.providerLabel(label, locale: locale)
         let formatter = DateFormatter()
         formatter.locale = locale
 
@@ -1979,14 +1980,14 @@ enum StationTimetableDatePresentation {
     static func title(
         date: Date,
         wholeWeek: Bool,
-        locale: Locale = .autoupdatingCurrent,
+        locale: Locale = AppDatePresentation.locale,
         calendar: Calendar = .autoupdatingCurrent
     ) -> String {
         let formatter = DateFormatter()
         formatter.locale = locale
         formatter.calendar = calendar
         formatter.timeZone = calendar.timeZone
-        formatter.dateStyle = .short
+        formatter.dateStyle = AppDatePresentation.isCzech(locale) ? .long : .short
         formatter.timeStyle = .none
         let dateTitle = formatter.string(from: date)
         guard wholeWeek else { return dateTitle }

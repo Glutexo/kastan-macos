@@ -172,7 +172,7 @@ private struct ServicePositionPopover: View {
                             GridRow(alignment: .firstTextBaseline) {
                                 Text(verbatim: field.label)
                                     .foregroundStyle(.secondary)
-                                Text(verbatim: field.value)
+                                Text(verbatim: AppDatePresentation.providerLabel(field.value))
                             }
                         }
                     }

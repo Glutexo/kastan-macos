@@ -766,7 +766,11 @@ struct ServiceStopSearchOpenActions: View {
 
 /// Moves a service date into the window title exactly when its content label has scrolled away.
 enum ServiceWindowTitlePresentation {
-    static func title(for service: TransitServiceDetail?, dateIsUnderTitle: Bool) -> String {
+    static func title(
+        for service: TransitServiceDetail?,
+        dateIsUnderTitle: Bool,
+        locale: Locale = AppLocalization.locale(for: .main)
+    ) -> String {
         guard let service else {
             return AppLocalization.string("Service route")
         }
@@ -775,7 +779,7 @@ enum ServiceWindowTitlePresentation {
             .compactMap { $0 }
             .joined(separator: " ")]
         if dateIsUnderTitle, let date = service.date, !date.isEmpty {
-            components.append(date)
+            components.append(AppDatePresentation.providerLabel(date, locale: locale))
         }
         return components.joined(separator: " · ")
     }
@@ -1115,7 +1119,7 @@ struct ServiceDetailView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
                         if let date = service.date {
-                            Text(date)
+                            Text(verbatim: AppDatePresentation.providerLabel(date))
                                 .foregroundStyle(.secondary)
                                 .background {
                                     GeometryReader { geometry in

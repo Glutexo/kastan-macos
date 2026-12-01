@@ -56,21 +56,57 @@ enum TransitRequestFormatting {
         return TransitTime(hour: hour, minute: minute)
     }
 
-    static func displayDate(from value: Date) -> String {
-        formatter(format: "d.M.yyyy").string(from: value)
+    static func displayDate(from value: Date, locale: Locale = AppLocalization.locale(for: .main)) -> String {
+        AppDatePresentation.isCzech(locale)
+            ? formatter(format: "d. MMMM yyyy", locale: locale).string(from: value)
+            : formatter(format: "d.M.yyyy").string(from: value)
     }
 
     static func displayTime(from value: Date) -> String {
         formatter(format: "H:mm").string(from: value)
     }
 
-    private static func formatter(format: String) -> DateFormatter {
+    private static func formatter(format: String, locale: Locale = Locale(identifier: "en_US_POSIX")) -> DateFormatter {
         let formatter = DateFormatter()
         formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.locale = locale
         formatter.timeZone = .current
         formatter.dateFormat = format
         return formatter
+    }
+}
+
+/// Keeps full Czech dates in the app language, even when macOS uses a different region.
+enum AppDatePresentation {
+    static var locale: Locale {
+        AppLanguagePreference.transitLanguage == .czech
+            ? Locale(identifier: "cs_CZ")
+            : .autoupdatingCurrent
+    }
+
+    static func isCzech(_ locale: Locale) -> Bool {
+        locale.language.languageCode?.identifier == "cs"
+    }
+
+    /// Localizes a numeric date embedded in a provider label, keeping any time or other surrounding text.
+    static func providerLabel(_ value: String, locale: Locale = AppLocalization.locale(for: .main)) -> String {
+        guard isCzech(locale),
+              let match = value.firstMatch(of: #/\b(\d{1,2})\s*\.\s*(\d{1,2})\s*\.\s*(\d{4})\b/#),
+              let day = Int(match.1), let month = Int(match.2), let year = Int(match.3)
+        else { return value }
+
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let serviceDate = TransitDate(year: year, month: month, day: day)
+        guard let date = serviceDate.date(in: calendar), TransitDate(date, calendar: calendar) == serviceDate
+        else { return value }
+
+        let formatter = DateFormatter()
+        formatter.locale = locale
+        formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
+        formatter.dateFormat = "d. MMMM yyyy"
+        return value.replacingCharacters(in: match.range, with: formatter.string(from: date))
     }
 }
 

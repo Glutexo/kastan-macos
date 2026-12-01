@@ -411,7 +411,7 @@ enum JourneyDateTimePresentation {
         date: Date,
         time: Date,
         usesCurrentDateAndTime: Bool,
-        locale: Locale = .autoupdatingCurrent,
+        locale: Locale = AppDatePresentation.locale,
         calendar: Calendar = .autoupdatingCurrent
     ) -> String {
         guard !usesCurrentDateAndTime else {
@@ -422,7 +422,7 @@ enum JourneyDateTimePresentation {
         formatter.locale = locale
         formatter.calendar = calendar
         formatter.timeZone = calendar.timeZone
-        formatter.dateStyle = .short
+        formatter.dateStyle = AppDatePresentation.isCzech(locale) ? .long : .short
         formatter.timeStyle = .short
         return formatter.string(from: combinedValue(date: date, time: time, calendar: calendar))
     }
@@ -435,7 +435,7 @@ enum JourneyDateTimePresentation {
         departureLabel: String,
         arrivalLabel: String,
         usesCurrentDateAndTime: Bool,
-        locale: Locale = .autoupdatingCurrent,
+        locale: Locale = AppDatePresentation.locale,
         calendar: Calendar = .autoupdatingCurrent
     ) -> String {
         let mode = AppLocalization.string(isArrival ? arrivalLabel : departureLabel)
@@ -493,6 +493,7 @@ struct SearchDatePickerButton<Editor: View>: View {
             HStack(spacing: 6) {
                 Text(title)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                     .truncationMode(.middle)
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.down")

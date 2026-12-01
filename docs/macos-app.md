@@ -184,7 +184,7 @@ one ordinary provider is registered.
   Command-click opens it in a new tab, and Shift-Command-click opens it in a new window. The independent main window
   or tab retains the submitted catalog, municipality, line, direction, date, and whole-week setting while selecting
   the requested stop. Schedule
-  headings keep the numeric date and follow the selected language's weekday capitalization, such as lowercase Czech
+  headings format the date and follow the selected language's weekday capitalization, such as lowercase Czech
   `středa` and uppercase English `Wednesday`. The route, explanations, and notes use icon headings. Route stops use
   the same connected circular timeline as complete service routes. Its neutral section
   leads into an accent-colored continuation from
@@ -482,7 +482,8 @@ one ordinary provider is registered.
   even after a transient menu closes or its result is outside the visible scroll position. When IDOS publishes a
   dated-service link that cannot be reopened, Kaštan resolves the same run from its date and complete route before
   requesting the calendar or PDF.
-- English and Czech interface localization.
+- English and Czech interface localization. Full dates in Czech search summaries, collapsed date controls, timetables,
+  service details, and service position reports spell out the month, as in `1. prosince 2026`.
 - An app-information window describing the data source and linking to IDOS, its terms, and the Kaštan repository.
 - A Help menu that repeats the About window's maintained links to IDOS, its terms, and the Kaštan repository
   instead of showing an unavailable system help book.

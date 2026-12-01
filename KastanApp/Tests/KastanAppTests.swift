@@ -4590,6 +4590,42 @@ final class KastanAppTests: XCTestCase {
         )
         XCTAssertTrue(selectedTitle.contains("02/08/2026"))
         XCTAssertTrue(selectedTitle.contains("16:45"))
+
+        let czechTitle = JourneyDateTimePresentation.title(
+            date: date,
+            time: time,
+            usesCurrentDateAndTime: false,
+            locale: Locale(identifier: "cs_CZ"),
+            calendar: calendar
+        )
+        XCTAssertTrue(czechTitle.contains("2. srpna 2026"))
+        XCTAssertTrue(czechTitle.contains("16:45"))
+    }
+
+    func testCzechDatesSpellOutTheMonthInSearchSummariesAndProviderLabels() throws {
+        let czech = Locale(identifier: "cs_CZ")
+        let english = Locale(identifier: "en_GB")
+        let date = try XCTUnwrap(TransitRequestFormatting.displayDateAndTime(
+            serviceDate: TransitDate(year: 2026, month: 12, day: 1),
+            serviceTime: TransitTime(hour: 11, minute: 32)
+        ))
+        let summary = SearchSummaryPresentation.connection(
+            from: "Ostrava hl.n.",
+            to: "Žilina",
+            timetable: "Vlaky",
+            date: TransitRequestFormatting.displayDate(from: date, locale: czech),
+            time: TransitRequestFormatting.displayTime(from: date),
+            mode: "Odjezd",
+            via: [],
+            transferLimit: ""
+        )
+
+        XCTAssertEqual(summary.detailText, "Vlaky · Odjezd 1. prosince 2026 11:32")
+        XCTAssertEqual(TransitRequestFormatting.displayDate(from: date, locale: english), "1.12.2026")
+        XCTAssertEqual(AppDatePresentation.providerLabel("01. 12. 2026 13:00", locale: czech), "1. prosince 2026 13:00")
+        XCTAssertEqual(AppDatePresentation.providerLabel("1.12.2026 13:00", locale: english), "1.12.2026 13:00")
+        XCTAssertEqual(AppDatePresentation.providerLabel("31.11.2026", locale: czech), "31.11.2026")
+        XCTAssertEqual(AppDatePresentation.providerLabel("13:00", locale: czech), "13:00")
     }
 
     func testFillCurrentDateAndTimeActionsPreserveUnselectedComponents() {
@@ -4788,6 +4824,15 @@ final class KastanAppTests: XCTestCase {
         )
         XCTAssertTrue(title.contains("02/08/2026"))
         XCTAssertFalse(title.contains("16:45"))
+        XCTAssertEqual(
+            StationTimetableDatePresentation.title(
+                date: date,
+                wholeWeek: false,
+                locale: Locale(identifier: "cs_CZ"),
+                calendar: calendar
+            ),
+            "2. srpna 2026"
+        )
         let wholeWeekTitle = StationTimetableDatePresentation.title(
             date: date,
             wholeWeek: true,
@@ -4824,7 +4869,7 @@ final class KastanAppTests: XCTestCase {
                 "5.8.2026 Středa",
                 locale: Locale(identifier: "cs_CZ")
             ),
-            "5.8.2026 středa"
+            "5. srpna 2026 středa"
         )
         XCTAssertEqual(
             StationTimetableScheduleLabelPresentation.title(
@@ -8801,8 +8846,20 @@ final class KastanAppTests: XCTestCase {
             "🚋 Tram 4"
         )
         XCTAssertEqual(
-            ServiceWindowTitlePresentation.title(for: service, dateIsUnderTitle: true),
+            ServiceWindowTitlePresentation.title(
+                for: service,
+                dateIsUnderTitle: true,
+                locale: Locale(identifier: "en_GB")
+            ),
             "🚋 Tram 4 · 19.7.2026"
+        )
+        XCTAssertEqual(
+            ServiceWindowTitlePresentation.title(
+                for: service,
+                dateIsUnderTitle: true,
+                locale: Locale(identifier: "cs_CZ")
+            ),
+            "🚋 Tram 4 · 19. července 2026"
         )
         XCTAssertFalse(
             ServiceWindowTitlePresentation.dateIsUnderTitle(
@@ -11873,7 +11930,10 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(departuresModel.timetable.slug, "pid")
         XCTAssertEqual(departuresModel.station, "Strašnická")
         XCTAssertNil(departuresModel.stationSelection)
-        XCTAssertEqual(TransitRequestFormatting.displayDate(from: departuresModel.date), "31.8.2026")
+        XCTAssertEqual(
+            TransitRequestFormatting.serviceDate(from: departuresModel.date),
+            TransitDate(year: 2026, month: 8, day: 31)
+        )
         XCTAssertEqual(TransitRequestFormatting.displayTime(from: departuresModel.time), "5:13")
         XCTAssertFalse(departuresModel.isArrival)
         XCTAssertFalse(departuresModel.usesCurrentDateAndTime)

@@ -1648,7 +1648,7 @@ private struct StationTimetableServiceCalendarView: View {
     }
 
     private var dateFormatter: DateFormatter {
-        formatter(dateStyle: .medium)
+        formatter(dateStyle: AppDatePresentation.isCzech(presentationLocale) ? .long : .medium)
     }
 
     private var accessibilityDateFormatter: DateFormatter {

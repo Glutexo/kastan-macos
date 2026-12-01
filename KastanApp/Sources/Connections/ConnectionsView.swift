@@ -2731,6 +2731,7 @@ private struct ConnectionLegRow: View {
     @StateObject private var contextMenuModel: ServiceDetailViewModel
     @State private var suppressesPrimaryAction = false
     @State private var isPreviewPresented = false
+    @State private var isRestrictionPreviewPresented = false
 
     init(
         leg: TransitConnectionLeg,
@@ -2857,12 +2858,8 @@ private struct ConnectionLegRow: View {
         let timeSpacing: CGFloat = 8
 
         return Button {
-            guard !suppressesPrimaryAction else {
-                suppressesPrimaryAction = false
-                return
-            }
             if let selection {
-                openService(selection)
+                openSelectedService(selection)
             }
         } label: {
             HStack(alignment: .top, spacing: 10) {
@@ -2930,23 +2927,9 @@ private struct ConnectionLegRow: View {
                             ReplacementBusNotice(notices: replacementNotices, showsText: showsServiceInformationText)
                                 .padding(.leading, timeWidth + timeSpacing)
                         }
-                        ForEach(Array(trafficRestrictions.enumerated()), id: \.offset) { _, restriction in
-                            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                                if !showsServiceInformationText {
-                                    Image(systemName: "exclamationmark.triangle")
-                                        .foregroundStyle(.orange)
-                                        .accessibilityHidden(true)
-                                }
-                                Text(verbatim: restriction.text)
-                            }
-                            .font(.callout.weight(.medium))
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 3)
-                            .background(
-                                TrafficRestrictionsSection.backgroundTint,
-                                in: RoundedRectangle(cornerRadius: 4)
-                            )
-                            .padding(.leading, timeWidth + timeSpacing)
+                        if !trafficRestrictions.isEmpty {
+                            trafficRestrictionNotices(trafficRestrictions, selection: selection)
+                                .padding(.leading, timeWidth + timeSpacing)
                         }
                         HStack(alignment: .firstTextBaseline, spacing: timeSpacing) {
                             Text(leg.arrivalTime)
@@ -2976,16 +2959,70 @@ private struct ConnectionLegRow: View {
                 isPresented: $isPreviewPresented
             ) {
                 if let selection {
-                    ServiceDetailView(
-                        selection: selection,
-                        client: client,
-                        showsItemDetails: showsItemDetails,
-                        showsStopNoteText: showsStopNoteText,
-                        presentation: .preview
-                    )
+                    servicePreview(for: selection)
                 }
             }
         }
         .buttonStyle(.plain)
+    }
+
+    @ViewBuilder
+    private func trafficRestrictionNotices(
+        _ restrictions: [TransitServiceInformation],
+        selection: ServiceSelection?
+    ) -> some View {
+        let notices = VStack(alignment: .leading, spacing: 3) {
+            ForEach(Array(restrictions.enumerated()), id: \.offset) { _, restriction in
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    if !showsServiceInformationText {
+                        Image(systemName: "exclamationmark.triangle")
+                            .foregroundStyle(.orange)
+                            .accessibilityHidden(true)
+                    }
+                    Text(verbatim: restriction.text)
+                }
+                .font(.callout.weight(.medium))
+                .padding(.horizontal, 6)
+                .padding(.vertical, 3)
+                .background(TrafficRestrictionsSection.backgroundTint, in: RoundedRectangle(cornerRadius: 4))
+            }
+        }
+
+        if let selection {
+            let destination = selection.openingAtTrafficRestrictions()
+            Button {
+                openSelectedService(destination)
+            } label: {
+                notices.contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .forceClickPreview(
+                size: ResultPreviewLayout.serviceSize,
+                suppressesPrimaryAction: $suppressesPrimaryAction,
+                isPresented: $isRestrictionPreviewPresented
+            ) {
+                servicePreview(for: destination)
+            }
+        } else {
+            notices
+        }
+    }
+
+    private func openSelectedService(_ selection: ServiceSelection) {
+        guard !suppressesPrimaryAction else {
+            suppressesPrimaryAction = false
+            return
+        }
+        openService(selection)
+    }
+
+    private func servicePreview(for selection: ServiceSelection) -> ServiceDetailView {
+        ServiceDetailView(
+            selection: selection,
+            client: client,
+            showsItemDetails: showsItemDetails,
+            showsStopNoteText: showsStopNoteText,
+            presentation: .preview
+        )
     }
 }

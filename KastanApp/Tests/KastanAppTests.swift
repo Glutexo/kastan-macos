@@ -6958,6 +6958,73 @@ final class KastanAppTests: XCTestCase {
         }
     }
 
+    func testClickingTrafficRestrictionTargetsTheAffectedServiceSection() throws {
+        var result = connection(id: "restriction-click")
+        result.legs = [TransitConnectionLeg(
+            name: "S4 (Os 3008)",
+            id: "vlaky:train-3008",
+            departureTime: "16:57",
+            fromStation: "Ostrava hl.n.",
+            arrivalTime: "17:31",
+            toStation: "Mošnov,Ostrava Airport",
+            serviceInformation: [TransitServiceInformation(text: "Traffic restrictions")]
+        )]
+        var openedServices: [ServiceSelection] = []
+        let card = ConnectionCard(
+            number: nil,
+            connection: result,
+            timetable: .defaultTimetable,
+            client: MockIDOSClient(),
+            isShortest: false,
+            showsConnectionBadges: false,
+            showsItemDetails: false,
+            showsServiceInformationText: false,
+            showsStopNoteText: false,
+            isPerformingAction: false,
+            timeFrameCoordinateSpace: nil,
+            openConnection: nil,
+            openService: { openedServices.append($0) },
+            performEmailAction: { _ in },
+            performCalendarAction: { _ in },
+            performPDFAction: { _ in },
+            fallbackServiceDate: nil,
+            openStationTimetable: nil,
+            openDepartures: nil
+        )
+        let frame = NSRect(x: 0, y: 0, width: 450, height: 245)
+        let hostingView = NSHostingView(rootView: card.frame(width: frame.width))
+        hostingView.frame = frame
+        let window = NSWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
+        window.contentView = hostingView
+        window.makeKeyAndOrderFront(nil)
+        hostingView.layoutSubtreeIfNeeded()
+        defer { window.orderOut(nil) }
+
+        let targets = hostingView.allDescendantViews.compactMap { $0 as? ForceClickPreviewAttachmentView }
+        XCTAssertEqual(targets.count, 2)
+        let warning = try XCTUnwrap(targets.min {
+            $0.bounds.width * $0.bounds.height < $1.bounds.width * $1.bounds.height
+        })
+        let point = warning.convert(NSPoint(x: warning.bounds.midX, y: warning.bounds.midY), to: nil)
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            let event = try XCTUnwrap(NSEvent.mouseEvent(
+                with: type,
+                location: point,
+                modifierFlags: [],
+                timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber,
+                context: nil,
+                eventNumber: 0,
+                clickCount: 1,
+                pressure: type == .leftMouseDown ? 1 : 0
+            ))
+            window.sendEvent(event)
+        }
+
+        XCTAssertEqual(openedServices.map(\.serviceID), ["vlaky:train-3008"])
+        XCTAssertTrue(openedServices.first?.opensAtTrafficRestrictions == true)
+    }
+
     func testCompactLiveDelayReservesSpaceOnlyForVisibleNonzeroOffsets() {
         func fittingWidth(for delay: String, showsLiveDelays: Bool = true) -> CGFloat {
             NSHostingView(
@@ -8327,6 +8394,75 @@ final class KastanAppTests: XCTestCase {
         )
     }
 
+    func testServiceRestrictionsAreInitiallyVisibleInTheWindowAndPreview() async throws {
+        let client = MockIDOSClient()
+        let service = IDOSServiceDetail(
+            id: "service-restriction-scroll",
+            name: "R 879 Svitava",
+            stops: (0..<36).map { index in
+                IDOSServiceStop(name: "Stop \(index)", departureTime: String(format: "12:%02d", index))
+            },
+            trafficRestrictions: [TransitConnectionInformation(text: "Engineering works between Stop 3 and Stop 4")]
+        )
+        await client.configureServiceDetail(service)
+        let selection = ServiceSelection(
+            id: service.id,
+            highlight: ServiceRouteHighlight(fromStop: "Stop 3", toStop: "Stop 4")
+        ).openingAtTrafficRestrictions()
+
+        for presentation in [ResultDetailPresentation.window, .preview] {
+            let content = Group {
+                if presentation == .preview {
+                    PresentedServicePreviewTestHost(selection: selection, client: client)
+                } else {
+                    ServiceDetailView(
+                        selection: selection,
+                        client: client,
+                        showsItemDetails: false,
+                        showsStopNoteText: false
+                    )
+                }
+            }
+            let hostingView = NSHostingView(rootView: content)
+            hostingView.frame = NSRect(x: 0, y: 0, width: 440, height: 560)
+            let window = NSWindow(
+                contentRect: hostingView.frame,
+                styleMask: .borderless,
+                backing: .buffered,
+                defer: false
+            )
+            window.contentView = hostingView
+            window.makeKeyAndOrderFront(nil)
+            defer {
+                window.childWindows?.forEach { $0.close() }
+                window.orderOut(nil)
+            }
+
+            var scrollView: NSScrollView?
+            if presentation == .preview {
+                scrollView = await waitForServicePreviewScrollView(in: window)
+            } else {
+                for _ in 0..<100 {
+                    scrollView = hostingView.allDescendantViews.compactMap { $0 as? NSScrollView }.first
+                    if scrollView != nil { break }
+                    try await Task.sleep(for: .milliseconds(10))
+                }
+            }
+            let scroll = try XCTUnwrap(scrollView)
+
+            var reachedRestrictions = false
+            for _ in 0..<100 {
+                if let document = scroll.documentView, scroll.documentVisibleRect.minY > 100,
+                   scroll.documentVisibleRect.maxY >= document.bounds.maxY - 5 {
+                    reachedRestrictions = true
+                    break
+                }
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            XCTAssertTrue(reachedRestrictions, "The \(presentation) should scroll past the route to the restriction section.")
+        }
+    }
+
     func testServicePreviewNearRouteEndKeepsTheNaturalDocumentHeight() async throws {
         let service = IDOSServiceDetail(
             id: "service-preview-natural-end",
@@ -8400,6 +8536,12 @@ final class KastanAppTests: XCTestCase {
         leg.serviceInformation = [TransitServiceInformation(text: "Omezení provozu")]
         let affected = try XCTUnwrap(ServiceSelection(leg: leg, timetable: timetable))
         XCTAssertTrue(affected.includesTrafficRestrictions)
+        let targeted = affected.openingAtTrafficRestrictions()
+        let restoredTarget = try JSONDecoder().decode(ServiceSelection.self, from: JSONEncoder().encode(targeted))
+        XCTAssertEqual(restoredTarget, targeted)
+        XCTAssertNotEqual(restoredTarget, affected)
+        XCTAssertEqual(restoredTarget.id, affected.id)
+        XCTAssertTrue(restoredTarget.opensAtTrafficRestrictions)
         XCTAssertTrue(ServiceSelection(id: affected.serviceID, timetable: timetable).includesTrafficRestrictions)
     }
 
@@ -8437,6 +8579,7 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(decoded.timetable, .defaultTimetable)
         XCTAssertEqual(decoded.dataSourceID, .idos)
         XCTAssertTrue(decoded.includesTrafficRestrictions)
+        XCTAssertFalse(decoded.opensAtTrafficRestrictions)
         XCTAssertEqual(
             decoded.id,
             AppTransitValueIdentity(

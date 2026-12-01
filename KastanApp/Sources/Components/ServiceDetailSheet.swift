@@ -322,6 +322,7 @@ struct ServiceSelection: Codable, Hashable, Identifiable {
     let highlight: ServiceRouteHighlight?
     /// IDOS scopes warnings to the searched leg. Other selections use the complete service's notices.
     private let legHasTrafficRestrictions: Bool?
+    private(set) var opensAtTrafficRestrictions = false
 
     var dataSourceID: TransitDataSourceID { timetable.dataSourceID }
     var includesTrafficRestrictions: Bool { legHasTrafficRestrictions != false }
@@ -339,13 +340,21 @@ struct ServiceSelection: Codable, Hashable, Identifiable {
         lhs.serviceID == rhs.serviceID &&
             lhs.timetable == rhs.timetable &&
             lhs.highlight == rhs.highlight &&
-            lhs.legHasTrafficRestrictions == rhs.legHasTrafficRestrictions
+            lhs.legHasTrafficRestrictions == rhs.legHasTrafficRestrictions &&
+            lhs.opensAtTrafficRestrictions == rhs.opensAtTrafficRestrictions
     }
 
     func hash(into hasher: inout Hasher) {
         hasher.combine(id)
         hasher.combine(highlight)
         hasher.combine(legHasTrafficRestrictions)
+        hasher.combine(opensAtTrafficRestrictions)
+    }
+
+    func openingAtTrafficRestrictions() -> Self {
+        var selection = self
+        selection.opensAtTrafficRestrictions = true
+        return selection
     }
 
     init(
@@ -391,6 +400,7 @@ struct ServiceSelection: Codable, Hashable, Identifiable {
         case dataSourceID
         case highlight
         case legHasTrafficRestrictions
+        case opensAtTrafficRestrictions
     }
 
     /// Restores selections saved before source identity was introduced as IDOS-backed services.
@@ -408,6 +418,7 @@ struct ServiceSelection: Codable, Hashable, Identifiable {
         }
         highlight = try container.decodeIfPresent(ServiceRouteHighlight.self, forKey: .highlight)
         legHasTrafficRestrictions = try container.decodeIfPresent(Bool.self, forKey: .legHasTrafficRestrictions)
+        opensAtTrafficRestrictions = try container.decodeIfPresent(Bool.self, forKey: .opensAtTrafficRestrictions) ?? false
     }
 
     func encode(to encoder: Encoder) throws {
@@ -417,6 +428,9 @@ struct ServiceSelection: Codable, Hashable, Identifiable {
         try container.encode(timetable.dataSourceID, forKey: .dataSourceID)
         try container.encodeIfPresent(highlight, forKey: .highlight)
         try container.encodeIfPresent(legHasTrafficRestrictions, forKey: .legHasTrafficRestrictions)
+        if opensAtTrafficRestrictions {
+            try container.encode(true, forKey: .opensAtTrafficRestrictions)
+        }
     }
 
     private static func defaultTimetable(for dataSourceID: TransitDataSourceID) -> TransitTimetable {
@@ -779,10 +793,11 @@ private struct ServiceDateFramePreferenceKey: PreferenceKey {
     }
 }
 
-/// Supplies the geometry needed to bring a searched departure toward the visible top of a route.
+/// Supplies the geometry used to position a newly opened service detail.
 private struct ServiceRouteInitialLayout: Equatable {
     var routeFrame: CGRect?
     var departureFrame: CGRect?
+    var restrictionsHeight: CGFloat?
 }
 
 private struct ServiceRouteInitialLayoutPreferenceKey: PreferenceKey {
@@ -795,6 +810,7 @@ private struct ServiceRouteInitialLayoutPreferenceKey: PreferenceKey {
         let nextValue = nextValue()
         value.routeFrame = nextValue.routeFrame ?? value.routeFrame
         value.departureFrame = nextValue.departureFrame ?? value.departureFrame
+        value.restrictionsHeight = nextValue.restrictionsHeight ?? value.restrictionsHeight
     }
 }
 
@@ -844,6 +860,9 @@ struct ServiceDetailView: View {
     static let defaultWindowWidth = minimumWindowWidth
 
     private static let scrollCoordinateSpace = "service-detail-scroll"
+    private enum ScrollTarget: Hashable {
+        case trafficRestrictions
+    }
 
     @Environment(\.openWindow) private var openWindow
     @StateObject private var model: ServiceDetailViewModel
@@ -1176,6 +1195,17 @@ struct ServiceDetailView: View {
                                 restrictions: trafficRestrictions,
                                 showsSymbolsAsText: showsStopNoteText
                             )
+                            .id(ScrollTarget.trafficRestrictions)
+                            .background {
+                                if selection.opensAtTrafficRestrictions {
+                                    GeometryReader { geometry in
+                                        Color.clear.preference(
+                                            key: ServiceRouteInitialLayoutPreferenceKey.self,
+                                            value: ServiceRouteInitialLayout(restrictionsHeight: geometry.size.height)
+                                        )
+                                    }
+                                }
+                            }
                         }
 
                         if !otherInformation.isEmpty {
@@ -1216,6 +1246,7 @@ struct ServiceDetailView: View {
                         layout: layout,
                         viewportHeight: viewport.size.height,
                         departureIndex: departureIndex,
+                        hasTrafficRestrictions: !trafficRestrictions.isEmpty,
                         proxy: proxy
                     )
                 }
@@ -1293,14 +1324,25 @@ struct ServiceDetailView: View {
         layout: ServiceRouteInitialLayout,
         viewportHeight: CGFloat,
         departureIndex: Int?,
+        hasTrafficRestrictions: Bool,
         proxy: ScrollViewProxy
     ) {
-        guard
-            !hasAppliedInitialRoutePosition,
-            !hasScheduledInitialRoutePosition,
-            let departureIndex,
-            let routeFrame = layout.routeFrame,
-            let departureFrame = layout.departureFrame
+        guard !hasAppliedInitialRoutePosition, !hasScheduledInitialRoutePosition else { return }
+
+        if selection.opensAtTrafficRestrictions && hasTrafficRestrictions {
+            guard let height = layout.restrictionsHeight, height > 0 else { return }
+            scheduleInitialScroll(
+                to: ScrollTarget.trafficRestrictions,
+                itemHeight: height,
+                viewportHeight: viewportHeight,
+                proxy: proxy
+            )
+            return
+        }
+
+        guard let departureIndex,
+              let routeFrame = layout.routeFrame,
+              let departureFrame = layout.departureFrame
         else {
             return
         }
@@ -1314,15 +1356,29 @@ struct ServiceDetailView: View {
             return
         }
 
+        scheduleInitialScroll(
+            to: departureIndex,
+            itemHeight: departureFrame.height,
+            viewportHeight: viewportHeight,
+            proxy: proxy
+        )
+    }
+
+    private func scheduleInitialScroll<ID: Hashable>(
+        to target: ID,
+        itemHeight: CGFloat,
+        viewportHeight: CGFloat,
+        proxy: ScrollViewProxy
+    ) {
         let topClearance = ServiceRouteInitialScroll.topClearance(for: presentation)
         hasScheduledInitialRoutePosition = true
         let scrollAnchor = ServiceRouteInitialScroll.anchor(
             viewportHeight: viewportHeight,
-            departureHeight: departureFrame.height,
+            departureHeight: itemHeight,
             topClearance: topClearance
         )
         ServiceRouteInitialScroll.afterWindowLayout {
-            proxy.scrollTo(departureIndex, anchor: scrollAnchor)
+            proxy.scrollTo(target, anchor: scrollAnchor)
             hasAppliedInitialRoutePosition = true
         }
     }

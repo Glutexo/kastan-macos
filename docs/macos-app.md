@@ -355,6 +355,8 @@ one ordinary provider is registered.
   printed beside a service by IDOS. In connection results, replacement bus and traffic restriction notices appear
   between the departure and arrival of the legs for which IDOS reports them. Traffic restrictions have a subtle
   orange background in results and detail windows, with an orange system warning triangle when symbols are enabled.
+  Clicking or Force Clicking a result's restriction notice opens the service detail scrolled to Traffic restrictions
+  when the provider supplies that section.
   Service symbols use semantic emoji by default and expose the complete wording to VoiceOver and on hover.
   Option-clicking an emoji opens a selectable popover with the exact phrase, regular-expression, or structural
   classifier rule that matched the IDOS wording. The popover neither repeats that wording nor substitutes the

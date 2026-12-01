@@ -2029,22 +2029,22 @@ struct ConnectionCard: View {
             if ConnectionResultsPresentation.showsRouteSummary(for: connection) {
                 ViewThatFits(in: .horizontal) {
                     HStack {
-                        Text(connection.departureStation)
+                        StopNamePresentation.text(connection.departureStation)
                             .fixedSize(horizontal: true, vertical: false)
                         Spacer()
                         Image(systemName: "arrow.right")
                             .foregroundStyle(.secondary)
                         Spacer()
-                        Text(connection.arrivalStation)
+                        StopNamePresentation.text(connection.arrivalStation)
                             .fixedSize(horizontal: true, vertical: false)
                     }
 
                     VStack(alignment: .leading, spacing: 5) {
-                        Text(connection.departureStation)
+                        StopNamePresentation.text(connection.departureStation)
                         HStack(spacing: 6) {
                             Image(systemName: "arrow.down")
                                 .foregroundStyle(.secondary)
-                            Text(connection.arrivalStation)
+                            StopNamePresentation.text(connection.arrivalStation)
                         }
                     }
                 }
@@ -2926,7 +2926,7 @@ private struct ConnectionLegRow: View {
                             Text(leg.departureTime)
                                 .font(.body.bold().monospacedDigit())
                                 .frame(width: timeWidth, alignment: .leading)
-                            Text(leg.fromStation)
+                            StopNamePresentation.text(leg.fromStation)
                         }
                         if !replacementNotices.isEmpty {
                             ReplacementBusNotice(notices: replacementNotices, showsText: showsServiceInformationText)
@@ -2940,7 +2940,7 @@ private struct ConnectionLegRow: View {
                             Text(leg.arrivalTime)
                                 .font(.body.bold().monospacedDigit())
                                 .frame(width: timeWidth, alignment: .leading)
-                            Text(leg.toStation)
+                            StopNamePresentation.text(leg.toStation)
                         }
                     }
                     if let metadata = ResultMetadata.connectionLeg(

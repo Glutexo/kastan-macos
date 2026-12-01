@@ -576,7 +576,7 @@ struct StationTimetablesView: View {
                                     )
                                 VStack(alignment: .leading, spacing: 2) {
                                     HStack(alignment: .firstTextBaseline, spacing: 4) {
-                                        Text(stop.name)
+                                        StopNamePresentation.text(stop.name)
                                         StopNoteSymbols(values: notePresentation.symbols)
                                         CompactStopMetadata(values: compactMetadata)
                                     }

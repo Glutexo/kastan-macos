@@ -6130,6 +6130,25 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(anchor.y, 0.25, accuracy: 0.000_001)
     }
 
+    func testBilingualStopNamesStyleThePolishNameInsideParentheses() throws {
+        for name in ["Český Těšín (Czeski Cieszyn)", "Třinec centrum (Trzyniec Centrum)", "Návsí (Nawsie)"] {
+            let presented = StopNamePresentation.attributedName(name)
+            let alternate = try XCTUnwrap(presented.runs.last)
+            let nameStart = try XCTUnwrap(name.lastIndex(of: "("))
+
+            XCTAssertEqual(String(presented.characters), name)
+            XCTAssertEqual(String(presented[alternate.range].characters), String(name[nameStart...]))
+            XCTAssertEqual(alternate.swiftUI.font, .callout)
+            XCTAssertEqual(alternate.swiftUI.foregroundColor, .secondary)
+            XCTAssertNil(presented.runs.first?.swiftUI.font)
+            XCTAssertNil(presented.runs.first?.swiftUI.foregroundColor)
+        }
+
+        for name in ["Karviná hl.n.", "Praha (Letiště Václava Havla)", "Návsí (MHD)", "Čadca (Nawsie)"] {
+            XCTAssertEqual(StopNamePresentation.attributedName(name), AttributedString(name))
+        }
+    }
+
     func testRenderedServiceStopAlignsItsMarkerAndTitleWithoutDetails() throws {
         let row = ServiceStopRow(
             stop: IDOSServiceStop(name: "Ostrava střed", departureTime: "15:24"),

@@ -437,7 +437,7 @@ private struct DepartureRow: View {
                                 showsText: false
                             )
                         }
-                        Text("→ \(departure.destination)")
+                        Text("→ \(StopNamePresentation.text(departure.destination))")
                     }
                     if showsServiceInformationText {
                         ServiceInformationSummary(

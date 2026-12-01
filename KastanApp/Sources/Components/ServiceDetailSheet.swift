@@ -1564,7 +1564,7 @@ struct ServiceStopRow: View {
             VStack(alignment: .leading, spacing: ServiceStopTimelineLayout.metadataSpacing) {
                 HStack(alignment: .firstTextBaseline) {
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
-                        Text(stop.name)
+                        StopNamePresentation.text(stop.name)
                         StopNoteSymbols(values: notePresentation.symbols)
                         CompactStopMetadata(values: compactMetadata)
                     }

@@ -1499,6 +1499,48 @@ struct AdaptiveConnectionPlatform: View {
     }
 }
 
+/// Styles confirmed alternate names in the combined stop names supplied by IDOS.
+enum StopNamePresentation {
+    private static let bilingualNames = Set([
+        "Bocanovice (Boconowice)",
+        "Bystřice (Bystrzyca)",
+        "Český Těšín (Czeski Cieszyn)",
+        "Chotěbuz (Kocobędz)",
+        "Hrádek (Gródek)",
+        "Mosty u Jablunkova (Mosty koło Jabłonkowa)",
+        "Mosty u Jablunkova zastávka (Mosty koło Jabłonkowa przystanek)",
+        "Návsí (Nawsie)",
+        "Ropice (Ropica)",
+        "Ropice zastávka (Ropica przystanek)",
+        "Ropice-Zálesí (Ropica-Zalesie)",
+        "Třinec (Trzyniec)",
+        "Třinec centrum (Trzyniec centrum)",
+        "Třinec-Konská (Trzyniec-Końska)",
+        "Vendryně (Wędrynia)",
+    ].map(normalized))
+
+    static func text(_ name: String) -> Text {
+        Text(attributedName(name))
+    }
+
+    static func attributedName(_ name: String) -> AttributedString {
+        var result = AttributedString(name)
+        guard name.hasSuffix(")"),
+              bilingualNames.contains(normalized(name)),
+              let suffixStart = name.lastIndex(of: "("),
+              let range = result.range(of: String(name[suffixStart...]), options: .backwards)
+        else { return result }
+
+        result[range].swiftUI.font = .callout
+        result[range].swiftUI.foregroundColor = .secondary
+        return result
+    }
+
+    private static func normalized(_ name: String) -> String {
+        name.split(whereSeparator: \.isWhitespace).joined(separator: " ").lowercased()
+    }
+}
+
 /// Keeps the signed delay beside the service name when the full badge is hidden.
 struct CompactLiveDelay: View {
     @Environment(\.showsLiveDelays) private var showsLiveDelays

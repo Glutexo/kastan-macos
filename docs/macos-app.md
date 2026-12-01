@@ -398,6 +398,9 @@ one ordinary provider is registered.
   opens the identical compact complete-route preview at the detail view's minimum supported width. An ordinary
   service click opens the selected service's detail window, including while
   another service-detail window is already open.
+- In route stops and search results, documented Czech–Polish station-name pairs show the Polish name in smaller,
+  secondary text inside the parentheses, as in `Český Těšín (Czeski Cieszyn)`.
+  [Documentation of bilingual station names](https://dokumenty.osu.cz/ff/journals/studiaslavica/28-1/SS_24-1_Drapa.pdf#page=5).
 - Connection and service detail windows and their Force Click previews show Traffic restrictions above the general
   information when IDOS publishes a description. The section is visible immediately and keeps the original wording
   and clickable links to the provider's notices. A trailing list of linked sections appears as indented bullets,

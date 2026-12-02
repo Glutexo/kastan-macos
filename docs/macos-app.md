@@ -341,7 +341,8 @@ one ordinary provider is registered.
   IDOS's typical departure or arrival punctuality appears next to the service name as a green history symbol for
   usually on-time services or a yellow one for usually delayed services. Hovering the symbol or using VoiceOver
   reveals the wording. Replace symbols with text shows that wording in the same color. Clicking from a connection
-  or its service detail opens the available daily departure and arrival delays for the selected leg.
+  or its service detail opens the available daily departure and arrival delays for the selected leg. The question-mark
+  button in that report opens Source of delay data in the macOS Help Viewer.
   The View menu's Show current delays setting is on initially and persists across launches.
   It controls current status in connection results, complete-connection views, station boards, and service routes.
   In result rows with Show item details off, nonzero offsets appear beside the service name, for example
@@ -509,7 +510,7 @@ one ordinary provider is registered.
   service details, and service position reports spell out the month, as in `1. prosince 2026`.
 - An app-information window describing the data source and linking to IDOS, its terms, and the Kaštan repository.
 - An Apple Help book in Czech and English, available from the Help menu. On every page the sidebar lists the
-  introduction, About the service position, and Train position by SMS, with the current page highlighted.
+  introduction, About the service position, Train position by SMS, and Source of delay data, with the current page highlighted.
   The introduction shows the installed version, describes the data source, and explains how holding Option reveals
   additional actions. It includes the same links to IDOS, its terms, and the Kaštan repository as the Help menu.
 

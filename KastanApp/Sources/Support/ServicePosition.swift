@@ -355,9 +355,21 @@ private struct ServiceDelayHistoryPopover: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Delay history")
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text("Delay history")
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+                let topic = ServicePositionHelpTopic.delayDataSource
+                Button {
+                    topic.open()
+                } label: {
+                    Label(topic.title, systemImage: topic.systemImage)
+                        .labelStyle(.iconOnly)
+                }
+                .buttonStyle(.borderless)
+                .help(Text(topic.title))
+            }
             switch state {
             case .loaded(let history?):
                 historyTable(history)
@@ -423,23 +435,31 @@ private struct ServiceDelayHistoryPopover: View {
     }
 }
 
-/// Identifies the two Help Viewer articles available from the position report.
+/// Identifies Help Viewer articles linked from position and delay reports.
 enum ServicePositionHelpTopic: String {
     case position = "service-position"
     case sms = "train-position-sms"
+    case delayDataSource = "delay-data-source"
 
     var title: LocalizedStringKey {
         switch self {
         case .position: "About the service position"
         case .sms: "Train position by SMS"
+        case .delayDataSource: "Source of delay data"
         }
     }
 
     var systemImage: String {
         switch self {
-        case .position: "questionmark.circle"
+        case .position, .delayDataSource: "questionmark.circle"
         case .sms: "iphone"
         }
+    }
+
+    @MainActor
+    func open() {
+        let book = Bundle.main.object(forInfoDictionaryKey: "CFBundleHelpBookName") as? String
+        NSHelpManager.shared.openHelpAnchor(rawValue, inBook: book)
     }
 }
 
@@ -461,10 +481,7 @@ private struct ServicePositionPopover: View {
                     primaryAction: ServicePositionHelpTopic.position,
                     alternateAction: .sms,
                     title: { $0.title },
-                    perform: { topic in
-                        let book = Bundle.main.object(forInfoDictionaryKey: "CFBundleHelpBookName") as? String
-                        NSHelpManager.shared.openHelpAnchor(topic.rawValue, inBook: book)
-                    }
+                    perform: { $0.open() }
                 ) { topic in
                     Image(systemName: topic.systemImage)
                 }

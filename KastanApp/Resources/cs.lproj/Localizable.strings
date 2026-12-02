@@ -51,6 +51,7 @@
 "Departure tends to be delayed" = "Odjezd bývá zpožděn";
 "Departure tends to be on time" = "Odjezd bývá včas";
 "Delay history" = "Historie zpoždění";
+"Source of delay data" = "Zdroj údajů o zpoždění";
 "Show delay history" = "Zobrazit historii zpoždění";
 "Departure delay" = "Zpoždění na odjezdu";
 "Arrival delay" = "Zpoždění na příjezdu";

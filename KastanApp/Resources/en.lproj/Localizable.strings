@@ -51,6 +51,7 @@
 "Departure tends to be delayed" = "Departure tends to be delayed";
 "Departure tends to be on time" = "Departure tends to be on time";
 "Delay history" = "Delay history";
+"Source of delay data" = "Source of delay data";
 "Show delay history" = "Show delay history";
 "Departure delay" = "Departure delay";
 "Arrival delay" = "Arrival delay";

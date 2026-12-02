@@ -102,7 +102,7 @@ final class KastanAppTests: XCTestCase {
     func testViewMenuOffersPersistentResultPresentationSettings() throws {
         let badgeTitle = AppLocalization.string("Show connection badges")
         let detailsTitle = AppLocalization.string("Show item details")
-        let liveDelaysTitle = AppLocalization.string("Show current delays")
+        let liveDelaysTitle = AppLocalization.string("Show delay information")
         let alternatingRowsTitle = AppLocalization.string("Show alternating row backgrounds")
         let symbolTextTitle = AppLocalization.string("Replace symbols with text")
         let menus = try XCTUnwrap(NSApplication.shared.mainMenu).items
@@ -168,7 +168,7 @@ final class KastanAppTests: XCTestCase {
             [
                 "Show alternating row backgrounds",
                 "Show connection badges",
-                "Show current delays",
+                "Show delay information",
                 "Show item details",
                 "Replace symbols with text",
             ].map {
@@ -177,7 +177,7 @@ final class KastanAppTests: XCTestCase {
             [
                 "Střídat barvy pozadí řádků",
                 "Zobrazit štítky spojení",
-                "Zobrazit aktuální zpoždění",
+                "Zobrazit údaje o zpoždění",
                 "Zobrazit podrobnosti položek",
                 "Nahradit symboly textem",
             ]
@@ -186,7 +186,7 @@ final class KastanAppTests: XCTestCase {
             [
                 "Show alternating row backgrounds",
                 "Show connection badges",
-                "Show current delays",
+                "Show delay information",
                 "Show item details",
                 "Replace symbols with text",
             ].map {
@@ -195,7 +195,7 @@ final class KastanAppTests: XCTestCase {
             [
                 "Show alternating row backgrounds",
                 "Show connection badges",
-                "Show current delays",
+                "Show delay information",
                 "Show item details",
                 "Replace symbols with text",
             ]
@@ -7253,6 +7253,22 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(fittingWidth(for: "Current delay of 23 minutes", showsLiveDelays: false), 0)
         XCTAssertEqual(fittingWidth(for: "Currently no delay"), 0)
         XCTAssertEqual(fittingWidth(for: "Departure tends to be delayed"), 0)
+    }
+
+    func testDelayHistoryIndicatorFollowsDelayVisibilityInBothPresentations() {
+        func fittingWidth(showsDelayInformation: Bool, showsSymbolsAsText: Bool) -> CGFloat {
+            let indicator = DelayHistoryIndicator(
+                punctuality: ResultMetadata.punctuality("Departure tends to be delayed"),
+                showsSymbolsAsText: showsSymbolsAsText
+            )
+            return NSHostingView(rootView: indicator.environment(\.showsLiveDelays, showsDelayInformation))
+                .fittingSize.width
+        }
+
+        for showsSymbolsAsText in [false, true] {
+            XCTAssertGreaterThan(fittingWidth(showsDelayInformation: true, showsSymbolsAsText: showsSymbolsAsText), 0)
+            XCTAssertEqual(fittingWidth(showsDelayInformation: false, showsSymbolsAsText: showsSymbolsAsText), 0)
+        }
     }
 
     func testEstimatedTimesApplyOnlyNonzeroLiveOffsetsAndWrapAtMidnight() {

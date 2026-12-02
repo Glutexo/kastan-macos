@@ -856,7 +856,7 @@ enum ResultItemDetailsPreference {
     static let defaultValue = false
 }
 
-/// Keeps current service status visible by default and lets the View menu hide it app-wide.
+/// Keeps current status and delay history visible by default and lets the View menu hide them app-wide.
 enum LiveDelayPreference {
     static let storageKey = "showsLiveDelays"
     static let defaultValue = true
@@ -1595,6 +1595,7 @@ struct LiveDelayBadge: View {
 
 /// Shows observed punctuality as a compact history symbol beside the service name.
 struct DelayHistoryIndicator: View {
+    @Environment(\.showsLiveDelays) private var showsLiveDelays
     @Environment(\.colorScheme) private var colorScheme
     let punctuality: ResultMetadata.Punctuality?
     let showsSymbolsAsText: Bool
@@ -1602,7 +1603,7 @@ struct DelayHistoryIndicator: View {
     var suppressesPrimaryAction: Binding<Bool>?
 
     var body: some View {
-        if let punctuality, punctuality.isHistorical {
+        if showsLiveDelays, let punctuality, punctuality.isHistorical {
             ServicePositionLink(position: position, suppressesPrimaryAction: suppressesPrimaryAction, showsHistory: true) {
                 Group {
                     if showsSymbolsAsText {

@@ -929,7 +929,7 @@ struct ServiceDetailView: View {
         return value?.isLive == true ? value : nil
     }
     private var showsPunctualityHeader: Bool {
-        livePunctuality != nil || selection.punctuality?.isHistorical == true
+        showsLiveDelays && (livePunctuality != nil || selection.punctuality?.isHistorical == true)
     }
     private let presentation: ResultDetailPresentation
     private let showsItemDetails: Bool

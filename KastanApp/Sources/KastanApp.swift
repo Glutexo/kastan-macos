@@ -1477,7 +1477,7 @@ struct AppSectionCommands: Commands {
                 Label("Show item details", systemImage: "info.circle")
             }
             Toggle(isOn: $showsLiveDelays) {
-                Label("Show current delays", systemImage: "clock")
+                Label("Show delay information", systemImage: "clock")
             }
             Toggle(isOn: $showsAlternatingRowBackgrounds) {
                 Label(

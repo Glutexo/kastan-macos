@@ -346,8 +346,9 @@ one ordinary provider is registered.
   reveals the wording. Replace symbols with text shows that wording in the same color. Clicking from a connection
   or its service detail opens the available daily departure and arrival delays for the selected leg. The question-mark
   button in that report opens Source of delay data in the Kaštan Help window.
-  The View menu's Show current delays setting is on initially and persists across launches.
-  It controls current status in connection results, complete-connection views, station boards, and service routes.
+  The View menu's Show delay information setting is on initially and persists across launches.
+  It controls current status, estimated times, and delay history indicators in connection results, complete-connection
+  views, station boards, and service routes.
   In result rows with Show item details off, nonzero offsets appear beside the service name, for example
   `+23 m` for a delay or `−3 m` for an early service. Hovering the value and VoiceOver reveal the full localized
   status. With Show item details on, a full badge shows the localized status, including when the service is currently

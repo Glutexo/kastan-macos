@@ -7271,6 +7271,31 @@ final class KastanAppTests: XCTestCase {
         }
     }
 
+    func testFullDelayBadgeIncludesTheHistoricalWordingInTheServiceHeader() {
+        let punctuality = ResultMetadata.punctuality("Departure tends to be delayed")
+        let indicator = DelayHistoryIndicator(punctuality: punctuality, showsSymbolsAsText: false)
+        let iconWidth = NSHostingView(rootView: indicator).fittingSize.width
+
+        func fittingWidth(includesHistory: Bool, showsSymbolsAsText: Bool, showsDelayInformation: Bool = true) -> CGFloat {
+            let badge = DelayBadge(
+                punctuality: punctuality,
+                showsSymbolsAsText: showsSymbolsAsText,
+                includesHistory: includesHistory
+            )
+            return NSHostingView(rootView: badge.environment(\.showsLiveDelays, showsDelayInformation))
+                .fittingSize.width
+        }
+
+        XCTAssertEqual(fittingWidth(includesHistory: false, showsSymbolsAsText: false), 0)
+        for showsSymbolsAsText in [false, true] {
+            XCTAssertGreaterThan(fittingWidth(includesHistory: true, showsSymbolsAsText: showsSymbolsAsText), iconWidth)
+            XCTAssertEqual(
+                fittingWidth(includesHistory: true, showsSymbolsAsText: showsSymbolsAsText, showsDelayInformation: false),
+                0
+            )
+        }
+    }
+
     func testEstimatedTimesApplyOnlyNonzeroLiveOffsetsAndWrapAtMidnight() {
         let delayed = ResultMetadata.punctuality("Current delay of 23 minutes")
         let early = ResultMetadata.punctuality("Aktuální zpoždění −3 minuty")
@@ -7517,7 +7542,7 @@ final class KastanAppTests: XCTestCase {
                     Text("LE 1258").frame(width: 100)
                     Group {
                         if showsDetails {
-                            LiveDelayBadge(
+                            DelayBadge(
                                 punctuality: punctuality,
                                 showsSymbolsAsText: false,
                                 position: position,

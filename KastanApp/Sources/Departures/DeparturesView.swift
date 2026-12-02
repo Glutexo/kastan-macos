@@ -453,7 +453,7 @@ private struct DepartureRow: View {
                         )
                     }
                     if showsItemDetails {
-                        LiveDelayBadge(
+                        DelayBadge(
                             punctuality: punctuality,
                             showsSymbolsAsText: showsServiceInformationText,
                             position: position,

@@ -1563,22 +1563,27 @@ struct CompactLiveDelay: View {
     }
 }
 
-/// Shows the full current service status in the detailed presentation.
-struct LiveDelayBadge: View {
+/// Shows the full punctuality wording in a tinted badge, including history when requested by a detail header.
+struct DelayBadge: View {
     @Environment(\.showsLiveDelays) private var showsLiveDelays
     @Environment(\.colorScheme) private var colorScheme
     let punctuality: ResultMetadata.Punctuality?
     let showsSymbolsAsText: Bool
+    var includesHistory = false
     var position: IDOSServicePositionRequest?
     var suppressesPrimaryAction: Binding<Bool>?
 
     var body: some View {
-        if showsLiveDelays, let punctuality, punctuality.isLive {
+        if showsLiveDelays, let punctuality, punctuality.isLive || (includesHistory && punctuality.isHistorical) {
             let color = punctuality.tint(for: colorScheme)
-            ServicePositionLink(position: position, suppressesPrimaryAction: suppressesPrimaryAction) {
+            ServicePositionLink(
+                position: position,
+                suppressesPrimaryAction: suppressesPrimaryAction,
+                showsHistory: punctuality.isHistorical
+            ) {
                 HStack(spacing: 4) {
                     if !showsSymbolsAsText {
-                        Image(systemName: "clock")
+                        Image(systemName: punctuality.isHistorical ? "clock.arrow.circlepath" : "clock")
                             .accessibilityHidden(true)
                     }
                     Text(verbatim: punctuality.text)

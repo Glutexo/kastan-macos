@@ -356,10 +356,10 @@ one ordinary provider is registered.
   running and delays up to five minutes. Delays of 6–15 minutes are yellow, 16–30 minutes orange and longer
   delays red. A nonzero offset also adds a smaller estimate next to each scheduled departure or arrival time
   for that service. Connection summaries use the offset of the service at each endpoint, and the time range stays
-  visible as you scroll through the complete connection. Service route
-  windows and previews always use the full badge for the selected run's available current status. The badge stays
-  beside the date at the top as you scroll through the stops, regardless of Show item details.
-  The system clock icon accompanies the badge text when symbols are enabled. Clicking either live delay presentation
+  visible as you scroll through the complete connection. Service route windows and previews show the full wording in
+  a tinted badge for the selected run's current status or delay history statistic. The badge stays beside the date
+  at the top as you scroll through the stops, regardless of Show item details.
+  The clock or history icon accompanies the badge text when symbols are enabled. Clicking either live delay presentation
   for an IDOS service opens its position report. Force Clicking anywhere on the service row, including the delay,
   opens only the service preview. The route appears in the position report heading, above the last reported station,
   scheduled and actual times, and the current delay when IDOS supplies them. The question-mark button opens the
@@ -584,16 +584,16 @@ make source-zip
 ```
 
 Plain `make` is equivalent to `make dist` and creates both downloads. The artifact names use the app's current
-marketing version and are written to `dist/`. For version `0.11.10`,
-`make dmg` creates `kastan-0.11.10-macos.dmg` with a Release build stored as `Kastan.app` and displayed as `Kaštan`
+marketing version and are written to `dist/`. For version `0.11.11`,
+`make dmg` creates `kastan-0.11.11-macos.dmg` with a Release build stored as `Kastan.app` and displayed as `Kaštan`
 for both Apple Silicon and Intel Macs. The image also contains an Applications shortcut. Xcode gives this local
 build an ad-hoc signature that preserves the app sandbox and hardened runtime, but it is not signed with an Apple
 Developer ID or notarized.
 Gatekeeper can therefore require the user to explicitly approve the first launch; a seamless public download
 requires a Developer ID certificate and Apple notarization outside this workflow.
 
-`make source-zip` creates `kastan-0.11.10-source.zip` from the current Git `HEAD`. The archive has a top-level
-`kastan-0.11.10/` directory and contains the tracked app sources, documentation, and lockfile for the Swift library dependency.
+`make source-zip` creates `kastan-0.11.11-source.zip` from the current Git `HEAD`. The archive has a top-level
+`kastan-0.11.11/` directory and contains the tracked app sources, documentation, and lockfile for the Swift library dependency.
 It intentionally excludes uncommitted changes, Git metadata, dependency caches, and build or distribution artifacts.
 To keep the two downloads aligned, `make dist` requires a clean Git worktree before it creates either artifact.
 The individual `make dmg` target can still package an app with local changes during development.

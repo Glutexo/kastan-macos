@@ -1038,20 +1038,12 @@ struct ServiceDetailView: View {
                             if let date = service.date {
                                 serviceDateLabel(date)
                             }
-                            let position = IDOSServicePositionRequest(selection: selection, client: client)
-                            if let livePunctuality {
-                                LiveDelayBadge(
-                                    punctuality: livePunctuality,
-                                    showsSymbolsAsText: showsStopNoteText,
-                                    position: position
-                                )
-                            } else {
-                                DelayHistoryIndicator(
-                                    punctuality: selection.punctuality,
-                                    showsSymbolsAsText: showsStopNoteText,
-                                    position: position
-                                )
-                            }
+                            DelayBadge(
+                                punctuality: livePunctuality ?? selection.punctuality,
+                                showsSymbolsAsText: showsStopNoteText,
+                                includesHistory: true,
+                                position: IDOSServicePositionRequest(selection: selection, client: client)
+                            )
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 24)

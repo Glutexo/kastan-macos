@@ -21,44 +21,102 @@
         <h2>Route and means of transport</h2>
         <dl>
             <dt>Via</dt>
-            <dd>Enter a place the connection must pass through. If you select <strong>Olomouc hl.n.</strong> from the suggestions when searching from Ostrava to Prague, the results will go through that station.</dd>
+            <dd>Enter a place the connection must pass through.
+                <figure class="help-example">
+                    <figcaption><img class="help-example-icon" src="../help-tip-lightbulb.png" alt=""> Example</figcaption>
+                    <p class="help-example-input">From <kbd>Ostrava hl.n.</kbd></p>
+                    <p class="help-example-input">To <kbd>Praha hl.n.</kbd></p>
+                    <p class="help-example-input">Via <kbd>Olomouc hl.n.</kbd></p>
+                    <p>Select Olomouc hl.n. from the suggestions. The results will go through that station.</p>
+                </figure>
+            </dd>
             <dt>Means of transport</dt>
-            <dd>Use <strong>only</strong> to allow selected modes or <strong>exclude</strong> to leave them out. In <strong>Prague + PID</strong>, add one row for <strong>metro</strong> and another for <strong>tram</strong>. With <strong>only</strong>, the search can use both modes. Switching to <strong>exclude</strong> rules out both metro and trams at once.</dd>
+            <dd>Use <strong>only</strong> to allow selected modes or <strong>exclude</strong> to leave them out.
+                <figure class="help-example">
+                    <figcaption><img class="help-example-icon" src="../help-tip-lightbulb.png" alt=""> Example</figcaption>
+                    <p class="help-example-input">Timetable <kbd>Prague + PID</kbd></p>
+                    <p class="help-example-input">First row <kbd>only</kbd> <kbd>metro</kbd></p>
+                    <p class="help-example-input">Second row <kbd>only</kbd> <kbd>tram</kbd></p>
+                    <p>The search can use both metro and trams. Switching to <strong>exclude</strong> rules out both modes at once.</p>
+                </figure>
+            </dd>
         </dl>
 
         <h2>Transfers and walking</h2>
         <dl>
             <dt>Transfers</dt>
             <dd>Set the maximum number of transfers and the time allowed for each transfer. Add a separate row for each condition.
-                <ul>
-                    <li><strong>Maximum number → 1</strong> allows direct journeys and journeys with one transfer.</li>
-                    <li><strong>Minimum time → 10 minutes</strong> requires at least ten minutes for each transfer. <strong>Standard</strong> uses the usual time for that transfer.</li>
-                    <li><strong>Maximum time → 30 minutes</strong> limits the wait at each transfer to half an hour.</li>
-                </ul>
+                <figure class="help-example">
+                    <figcaption><img class="help-example-icon" src="../help-tip-lightbulb.png" alt=""> Example</figcaption>
+                    <p class="help-example-input">Maximum number <kbd>1</kbd></p>
+                    <p>Allows direct journeys and journeys with one transfer.</p>
+                    <p class="help-example-input">Minimum time <kbd>10 minutes</kbd></p>
+                    <p>Requires at least ten minutes for each transfer. <strong>Standard</strong> uses the usual time for that transfer.</p>
+                    <p class="help-example-input">Maximum time <kbd>30 minutes</kbd></p>
+                    <p>Limits the wait at each transfer to half an hour.</p>
+                </figure>
             </dd>
             <dt>Direct connections only</dt>
-            <dd>Select the checkbox next to Journey options or set the <strong>Maximum number</strong> of transfers to <strong>0</strong>. A search from Prague to Brno will then show only journeys without transfers. You can also show the checkbox by holding <kbd>⌥ Option</kbd>. Turning on direct connections clears any transfer-time conditions.</dd>
+            <dd>Select the checkbox next to Journey options or set the <strong>Maximum number</strong> of transfers to <strong>0</strong>. You can also show the checkbox by holding <kbd>⌥ Option</kbd>. Turning on direct connections clears any transfer-time conditions.
+                <figure class="help-example">
+                    <figcaption><img class="help-example-icon" src="../help-tip-lightbulb.png" alt=""> Example</figcaption>
+                    <p class="help-example-input">From <kbd>Praha hl.n.</kbd></p>
+                    <p class="help-example-input">To <kbd>Brno hl.n.</kbd></p>
+                    <p class="help-example-input">Select <kbd>Direct connections only</kbd></p>
+                    <p>The results will show only journeys without transfers.</p>
+                </figure>
+            </dd>
             <dt>Walking distances</dt>
             <dd>Use separate rows to combine a time limit with rules for walking between stops.
-                <ul>
-                    <li><strong>Maximum distance to walk → 10 minutes</strong> limits a walk between stops to ten minutes.</li>
-                    <li><strong>Maximum distance to walk, if there is Urban Public Transport available → 5 minutes</strong> sets a separate five-minute limit where urban public transport is available.</li>
-                    <li><strong>on foot between stops → only during transfers</strong> allows walking between services. <strong>also at the beginning/end of journey</strong> lets you walk before the first service and after the last one as well.</li>
-                    <li><strong>between stops of the same name → only stops of the same name</strong> allows walking between stops that share a name. <strong>between any stops</strong> also allows walking between stops with different names.</li>
-                </ul>
+                <figure class="help-example">
+                    <figcaption><img class="help-example-icon" src="../help-tip-lightbulb.png" alt=""> Example</figcaption>
+                    <p class="help-example-input">Maximum distance to walk <kbd>10 minutes</kbd></p>
+                    <p>Limits a walk between stops to ten minutes.</p>
+                    <p class="help-example-input">Maximum distance to walk, if there is Urban Public Transport available <kbd>5 minutes</kbd></p>
+                    <p>Sets a five-minute limit where urban public transport is available.</p>
+                    <p class="help-example-input">on foot between stops <kbd>only during transfers</kbd></p>
+                    <p>Allows walking between services. <strong>also at the beginning/end of journey</strong> lets you walk before the first service and after the last one as well.</p>
+                    <p class="help-example-input">between stops of the same name <kbd>only stops of the same name</kbd></p>
+                    <p>Allows walking between stops that share a name. <strong>between any stops</strong> also allows walking between stops with different names.</p>
+                </figure>
             </dd>
         </dl>
 
         <h2>Additional parameters</h2>
         <dl>
             <dt>Only connections</dt>
-            <dd>Depending on the timetable, you can require wheelchair accessibility, low-floor vehicles, bicycle transport, connections for passengers with children, or trains without compulsory reservations. In <strong>Trains + Buses</strong>, <strong>Connections for passengers with bicycles (trains + buses)</strong> limits results to services that carry bicycles. <strong>With beds/couchettes</strong> and <strong>Without beds/couchettes</strong> let you require or exclude beds and couchettes.</dd>
+            <dd>Depending on the timetable, you can require wheelchair accessibility, low-floor vehicles, bicycle transport, connections for passengers with children, or trains without compulsory reservations. <strong>With beds/couchettes</strong> and <strong>Without beds/couchettes</strong> let you require or exclude beds and couchettes.
+                <figure class="help-example">
+                    <figcaption><img class="help-example-icon" src="../help-tip-lightbulb.png" alt=""> Example</figcaption>
+                    <p class="help-example-input">Timetable <kbd>Trains + Buses</kbd></p>
+                    <p class="help-example-input">Only connections <kbd>Connections for passengers with bicycles (trains + buses)</kbd></p>
+                    <p>The results will include only services that carry bicycles.</p>
+                </figure>
+            </dd>
             <dt>Prefer</dt>
-            <dd>Give preference to busy routes or trains instead of buses. With <strong>trains instead of buses</strong>, the search favors trains and can still return suitable buses.</dd>
+            <dd>Give preference to busy routes or trains instead of buses.
+                <figure class="help-example">
+                    <figcaption><img class="help-example-icon" src="../help-tip-lightbulb.png" alt=""> Example</figcaption>
+                    <p class="help-example-input">Prefer <kbd>trains instead of buses</kbd></p>
+                    <p>The search favors trains and can still return suitable buses.</p>
+                </figure>
+            </dd>
             <dt>Carrier</dt>
-            <dd>Enter one carrier name per row. For example, <strong>only → České dráhy</strong> allows services from that carrier. Choose <strong>exclude</strong> to leave its services out.</dd>
+            <dd>Enter one carrier name per row.
+                <figure class="help-example">
+                    <figcaption><img class="help-example-icon" src="../help-tip-lightbulb.png" alt=""> Example</figcaption>
+                    <p class="help-example-input">Carrier <kbd>only</kbd> <kbd>České dráhy</kbd></p>
+                    <p>The search allows services from České dráhy. Choose <strong>exclude</strong> to leave its services out.</p>
+                </figure>
+            </dd>
             <dt>Line</dt>
-            <dd>Enter one line number or name per row. For example, <strong>exclude → R19</strong> leaves out services on line R19. You can allow or exclude lines independently of carriers.</dd>
+            <dd>Enter one line number or name per row. You can allow or exclude lines independently of carriers.
+                <figure class="help-example">
+                    <figcaption><img class="help-example-icon" src="../help-tip-lightbulb.png" alt=""> Example</figcaption>
+                    <p class="help-example-input">Line <kbd>exclude</kbd> <kbd>R19</kbd></p>
+                    <p>The search leaves out services on line R19.</p>
+                </figure>
+            </dd>
         </dl>
     </main>
 </body>

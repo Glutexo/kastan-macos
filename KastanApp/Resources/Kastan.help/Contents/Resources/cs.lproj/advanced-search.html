@@ -21,44 +21,102 @@
         <h2>Trasa a dopravní prostředek</h2>
         <dl>
             <dt>Přes</dt>
-            <dd>Zadejte místo, kterým má spojení vést. Pokud při hledání z Ostravy do Prahy vyberete z našeptávače <strong>Olomouc hl.n.</strong>, výsledky povedou přes tuto stanici.</dd>
+            <dd>Zadejte místo, kterým má spojení vést.
+                <figure class="help-example">
+                    <figcaption><img class="help-example-icon" src="../help-tip-lightbulb.png" alt=""> Příklad</figcaption>
+                    <p class="help-example-input">Odkud <kbd>Ostrava hl.n.</kbd></p>
+                    <p class="help-example-input">Kam <kbd>Praha hl.n.</kbd></p>
+                    <p class="help-example-input">Přes <kbd>Olomouc hl.n.</kbd></p>
+                    <p>Olomouc hl.n. vyberte z našeptávače. Výsledky povedou přes tuto stanici.</p>
+                </figure>
+            </dd>
             <dt>Dopravní prostředek</dt>
-            <dd>Pomocí <strong>pouze</strong> povolíte vybrané druhy dopravy a pomocí <strong>vynechat</strong> je vyloučíte. V jízdním řádu <strong>Praha + PID</strong> přidejte jeden řádek pro <strong>metro</strong> a druhý pro <strong>tramvaj</strong>. S volbou <strong>pouze</strong> může hledání použít oba druhy dopravy. Přepnutím na <strong>vynechat</strong> vyloučíte metro i tramvaje najednou.</dd>
+            <dd>Pomocí <strong>pouze</strong> povolíte vybrané druhy dopravy a pomocí <strong>vynechat</strong> je vyloučíte.
+                <figure class="help-example">
+                    <figcaption><img class="help-example-icon" src="../help-tip-lightbulb.png" alt=""> Příklad</figcaption>
+                    <p class="help-example-input">Jízdní řád <kbd>Praha + PID</kbd></p>
+                    <p class="help-example-input">První řádek <kbd>pouze</kbd> <kbd>metro</kbd></p>
+                    <p class="help-example-input">Druhý řádek <kbd>pouze</kbd> <kbd>tramvaj</kbd></p>
+                    <p>Hledání může použít metro i tramvaje. Přepnutím na <strong>vynechat</strong> vyloučíte oba druhy dopravy najednou.</p>
+                </figure>
+            </dd>
         </dl>
 
         <h2>Přestupy a přesuny</h2>
         <dl>
             <dt>Přestupy</dt>
             <dd>Nastavte nejvyšší počet přestupů a časové limity pro přestup. Každou podmínku přidejte na vlastní řádek.
-                <ul>
-                    <li><strong>Nejvyšší počet → 1</strong> povolí přímá spojení a spojení s jedním přestupem.</li>
-                    <li><strong>Nejnižší čas → 10 minut</strong> vyžaduje alespoň deset minut na každý přestup. Volba <strong>Standardní</strong> použije obvyklou dobu pro daný přestup.</li>
-                    <li><strong>Nejvyšší čas → 30 minut</strong> omezí čekání při každém přestupu na půl hodiny.</li>
-                </ul>
+                <figure class="help-example">
+                    <figcaption><img class="help-example-icon" src="../help-tip-lightbulb.png" alt=""> Příklad</figcaption>
+                    <p class="help-example-input">Nejvyšší počet <kbd>1</kbd></p>
+                    <p>Povolí přímá spojení a spojení s jedním přestupem.</p>
+                    <p class="help-example-input">Nejnižší čas <kbd>10 minut</kbd></p>
+                    <p>Vyžaduje alespoň deset minut na každý přestup. Volba <strong>Standardní</strong> použije obvyklou dobu pro daný přestup.</p>
+                    <p class="help-example-input">Nejvyšší čas <kbd>30 minut</kbd></p>
+                    <p>Omezí čekání při každém přestupu na půl hodiny.</p>
+                </figure>
             </dd>
             <dt>Pouze přímá spojení</dt>
-            <dd>Zaškrtněte políčko u možností cesty nebo nastavte <strong>Nejvyšší počet</strong> přestupů na <strong>0</strong>. Při hledání z Prahy do Brna tak uvidíte jen spojení bez přestupu. Políčko zobrazíte i podržením klávesy <kbd>⌥ Option</kbd>. Po zapnutí přímých spojení se podmínky pro dobu přestupu odeberou.</dd>
+            <dd>Zaškrtněte políčko u možností cesty nebo nastavte <strong>Nejvyšší počet</strong> přestupů na <strong>0</strong>. Políčko zobrazíte i podržením klávesy <kbd>⌥ Option</kbd>. Po zapnutí přímých spojení se podmínky pro dobu přestupu odeberou.
+                <figure class="help-example">
+                    <figcaption><img class="help-example-icon" src="../help-tip-lightbulb.png" alt=""> Příklad</figcaption>
+                    <p class="help-example-input">Odkud <kbd>Praha hl.n.</kbd></p>
+                    <p class="help-example-input">Kam <kbd>Brno hl.n.</kbd></p>
+                    <p class="help-example-input">Zaškrtněte <kbd>Pouze přímá spojení</kbd></p>
+                    <p>Ve výsledcích uvidíte jen spojení bez přestupu.</p>
+                </figure>
+            </dd>
             <dt>Přesuny</dt>
             <dd>Na samostatných řádcích můžete kombinovat časový limit a pravidla pro pěší přesuny.
-                <ul>
-                    <li><strong>Nejdelší → 10 minut</strong> omezí délku pěšího přesunu na deset minut chůze.</li>
-                    <li><strong>Nejdelší (MHD) → 5 minut</strong> nastaví zvláštní pětiminutový limit tam, kde je dostupná MHD.</li>
-                    <li><strong>Pěší → jen při přestupu</strong> povolí pěší přesuny pouze mezi spoji. Volba <strong>i na začátku/konci</strong> je povolí také před prvním a po posledním spoji.</li>
-                    <li><strong>Podle jména → jen stejného jména</strong> povolí pěší přesun mezi zastávkami se shodným názvem. Volba <strong>mezi libovolnými</strong> povolí i přesun mezi různě pojmenovanými zastávkami.</li>
-                </ul>
+                <figure class="help-example">
+                    <figcaption><img class="help-example-icon" src="../help-tip-lightbulb.png" alt=""> Příklad</figcaption>
+                    <p class="help-example-input">Nejdelší <kbd>10 minut</kbd></p>
+                    <p>Omezí délku pěšího přesunu na deset minut chůze.</p>
+                    <p class="help-example-input">Nejdelší (MHD) <kbd>5 minut</kbd></p>
+                    <p>Nastaví pětiminutový limit tam, kde je dostupná MHD.</p>
+                    <p class="help-example-input">Pěší <kbd>jen při přestupu</kbd></p>
+                    <p>Povolí pěší přesuny pouze mezi spoji. Volba <strong>i na začátku/konci</strong> je povolí také před prvním a po posledním spoji.</p>
+                    <p class="help-example-input">Podle jména <kbd>jen stejného jména</kbd></p>
+                    <p>Povolí pěší přesun mezi zastávkami se shodným názvem. Volba <strong>mezi libovolnými</strong> povolí i přesun mezi různě pojmenovanými zastávkami.</p>
+                </figure>
             </dd>
         </dl>
 
         <h2>Další možnosti</h2>
         <dl>
             <dt>Omezit na</dt>
-            <dd>Podle jízdního řádu můžete vyžadovat například bezbariérové nebo nízkopodlažní spoje, přepravu kol, spoje pro cestující s dětmi nebo vlaky bez povinné rezervace. V jízdním řádu <strong>Vlaky + autobusy</strong> volba <strong>Pro cyklisty (vlaky, autobusy)</strong> omezí výsledky na spoje s přepravou kol. Volbami <strong>S lůžky/lehátky</strong> a <strong>Bez lůžek/lehátek</strong> můžete lůžka a lehátka vyžadovat nebo vyloučit.</dd>
+            <dd>Podle jízdního řádu můžete vyžadovat například bezbariérové nebo nízkopodlažní spoje, přepravu kol, spoje pro cestující s dětmi nebo vlaky bez povinné rezervace. Volbami <strong>S lůžky/lehátky</strong> a <strong>Bez lůžek/lehátek</strong> můžete lůžka a lehátka vyžadovat nebo vyloučit.
+                <figure class="help-example">
+                    <figcaption><img class="help-example-icon" src="../help-tip-lightbulb.png" alt=""> Příklad</figcaption>
+                    <p class="help-example-input">Jízdní řád <kbd>Vlaky + autobusy</kbd></p>
+                    <p class="help-example-input">Omezit na <kbd>Pro cyklisty (vlaky, autobusy)</kbd></p>
+                    <p>Ve výsledcích budou jen spoje s přepravou kol.</p>
+                </figure>
+            </dd>
             <dt>Upřednostňovat</dt>
-            <dd>Dejte při hledání přednost frekventovaným trasám nebo vlakům před autobusy. S volbou <strong>Vlaky před autobusy</strong> dostanou vlaky přednost a vhodné autobusy mohou zůstat ve výsledcích.</dd>
+            <dd>Dejte při hledání přednost frekventovaným trasám nebo vlakům před autobusy.
+                <figure class="help-example">
+                    <figcaption><img class="help-example-icon" src="../help-tip-lightbulb.png" alt=""> Příklad</figcaption>
+                    <p class="help-example-input">Upřednostňovat <kbd>Vlaky před autobusy</kbd></p>
+                    <p>Vlaky dostanou přednost a vhodné autobusy mohou zůstat ve výsledcích.</p>
+                </figure>
+            </dd>
             <dt>Dopravce</dt>
-            <dd>Zadejte jeden název dopravce na řádek. Například <strong>pouze → České dráhy</strong> povolí spoje tohoto dopravce. S volbou <strong>vynechat</strong> se jeho spoje z hledání vyloučí.</dd>
+            <dd>Zadejte jeden název dopravce na řádek.
+                <figure class="help-example">
+                    <figcaption><img class="help-example-icon" src="../help-tip-lightbulb.png" alt=""> Příklad</figcaption>
+                    <p class="help-example-input">Dopravce <kbd>pouze</kbd> <kbd>České dráhy</kbd></p>
+                    <p>Hledání povolí spoje Českých drah. S volbou <strong>vynechat</strong> se jejich spoje z hledání vyloučí.</p>
+                </figure>
+            </dd>
             <dt>Linka</dt>
-            <dd>Zadejte jedno číslo nebo název linky na řádek. Například <strong>vynechat → R19</strong> vyloučí spoje linky R19. Volba <strong>pouze</strong> nebo <strong>vynechat</strong> u linek je nezávislá na volbě u dopravců.</dd>
+            <dd>Zadejte jedno číslo nebo název linky na řádek. Volba <strong>pouze</strong> nebo <strong>vynechat</strong> u linek je nezávislá na volbě u dopravců.
+                <figure class="help-example">
+                    <figcaption><img class="help-example-icon" src="../help-tip-lightbulb.png" alt=""> Příklad</figcaption>
+                    <p class="help-example-input">Linka <kbd>vynechat</kbd> <kbd>R19</kbd></p>
+                    <p>Spoje linky R19 se z hledání vyloučí.</p>
+                </figure>
+            </dd>
         </dl>
     </main>
 </body>

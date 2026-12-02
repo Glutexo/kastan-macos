@@ -62,6 +62,7 @@ one ordinary provider is registered.
   provider advertises every supported journey option independently; the app omits Direct connections only and each
   unsupported condition instead of assuming that connection search implies the complete IDOS option set. Selecting
   the same exact departure and arrival shows inline guidance and disables Search before any provider request can start.
+  The Advanced search options chapter in Kaštan Help explains how to set and combine the available conditions.
   Connections and Station Timetables share the same borderless 24-point direction-swap control between their fields.
   The condition picker keeps Via as an ungrouped route constraint because the connection only needs to pass through its
   place. Means of transport (`Dopravní prostředek` in Czech) is a second ungrouped, repeatable condition. Each row

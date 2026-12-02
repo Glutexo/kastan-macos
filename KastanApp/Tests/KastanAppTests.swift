@@ -770,7 +770,7 @@ final class KastanAppTests: XCTestCase {
         let version = try XCTUnwrap(bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
         let build = try XCTUnwrap(bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String)
         XCTAssertNotNil(NSImage(contentsOf: bookResources.appendingPathComponent("help-tip-lightbulb.png")))
-        let pages = [page, "service-position.html", "train-position-sms.html", "delay-data-source.html"]
+        let pages = [page, "advanced-search.html", "service-position.html", "train-position-sms.html", "delay-data-source.html"]
         for language in ["cs", "en"] {
             let localized = bookResources.appendingPathComponent("\(language).lproj")
             for filename in pages {

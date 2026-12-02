@@ -21,46 +21,45 @@
         <h2>Trasa a dopravní prostředek</h2>
         <dl>
             <dt>Přes</dt>
-            <dd>Zadejte místo, kterým má spojení vést. Výběrem zastávky z našeptávače určíte konkrétní zastávku.</dd>
+            <dd>Zadejte místo, kterým má spojení vést. Pokud při hledání z Ostravy do Prahy vyberete z našeptávače <strong>Olomouc hl.n.</strong>, výsledky povedou přes tuto stanici.</dd>
             <dt>Dopravní prostředek</dt>
-            <dd>Pomocí <strong>pouze</strong> povolíte vybrané druhy dopravy a pomocí <strong>vynechat</strong> je vyloučíte. Pro každý druh přidejte samostatný řádek. Všechny řádky dopravních prostředků používají stejnou volbu.</dd>
+            <dd>Pomocí <strong>pouze</strong> povolíte vybrané druhy dopravy a pomocí <strong>vynechat</strong> je vyloučíte. V jízdním řádu <strong>Praha + PID</strong> přidejte jeden řádek pro <strong>metro</strong> a druhý pro <strong>tramvaj</strong>. S volbou <strong>pouze</strong> může hledání použít oba druhy dopravy. Přepnutím na <strong>vynechat</strong> vyloučíte metro i tramvaje najednou.</dd>
         </dl>
 
         <h2>Přestupy a přesuny</h2>
         <dl>
             <dt>Přestupy</dt>
-            <dd>Nastavte nejvyšší počet přestupů nebo nejkratší či nejdelší dobu na přestup. Pokud například potřebujete alespoň deset minut, vyberte <strong>Nejnižší čas</strong> a nastavte <strong>10 minut</strong>.</dd>
+            <dd>Nastavte nejvyšší počet přestupů a časové limity pro přestup. Každou podmínku přidejte na vlastní řádek.
+                <ul>
+                    <li><strong>Nejvyšší počet → 1</strong> povolí přímá spojení a spojení s jedním přestupem.</li>
+                    <li><strong>Nejnižší čas → 10 minut</strong> vyžaduje alespoň deset minut na každý přestup. Volba <strong>Standardní</strong> použije obvyklou dobu pro daný přestup.</li>
+                    <li><strong>Nejvyšší čas → 30 minut</strong> omezí čekání při každém přestupu na půl hodiny.</li>
+                </ul>
+            </dd>
             <dt>Pouze přímá spojení</dt>
-            <dd>Zaškrtněte políčko u možností cesty nebo nastavte nejvyšší počet přestupů na nulu. Políčko zobrazíte i podržením klávesy <kbd>⌥ Option</kbd>. Po zapnutí přímých spojení se podmínky pro dobu přestupu odeberou.</dd>
+            <dd>Zaškrtněte políčko u možností cesty nebo nastavte <strong>Nejvyšší počet</strong> přestupů na <strong>0</strong>. Při hledání z Prahy do Brna tak uvidíte jen spojení bez přestupu. Políčko zobrazíte i podržením klávesy <kbd>⌥ Option</kbd>. Po zapnutí přímých spojení se podmínky pro dobu přestupu odeberou.</dd>
             <dt>Přesuny</dt>
-            <dd>Nastavte nejdelší dobu chůze, případně zvláštní limit tam, kde je dostupná MHD. Pěší přesuny můžete povolit i na začátku a na konci cesty, nebo jen při přestupu. Také je můžete omezit na zastávky stejného jména.</dd>
+            <dd>Na samostatných řádcích můžete kombinovat časový limit a pravidla pro pěší přesuny.
+                <ul>
+                    <li><strong>Nejdelší → 10 minut</strong> omezí délku pěšího přesunu na deset minut chůze.</li>
+                    <li><strong>Nejdelší (MHD) → 5 minut</strong> nastaví zvláštní pětiminutový limit tam, kde je dostupná MHD.</li>
+                    <li><strong>Pěší → jen při přestupu</strong> povolí pěší přesuny pouze mezi spoji. Volba <strong>i na začátku/konci</strong> je povolí také před prvním a po posledním spoji.</li>
+                    <li><strong>Podle jména → jen stejného jména</strong> povolí pěší přesun mezi zastávkami se shodným názvem. Volba <strong>mezi libovolnými</strong> povolí i přesun mezi různě pojmenovanými zastávkami.</li>
+                </ul>
+            </dd>
         </dl>
 
         <h2>Další možnosti</h2>
         <dl>
             <dt>Omezit na</dt>
-            <dd>Podle jízdního řádu můžete vyžadovat například bezbariérové nebo nízkopodlažní spoje, přepravu kol, spoje pro cestující s dětmi nebo vlaky bez povinné rezervace. Lůžka a lehátka můžete vyžadovat nebo vyloučit.</dd>
+            <dd>Podle jízdního řádu můžete vyžadovat například bezbariérové nebo nízkopodlažní spoje, přepravu kol, spoje pro cestující s dětmi nebo vlaky bez povinné rezervace. V jízdním řádu <strong>Vlaky + autobusy</strong> volba <strong>Pro cyklisty (vlaky, autobusy)</strong> omezí výsledky na spoje s přepravou kol. Volbami <strong>S lůžky/lehátky</strong> a <strong>Bez lůžek/lehátek</strong> můžete lůžka a lehátka vyžadovat nebo vyloučit.</dd>
             <dt>Upřednostňovat</dt>
-            <dd>Dejte při hledání přednost frekventovaným trasám nebo vlakům před autobusy.</dd>
-            <dt>Dopravce a linka</dt>
-            <dd>Do každého řádku napište jednoho dopravce nebo jedno číslo či název linky. Každý seznam můžete povolit nebo vyloučit samostatně.</dd>
+            <dd>Dejte při hledání přednost frekventovaným trasám nebo vlakům před autobusy. S volbou <strong>Vlaky před autobusy</strong> dostanou vlaky přednost a vhodné autobusy mohou zůstat ve výsledcích.</dd>
+            <dt>Dopravce</dt>
+            <dd>Zadejte jeden název dopravce na řádek. Například <strong>pouze → České dráhy</strong> povolí spoje tohoto dopravce. S volbou <strong>vynechat</strong> se jeho spoje z hledání vyloučí.</dd>
+            <dt>Linka</dt>
+            <dd>Zadejte jedno číslo nebo název linky na řádek. Například <strong>vynechat → R19</strong> vyloučí spoje linky R19. Volba <strong>pouze</strong> nebo <strong>vynechat</strong> u linek je nezávislá na volbě u dopravců.</dd>
         </dl>
-
-        <h2>Příklady</h2>
-        <h3>Z Prahy do Brna bez přestupu</h3>
-        <p>Vyberte jízdní řád <strong>Vlaky</strong>, do pole <strong>Odkud</strong> zadejte Praha hl.n. a do pole <strong>Kam</strong> Brno hl.n. Zaškrtněte <strong>Pouze přímá spojení</strong>.</p>
-
-        <h3>Z Ostravy do Prahy přes Olomouc s časem na přestup</h3>
-        <p>V jízdním řádu <strong>Vlaky</strong> zadejte Ostrava hl.n. a Praha hl.n. Na řádku <strong>Přes</strong> vyberte z našeptávače Olomouc hl.n. Přidejte <strong>Přestupy → Nejnižší čas</strong> a zvolte <strong>20 minut</strong>. Pokud spojení vyžaduje přestup, máte na něj nejméně dvacet minut.</p>
-
-        <h3>Po Praze jen metrem a tramvají</h3>
-        <p>V jízdním řádu <strong>Praha + PID</strong> přidejte dva řádky <strong>Dopravní prostředek</strong>. Na prvním nastavte <strong>pouze</strong> a <strong>metro</strong>, na druhém vyberte <strong>tramvaj</strong>. Hledání může použít oba druhy dopravy.</p>
-
-        <h3>Nejvýše deset minut chůze a jen při přestupu</h3>
-        <p>Přidejte <strong>Přesuny → Nejdelší</strong> a nastavte <strong>10 minut</strong>. Na druhém řádku vyberte <strong>Přesuny → Pěší</strong> a <strong>jen při přestupu</strong>.</p>
-
-        <h3>S kolem a s předností pro vlaky</h3>
-        <p>V jízdním řádu <strong>Vlaky + autobusy</strong> vyberte <strong>Omezit na → Pro cyklisty (vlaky, autobusy)</strong>. Na druhém řádku vyberte <strong>Upřednostňovat → Vlaky před autobusy</strong>. Vhodné autobusy mohou zůstat ve výsledcích.</p>
     </main>
 </body>
 </html>

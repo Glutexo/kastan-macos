@@ -796,7 +796,6 @@ final class KastanAppTests: XCTestCase {
 
             let advancedSearch = try String(contentsOf: localized.appendingPathComponent(advancedSearchPage), encoding: .utf8)
             XCTAssertTrue(advancedSearch.contains("name=\"\(AppHelpTopic.advancedSearch.rawValue)\""))
-            XCTAssertTrue(advancedSearch.contains(language == "cs" ? "<h2>Příklady</h2>" : "<h2>Examples</h2>"))
             XCTAssertEqual(AppHelpTopic.advancedSearch.systemImage, "questionmark.circle")
             let position = try String(contentsOf: localized.appendingPathComponent("service-position.html"), encoding: .utf8)
             XCTAssertTrue(position.contains("name=\"\(AppHelpTopic.position.rawValue)\""))

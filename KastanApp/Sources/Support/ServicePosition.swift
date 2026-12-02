@@ -6,6 +6,7 @@ import SwiftUI
 /// Requests the IDOS station-board position report for the exact run behind a delay indicator.
 struct IDOSServicePositionRequest: Equatable, Sendable {
     let request: URLRequest
+    let history: IDOSDelayHistoryRequest?
 
     init?(
         selection: ServiceSelection,
@@ -46,6 +47,16 @@ struct IDOSServicePositionRequest: Equatable, Sendable {
         request.setValue(timetableURL.appendingPathComponent("odjezdy/").absoluteString, forHTTPHeaderField: "Referer")
         request.httpBody = form.percentEncodedQuery?.data(using: .utf8)
         self.request = request
+        history = IDOSDelayHistoryRequest(
+            permalink: selection.delayHistoryURL,
+            baseURL: source.baseURL,
+            timetableURL: timetableURL,
+            language: language,
+            timetableIndex: Int(run.index),
+            trainID: Int(run.train),
+            date: "\(run.year)-\(run.month)-\(run.day)",
+            time: String(run.time)
+        )
     }
 
     func load() async throws -> ServicePositionReport {
@@ -63,6 +74,126 @@ struct IDOSServicePositionRequest: Equatable, Sendable {
     }
 }
 
+/// Recovers the departure and arrival keys for the exact leg from its public IDOS permalink.
+struct IDOSDelayHistoryRequest: Equatable, Sendable {
+    let permalink: URL
+    private let endpoint: URL
+    private let timetableIndex: Int
+    private let trainID: Int
+    private let date: String
+    private let time: TransitTime
+
+    init?(
+        permalink: String?,
+        baseURL: URL,
+        timetableURL: URL,
+        language: TransitLanguage,
+        timetableIndex: Int?,
+        trainID: Int?,
+        date: String,
+        time: String
+    ) {
+        guard let permalink, let url = AppLanguagePreference.localizedResultURL(from: permalink, language: language),
+              url.scheme == baseURL.scheme, url.host?.lowercased() == baseURL.host?.lowercased(),
+              url.port == baseURL.port,
+              let result = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              result.path.hasSuffix("/spojeni/prehled/"),
+              result.queryItems?.contains(where: { $0.name == "p" && $0.value?.isEmpty == false }) == true,
+              let timetableIndex, let trainID, let parsedTime = TransitRequestFormatting.serviceTime(from: time),
+              var endpoint = URLComponents(
+                  url: timetableURL.appendingPathComponent("Ajax/TrainPosition"),
+                  resolvingAgainstBaseURL: false
+              ) else { return nil }
+        endpoint.queryItems = [URLQueryItem(name: "callback", value: "idosCallback")]
+        guard let reportURL = endpoint.url else { return nil }
+        self.permalink = url
+        self.endpoint = reportURL
+        self.timetableIndex = timetableIndex
+        self.trainID = trainID
+        self.date = date
+        self.time = parsedTime
+    }
+
+    func load() async throws -> ServicePositionReport.History? {
+        let (page, response) = try await URLSession.shared.data(for: URLRequest(url: permalink, timeoutInterval: 20))
+        guard let response = response as? HTTPURLResponse, (200..<300).contains(response.statusCode),
+              response.url?.host?.lowercased() == permalink.host?.lowercased(),
+              let html = String(data: page, encoding: .utf8) else { throw URLError(.badServerResponse) }
+        let request = try reportRequest(from: html)
+        let (data, reportResponse) = try await URLSession.shared.data(for: request)
+        guard let reportResponse = reportResponse as? HTTPURLResponse,
+              (200..<300).contains(reportResponse.statusCode) else { throw URLError(.badServerResponse) }
+        return try ServicePositionReport(data: data).history
+    }
+
+    func reportRequest(from html: String) throws -> URLRequest {
+        guard let payload = html.firstMatch(of: #/new\s+Conn\.ConnResult\(\s*params,\s*null,\s*(\{[\s\S]+?\})\s*\)\s*;/#)?.1
+        else { throw URLError(.cannotParseResponse) }
+        let model = try JSONDecoder().decode(ConnectionPage.self, from: Data(payload.utf8))
+        for connection in model.connData {
+            guard let index = connection.trains.firstIndex(where: { run in
+                run.ttIndex == timetableIndex && run.train == trainID &&
+                    run.dateFromValue?.hasPrefix(date + "T") == true &&
+                    run.timeFrom.flatMap(TransitRequestFormatting.serviceTime(from:)) == time
+            }) else { continue }
+            let run = connection.trains[index]
+            guard let dateFrom = run.dateFrom, let dateFromValue = run.dateFromValue, let timeFrom = run.timeFrom,
+                  let fromKey = run.fromKey, let toKey = run.toKey, let timeTo = run.timeTo else { continue }
+            let fields: [(String, String)] = [
+                ("ttIndex", String(timetableIndex)), ("train", String(trainID)),
+                ("dateFrom", dateFrom), ("dateFromValue", dateFromValue),
+                ("timeFrom", timeFrom), ("timeTo", timeTo),
+                ("fromKey", String(fromKey)), ("toKey", String(toKey)),
+                ("delayQuery", run.delayQuery ?? ""),
+                ("connId", String(connection.connId)), ("trainIndex", String(index)),
+                ("absCombId", model.absCombId ?? ""),
+            ]
+            var form = URLComponents()
+            form.queryItems = fields.map { URLQueryItem(name: "trainDetail[\($0.0)]", value: $0.1) } + [
+                URLQueryItem(name: "handle", value: String(model.handle)),
+                URLQueryItem(name: "combID", value: model.searchItem.sCombId),
+                URLQueryItem(name: "format", value: "json"),
+            ]
+            var request = URLRequest(url: endpoint, timeoutInterval: 20)
+            request.httpMethod = "POST"
+            request.setValue("application/x-www-form-urlencoded; charset=UTF-8", forHTTPHeaderField: "Content-Type")
+            request.setValue("XMLHttpRequest", forHTTPHeaderField: "X-Requested-With")
+            request.setValue(permalink.absoluteString, forHTTPHeaderField: "Referer")
+            request.httpBody = form.percentEncodedQuery?.data(using: .utf8)
+            return request
+        }
+        throw URLError(.cannotParseResponse)
+    }
+
+    private struct ConnectionPage: Decodable {
+        struct Leg: Decodable {
+            let ttIndex: Int?
+            let train: Int?
+            let dateFrom: String?
+            let dateFromValue: String?
+            let timeFrom: String?
+            let timeTo: String?
+            let fromKey: Int?
+            let toKey: Int?
+            let delayQuery: String?
+        }
+
+        struct Connection: Decodable {
+            let connId: Int
+            let trains: [Leg]
+        }
+
+        struct SearchItem: Decodable {
+            let sCombId: String
+        }
+
+        let handle: Int
+        let absCombId: String?
+        let connData: [Connection]
+        let searchItem: SearchItem
+    }
+}
+
 /// Keeps the provider's localized station, event times, and delay as selectable plain text.
 struct ServicePositionReport: Equatable {
     struct Field: Equatable {
@@ -70,14 +201,51 @@ struct ServicePositionReport: Equatable {
         let value: String
     }
 
+    struct History: Equatable {
+        struct Day: Equatable {
+            let date: String
+            let departureDelay: Int?
+            let arrivalDelay: Int?
+        }
+
+        let departureStop: String
+        let arrivalStop: String
+        let days: [Day]
+
+        init?(html: String) {
+            guard let table = html.firstMatch(of: #/<table\b[^>]*\bclass="history_position__table"[^>]*>([\s\S]*?)<\/table>/#)?.1
+            else { return nil }
+            let rows = table.matches(of: #/<tr\b[^>]*>([\s\S]*?)<\/tr>/#).map { row in
+                row.1.matches(of: #/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/#).map { ServicePositionReport.plainText($0.1) }
+            }
+            guard let headings = rows.first, headings.count >= 3 else { return nil }
+            departureStop = headings[1]
+            arrivalStop = headings[2]
+            days = rows.dropFirst().compactMap { cells in
+                guard cells.count >= 3, !cells[0].isEmpty else { return nil }
+                let departure = ServicePositionReport.minutes(from: cells[1])
+                let arrival = ServicePositionReport.minutes(from: cells[2])
+                guard departure != nil || arrival != nil else { return nil }
+                return Day(date: cells[0], departureDelay: departure, arrivalDelay: arrival)
+            }
+            guard !days.isEmpty else { return nil }
+        }
+    }
+
     let route: String?
     let fields: [Field]
+    let history: History?
 
     var currentDelayMinutes: Int? {
-        fields.first { field in
+        let value = fields.first { field in
             let label = field.label.trimmingCharacters(in: CharacterSet(charactersIn: ": ")).lowercased()
             return label == "aktuální zpoždění" || label == "current delay"
-        }?.value.wholeMatch(of: #/([−+-]?\d+)\s*(?:min\.?|minute[s]?)/#).flatMap {
+        }?.value
+        return value.flatMap(Self.minutes(from:))
+    }
+
+    private static func minutes(from value: String) -> Int? {
+        value.wholeMatch(of: #/([−+-]?\d+)\s*(?:min\.?|minute[s]?)/#).flatMap {
             Int($0.1.replacingOccurrences(of: "−", with: "-"))
         }
     }
@@ -104,6 +272,7 @@ struct ServicePositionReport: Equatable {
         guard response.hasError != true, let html = response.content else {
             throw URLError(.cannotParseResponse)
         }
+        history = History(html: html)
         route = html.firstMatch(of: #/<p\b[^>]*\bclass="owner"[^>]*>([\s\S]*?)<\/p>/#)
             .map { Self.plainText($0.1).replacingOccurrences(of: ">>", with: "→") }
         let table = html.firstMatch(of: #/<table\b[^>]*\bclass="delay__table"[^>]*>([\s\S]*?)<\/table>/#)?.1
@@ -141,15 +310,16 @@ struct ServicePositionReport: Equatable {
     }
 }
 
-/// Makes a live delay interactive only when the data source can resolve that specific service.
+/// Makes punctuality interactive when IDOS can load the exact position or connection history.
 struct ServicePositionLink<Content: View>: View {
     let position: IDOSServicePositionRequest?
     var suppressesPrimaryAction: Binding<Bool>?
+    var showsHistory = false
     @ViewBuilder let content: () -> Content
     @State private var showsPosition = false
 
     var body: some View {
-        if let position {
+        if let position, !showsHistory || position.history != nil {
             Button {
                 guard suppressesPrimaryAction?.wrappedValue != true else { return }
                 showsPosition = true
@@ -158,14 +328,98 @@ struct ServicePositionLink<Content: View>: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityHint(Text("Show service position"))
+            .accessibilityHint(Text(LocalizedStringKey(showsHistory ? "Show delay history" : "Show service position")))
             .popover(isPresented: $showsPosition, arrowEdge: .bottom) {
-                ServicePositionPopover(position: position)
-                    .id(position.request)
+                if showsHistory, let history = position.history {
+                    ServiceDelayHistoryPopover(request: history)
+                } else {
+                    ServicePositionPopover(position: position)
+                        .id(position.request)
+                }
             }
         } else {
             content()
         }
+    }
+}
+
+private struct ServiceDelayHistoryPopover: View {
+    private enum LoadState {
+        case loading, loaded(ServicePositionReport.History?), failed
+    }
+
+    @Environment(\.colorScheme) private var colorScheme
+    let request: IDOSDelayHistoryRequest
+    @State private var state: LoadState = .loading
+    @State private var attempt = 0
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Delay history")
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            switch state {
+            case .loaded(let history?):
+                historyTable(history)
+            case .loaded(nil):
+                Text("IDOS has no delay history for this segment.")
+                    .foregroundStyle(.secondary)
+            case .failed:
+                Text("Could not load the delay history.")
+                Button("Retry") { attempt += 1 }
+            case .loading:
+                ProgressView().controlSize(.small)
+            }
+        }
+        .frame(width: 350, alignment: .leading)
+        .padding(16)
+        .task(id: attempt) {
+            state = .loading
+            do {
+                state = .loaded(try await request.load())
+            } catch {
+                if !Task.isCancelled { state = .failed }
+            }
+        }
+    }
+
+    private func historyTable(_ history: ServicePositionReport.History) -> some View {
+        ScrollView {
+            Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 8) {
+                GridRow(alignment: .top) {
+                    Text("Date").font(.subheadline.weight(.semibold))
+                    heading(history.departureStop, detail: "Departure delay")
+                    heading(history.arrivalStop, detail: "Arrival delay")
+                }
+                Divider()
+                ForEach(history.days, id: \.date) { day in
+                    GridRow(alignment: .firstTextBaseline) {
+                        Text(verbatim: day.date)
+                        delay(day.departureDelay)
+                        delay(day.arrivalDelay)
+                    }
+                }
+            }
+            .textSelection(.enabled)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(height: min(CGFloat(history.days.count) * 26 + 70, 390))
+    }
+
+    private func heading(_ stop: String, detail: LocalizedStringKey) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: stop).font(.subheadline.weight(.semibold))
+            Text(detail).font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private func delay(_ minutes: Int?) -> some View {
+        let color = minutes.map {
+            ResultMetadata.Punctuality(text: "", status: .offset(minutes: $0)).tint(for: colorScheme)
+        } ?? .secondary
+        return Text(verbatim: minutes.map { "\($0) min" } ?? "—")
+            .monospacedDigit()
+            .foregroundStyle(color)
     }
 }
 

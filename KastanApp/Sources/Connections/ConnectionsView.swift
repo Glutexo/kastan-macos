@@ -2935,7 +2935,7 @@ private struct ConnectionLegRow: View {
 
     private var selection: ServiceSelection? {
         guard client.descriptor.supports(.serviceDetails) else { return nil }
-        return ServiceSelection(leg: leg, timetable: timetable)
+        return ServiceSelection(leg: leg, timetable: timetable, delayHistoryURL: connection.shareURL)
     }
 
     private var stationTimetableAction: ((StationTimetableOpenDestination) -> Void)? {
@@ -3029,6 +3029,12 @@ private struct ConnectionLegRow: View {
                                     suppressesPrimaryAction: $suppressesPrimaryAction
                                 )
                             }
+                            DelayHistoryIndicator(
+                                punctuality: punctuality,
+                                showsSymbolsAsText: showsServiceInformationText,
+                                position: position,
+                                suppressesPrimaryAction: $suppressesPrimaryAction
+                            )
                         }
                         if !showsServiceInformationText {
                             ServiceInformationSummary(

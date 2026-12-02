@@ -1573,7 +1573,7 @@ struct LiveDelayBadge: View {
     var suppressesPrimaryAction: Binding<Bool>?
 
     var body: some View {
-        if showsLiveDelays, let punctuality, punctuality.status != .other {
+        if showsLiveDelays, let punctuality, punctuality.isLive {
             let color = punctuality.tint(for: colorScheme)
             ServicePositionLink(position: position, suppressesPrimaryAction: suppressesPrimaryAction) {
                 HStack(spacing: 4) {
@@ -1589,6 +1589,34 @@ struct LiveDelayBadge: View {
                 .padding(.vertical, 3)
                 .background(color.opacity(0.18), in: RoundedRectangle(cornerRadius: 4))
             }
+        }
+    }
+}
+
+/// Shows observed punctuality as a compact history symbol beside the service name.
+struct DelayHistoryIndicator: View {
+    @Environment(\.colorScheme) private var colorScheme
+    let punctuality: ResultMetadata.Punctuality?
+    let showsSymbolsAsText: Bool
+    var position: IDOSServicePositionRequest?
+    var suppressesPrimaryAction: Binding<Bool>?
+
+    var body: some View {
+        if let punctuality, punctuality.isHistorical {
+            ServicePositionLink(position: position, suppressesPrimaryAction: suppressesPrimaryAction, showsHistory: true) {
+                Group {
+                    if showsSymbolsAsText {
+                        Text(verbatim: punctuality.text)
+                            .font(.caption)
+                    } else {
+                        Image(systemName: "clock.arrow.circlepath")
+                            .accessibilityLabel(Text(verbatim: punctuality.text))
+                    }
+                }
+                .foregroundStyle(punctuality.tint(for: colorScheme))
+                .fixedSize(horizontal: true, vertical: false)
+            }
+            .help(Text(verbatim: punctuality.text))
         }
     }
 }
@@ -1628,6 +1656,7 @@ enum ResultMetadata {
         enum Status: Equatable {
             case offset(minutes: Int)
             case onTime
+            case historical(isDelayed: Bool)
             case other
         }
 
@@ -1635,6 +1664,11 @@ enum ResultMetadata {
         let status: Status
 
         var itemDetail: String? { status == .other ? text : nil }
+        var isHistorical: Bool {
+            if case .historical = status { return true }
+            return false
+        }
+        var isLive: Bool { status != .other && !isHistorical }
 
         var compactDelay: String? {
             guard case .offset(let minutes) = status else { return nil }
@@ -1655,15 +1689,17 @@ enum ResultMetadata {
         func tint(for colorScheme: ColorScheme) -> Color {
             switch status {
             case .offset(let minutes) where minutes > 30:
-                colorScheme == .dark ? .red : Color(red: 0.65, green: 0.12, blue: 0.14)
+                return colorScheme == .dark ? .red : Color(red: 0.65, green: 0.12, blue: 0.14)
             case .offset(let minutes) where minutes > 15:
-                colorScheme == .dark ? .orange : Color(red: 0.52, green: 0.27, blue: 0.02)
+                return colorScheme == .dark ? .orange : Color(red: 0.52, green: 0.27, blue: 0.02)
             case .offset(let minutes) where minutes > 5:
-                colorScheme == .dark ? .yellow : Color(red: 0.43, green: 0.33, blue: 0)
-            case .offset, .onTime:
-                colorScheme == .dark ? .green : Color(red: 0.12, green: 0.38, blue: 0.20)
+                fallthrough
+            case .historical(isDelayed: true):
+                return colorScheme == .dark ? .yellow : Color(red: 0.43, green: 0.33, blue: 0)
+            case .offset, .onTime, .historical(isDelayed: false):
+                return colorScheme == .dark ? .green : Color(red: 0.12, green: 0.38, blue: 0.20)
             case .other:
-                .secondary
+                return .secondary
             }
         }
     }
@@ -1962,10 +1998,10 @@ enum ResultMetadata {
 
         let knownStates: [(key: String, czech: String, status: Punctuality.Status)] = [
             ("Currently no delay", "Aktuálně bez zpoždění", .onTime),
-            ("Departure tends to be on time", "Odjezd bývá včas", .other),
-            ("Arrival tends to be on time", "Příjezd bývá včas", .other),
-            ("Departure tends to be delayed", "Odjezd bývá zpožděn", .other),
-            ("Arrival tends to be delayed", "Příjezd bývá zpožděn", .other),
+            ("Departure tends to be on time", "Odjezd bývá včas", .historical(isDelayed: false)),
+            ("Arrival tends to be on time", "Příjezd bývá včas", .historical(isDelayed: false)),
+            ("Departure tends to be delayed", "Odjezd bývá zpožděn", .historical(isDelayed: true)),
+            ("Arrival tends to be delayed", "Příjezd bývá zpožděn", .historical(isDelayed: true)),
         ]
         if let state = knownStates.first(where: { state in
             [state.key, state.czech].contains {

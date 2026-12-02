@@ -50,6 +50,12 @@
 "Departure" = "Departure";
 "Departure tends to be delayed" = "Departure tends to be delayed";
 "Departure tends to be on time" = "Departure tends to be on time";
+"Delay history" = "Delay history";
+"Show delay history" = "Show delay history";
+"Departure delay" = "Departure delay";
+"Arrival delay" = "Arrival delay";
+"IDOS has no delay history for this segment." = "IDOS has no delay history for this segment.";
+"Could not load the delay history." = "Could not load the delay history.";
 "Departure place" = "Departure place";
 "Departures" = "Departures";
 "Departures and arrivals" = "Departures and arrivals";

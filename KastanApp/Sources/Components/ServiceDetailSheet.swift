@@ -341,6 +341,8 @@ struct ServiceSelection: Codable, Hashable, Identifiable {
     /// Preserves the exact provider-owned timetable needed to resolve an otherwise opaque service identifier.
     let timetable: TransitTimetable
     let highlight: ServiceRouteHighlight?
+    /// Retains the exact connection segment whose departure and arrival history IDOS reports.
+    let delayHistoryURL: String?
     /// Keeps the punctuality snapshot from the result that opened this service.
     private let delay: String?
     /// IDOS scopes warnings to the searched leg. Other selections use the complete service's notices.
@@ -349,10 +351,7 @@ struct ServiceSelection: Codable, Hashable, Identifiable {
 
     var dataSourceID: TransitDataSourceID { timetable.dataSourceID }
     var includesTrafficRestrictions: Bool { legHasTrafficRestrictions != false }
-    var livePunctuality: ResultMetadata.Punctuality? {
-        guard let punctuality = ResultMetadata.punctuality(delay), punctuality.status != .other else { return nil }
-        return punctuality
-    }
+    var punctuality: ResultMetadata.Punctuality? { ResultMetadata.punctuality(delay) }
 
     /// Qualifies provider-owned service identifiers for scene and SwiftUI identity.
     var id: AppTransitValueIdentity {
@@ -367,6 +366,7 @@ struct ServiceSelection: Codable, Hashable, Identifiable {
         lhs.serviceID == rhs.serviceID &&
             lhs.timetable == rhs.timetable &&
             lhs.highlight == rhs.highlight &&
+            lhs.delayHistoryURL == rhs.delayHistoryURL &&
             lhs.delay == rhs.delay &&
             lhs.legHasTrafficRestrictions == rhs.legHasTrafficRestrictions &&
             lhs.opensAtTrafficRestrictions == rhs.opensAtTrafficRestrictions
@@ -375,6 +375,7 @@ struct ServiceSelection: Codable, Hashable, Identifiable {
     func hash(into hasher: inout Hasher) {
         hasher.combine(id)
         hasher.combine(highlight)
+        hasher.combine(delayHistoryURL)
         hasher.combine(delay)
         hasher.combine(legHasTrafficRestrictions)
         hasher.combine(opensAtTrafficRestrictions)
@@ -391,22 +392,25 @@ struct ServiceSelection: Codable, Hashable, Identifiable {
         timetable: TransitTimetable = .defaultTimetable,
         highlight: ServiceRouteHighlight? = nil,
         delay: String? = nil,
+        delayHistoryURL: String? = nil,
         legHasTrafficRestrictions: Bool? = nil
     ) {
         serviceID = id
         self.timetable = timetable
         self.highlight = highlight
         self.delay = delay
+        self.delayHistoryURL = delayHistoryURL
         self.legHasTrafficRestrictions = legHasTrafficRestrictions
     }
 
-    init?(leg: TransitConnectionLeg, timetable: TransitTimetable) {
+    init?(leg: TransitConnectionLeg, timetable: TransitTimetable, delayHistoryURL: String? = nil) {
         guard let id = leg.id else { return nil }
         self.init(
             id: id,
             timetable: timetable,
             highlight: ServiceRouteHighlight(fromStop: leg.fromStation, toStop: leg.toStation),
             delay: leg.delay,
+            delayHistoryURL: delayHistoryURL,
             legHasTrafficRestrictions: timetable.dataSourceID == .idos
                 ? leg.serviceInformation.contains { $0.category == .trafficRestriction }
                 : nil
@@ -432,6 +436,7 @@ struct ServiceSelection: Codable, Hashable, Identifiable {
         case dataSourceID
         case highlight
         case delay
+        case delayHistoryURL
         case legHasTrafficRestrictions
         case opensAtTrafficRestrictions
     }
@@ -451,6 +456,7 @@ struct ServiceSelection: Codable, Hashable, Identifiable {
         }
         highlight = try container.decodeIfPresent(ServiceRouteHighlight.self, forKey: .highlight)
         delay = try container.decodeIfPresent(String.self, forKey: .delay)
+        delayHistoryURL = try container.decodeIfPresent(String.self, forKey: .delayHistoryURL)
         legHasTrafficRestrictions = try container.decodeIfPresent(Bool.self, forKey: .legHasTrafficRestrictions)
         opensAtTrafficRestrictions = try container.decodeIfPresent(Bool.self, forKey: .opensAtTrafficRestrictions) ?? false
     }
@@ -462,6 +468,7 @@ struct ServiceSelection: Codable, Hashable, Identifiable {
         try container.encode(timetable.dataSourceID, forKey: .dataSourceID)
         try container.encodeIfPresent(highlight, forKey: .highlight)
         try container.encodeIfPresent(delay, forKey: .delay)
+        try container.encodeIfPresent(delayHistoryURL, forKey: .delayHistoryURL)
         try container.encodeIfPresent(legHasTrafficRestrictions, forKey: .legHasTrafficRestrictions)
         if opensAtTrafficRestrictions {
             try container.encode(true, forKey: .opensAtTrafficRestrictions)
@@ -918,7 +925,11 @@ struct ServiceDetailView: View {
     private var routeHighlight: ServiceRouteHighlight? { selection.highlight }
     private var livePunctuality: ResultMetadata.Punctuality? {
         guard showsLiveDelays else { return nil }
-        return ResultMetadata.punctuality(refreshedDelay) ?? selection.livePunctuality
+        let value = ResultMetadata.punctuality(refreshedDelay) ?? selection.punctuality
+        return value?.isLive == true ? value : nil
+    }
+    private var showsPunctualityHeader: Bool {
+        livePunctuality != nil || selection.punctuality?.isHistorical == true
     }
     private let presentation: ResultDetailPresentation
     private let showsItemDetails: Bool
@@ -1022,16 +1033,25 @@ struct ServiceDetailView: View {
                         .padding(.horizontal, 24)
                         .padding(.top, 8)
                     }
-                    if let livePunctuality {
+                    if showsPunctualityHeader {
                         HStack(alignment: .center, spacing: 8) {
                             if let date = service.date {
                                 serviceDateLabel(date)
                             }
-                            LiveDelayBadge(
-                                punctuality: livePunctuality,
-                                showsSymbolsAsText: showsStopNoteText,
-                                position: IDOSServicePositionRequest(selection: selection, client: client)
-                            )
+                            let position = IDOSServicePositionRequest(selection: selection, client: client)
+                            if let livePunctuality {
+                                LiveDelayBadge(
+                                    punctuality: livePunctuality,
+                                    showsSymbolsAsText: showsStopNoteText,
+                                    position: position
+                                )
+                            } else {
+                                DelayHistoryIndicator(
+                                    punctuality: selection.punctuality,
+                                    showsSymbolsAsText: showsStopNoteText,
+                                    position: position
+                                )
+                            }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 24)
@@ -1081,7 +1101,7 @@ struct ServiceDetailView: View {
     private var windowTitle: String {
         ServiceWindowTitlePresentation.title(
             for: model.service,
-            dateIsUnderTitle: dateIsUnderTitle && livePunctuality == nil
+            dateIsUnderTitle: dateIsUnderTitle && !showsPunctualityHeader
         )
     }
 
@@ -1219,7 +1239,7 @@ struct ServiceDetailView: View {
                             Label(error, systemImage: "exclamationmark.triangle")
                                 .foregroundStyle(.red)
                         }
-                        if let date = service.date, livePunctuality == nil {
+                        if let date = service.date, !showsPunctualityHeader {
                             serviceDateLabel(date)
                                 .background {
                                     GeometryReader { geometry in

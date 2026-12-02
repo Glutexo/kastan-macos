@@ -337,8 +337,12 @@ one ordinary provider is registered.
   the shortest displayed duration; complete-connection windows follow the same setting. Badge text never wraps or
   forces the connection time and duration onto extra lines: each badge collapses to its semantic emoji when the
   complete localized title does not fit, and hovering that compact badge reveals the title. The neighboring Show item
-  details setting is likewise off initially, global, and persistent. Enabling it reveals carriers and historical
-  punctuality messages. The View menu's Show current delays setting is on initially and persists across launches.
+  details setting is likewise off initially, global, and persistent. Enabling it reveals details such as carriers.
+  IDOS's typical departure or arrival punctuality appears next to the service name as a green history symbol for
+  usually on-time services or a yellow one for usually delayed services. Hovering the symbol or using VoiceOver
+  reveals the wording. Replace symbols with text shows that wording in the same color. Clicking from a connection
+  or its service detail opens the available daily departure and arrival delays for the selected leg.
+  The View menu's Show current delays setting is on initially and persists across launches.
   It controls current status in connection results, complete-connection views, station boards, and service routes.
   In result rows with Show item details off, nonzero offsets appear beside the service name, for example
   `+23 m` for a delay or `−3 m` for an early service. Hovering the value and VoiceOver reveal the full localized

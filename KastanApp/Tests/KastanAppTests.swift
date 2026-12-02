@@ -5815,13 +5815,7 @@ final class KastanAppTests: XCTestCase {
         let historical = ResultMetadata.punctuality(leg.delay)
         let metadata = ResultMetadata.connectionLeg(leg, punctuality: historical, showsDetails: true)
 
-        XCTAssertEqual(
-            metadata,
-            [
-                "Czech Railways",
-                AppLocalization.string("Departure tends to be on time"),
-            ].joined(separator: " · ")
-        )
+        XCTAssertEqual(metadata, "Czech Railways")
         XCTAssertFalse(metadata?.contains("ambiguous-from-zone") ?? true)
         XCTAssertFalse(metadata?.contains("ambiguous-to-zone") ?? true)
         XCTAssertEqual(
@@ -7361,6 +7355,63 @@ final class KastanAppTests: XCTestCase {
         XCTAssertTrue(try ServicePositionReport(data: unavailable).fields.isEmpty)
     }
 
+    func testIDOSDelayHistoryLooksUpTheExactLegInTheConnectionPermalink() throws {
+        let selection = ServiceSelection(
+            id: "vlaky:0-6956-02.12.2026 04:16:00",
+            delayHistoryURL: "https://idos.cz/vlaky/spojeni/prehled/?p=exact-connection"
+        )
+        let history = try XCTUnwrap(IDOSServicePositionRequest(
+            selection: selection, client: IDOSDataSource(), language: .english
+        )?.history)
+        XCTAssertEqual(history.permalink.path, "/en/vlaky/spojeni/prehled")
+
+        let html = """
+        var connResult = new Conn.ConnResult(params, null, {"handle":987,"searchItem":{"sCombId":"Vlak"},
+        "connData":[{"connId":123,"trains":[
+        {"ttIndex":0,"train":6956,"dateFromValue":"2026-12-01T00:00:00","timeFrom":"04:16"},
+        {"ttIndex":0,"train":6956,"dateFrom":"2.12.","dateFromValue":"2026-12-02T00:00:00","timeFrom":"4:16",
+        "timeTo":"15:52","fromKey":5434364,"toKey":5457076,"delayQuery":"X1_0#56:142"}]}]});
+        """
+        let request = try history.reportRequest(from: html)
+        XCTAssertEqual(request.url?.absoluteString, "https://idos.cz/en/vlaky/Ajax/TrainPosition?callback=idosCallback")
+        XCTAssertEqual(request.httpMethod, "POST")
+        let body = try XCTUnwrap(request.httpBody)
+        var form = URLComponents()
+        form.percentEncodedQuery = String(decoding: body, as: UTF8.self)
+        let items = try XCTUnwrap(form.queryItems)
+        XCTAssertTrue(items.contains(URLQueryItem(name: "trainDetail[trainIndex]", value: "1")))
+        XCTAssertTrue(items.contains(URLQueryItem(name: "trainDetail[fromKey]", value: "5434364")))
+        XCTAssertTrue(items.contains(URLQueryItem(name: "trainDetail[toKey]", value: "5457076")))
+        XCTAssertTrue(items.contains(URLQueryItem(name: "trainDetail[delayQuery]", value: "X1_0#56:142")))
+        XCTAssertTrue(items.contains(URLQueryItem(name: "handle", value: "987")))
+        XCTAssertThrowsError(try history.reportRequest(from: html.replacingOccurrences(of: "4:16", with: "4:17")))
+
+        let foreign = ServiceSelection(
+            id: selection.serviceID,
+            delayHistoryURL: "https://example.com/vlaky/spojeni/prehled/?p=exact-connection"
+        )
+        XCTAssertNil(IDOSServicePositionRequest(selection: foreign, client: IDOSDataSource())?.history)
+    }
+
+    func testDelayHistoryParsesSignedAndMissingDepartureAndArrivalValues() throws {
+        let html = """
+        <table class="history_position__table">
+         <tr><td>Datum</td><td>Ostrava hl.n.</td><td>Praha hl.n.</td><td></td></tr>
+         <tr><td></td><td>zpoždění na odjezdu</td><td>zpoždění na příjezdu</td><td></td></tr>
+         <tr><td>1.12. &#250;t</td><td><div class="delay-bubble">0 min</div></td><td>31 min</td><td></td></tr>
+         <tr><td>30.11. po</td><td></td><td>&#8722;2 min</td><td></td></tr>
+        </table>
+        """
+        let json = try JSONSerialization.data(withJSONObject: ["content": html])
+        let history = try XCTUnwrap(ServicePositionReport(data: json).history)
+        XCTAssertEqual(history.departureStop, "Ostrava hl.n.")
+        XCTAssertEqual(history.arrivalStop, "Praha hl.n.")
+        XCTAssertEqual(history.days, [
+            .init(date: "1.12. út", departureDelay: 0, arrivalDelay: 31),
+            .init(date: "30.11. po", departureDelay: nil, arrivalDelay: -2),
+        ])
+    }
+
     func testClickingCompactDelayOpensPositionWithoutOpeningTheServiceRow() throws {
         let selection = ServiceSelection(id: "vlaky:0-40490-01.12.2026 13:06:00")
         let position = try XCTUnwrap(IDOSServicePositionRequest(
@@ -8566,20 +8617,21 @@ final class KastanAppTests: XCTestCase {
     }
 
     func testDelayPresentationLocalizesKnownStatesAndLiveMinuteCounts() throws {
-        let knownStates: [(key: String, czechSource: String)] = [
-            ("Currently no delay", "Aktuálně bez zpoždění"),
-            ("Departure tends to be on time", "Odjezd bývá včas"),
-            ("Arrival tends to be on time", "Příjezd bývá včas"),
-            ("Departure tends to be delayed", "Odjezd bývá zpožděn"),
-            ("Arrival tends to be delayed", "Příjezd bývá zpožděn"),
+        let knownStates: [(key: String, czechSource: String, status: ResultMetadata.Punctuality.Status)] = [
+            ("Currently no delay", "Aktuálně bez zpoždění", .onTime),
+            ("Departure tends to be on time", "Odjezd bývá včas", .historical(isDelayed: false)),
+            ("Arrival tends to be on time", "Příjezd bývá včas", .historical(isDelayed: false)),
+            ("Departure tends to be delayed", "Odjezd bývá zpožděn", .historical(isDelayed: true)),
+            ("Arrival tends to be delayed", "Příjezd bývá zpožděn", .historical(isDelayed: true)),
         ]
-        for (index, state) in knownStates.enumerated() {
+        for state in knownStates {
             let expected = AppLocalization.string(state.key)
-            let status: ResultMetadata.Punctuality.Status = index == 0 ? .onTime : .other
-            let punctuality = ResultMetadata.Punctuality(text: expected, status: status)
+            let punctuality = ResultMetadata.Punctuality(text: expected, status: state.status)
             XCTAssertEqual(ResultMetadata.punctuality(" \(state.key) "), punctuality)
             XCTAssertEqual(ResultMetadata.punctuality(" \(state.czechSource) "), punctuality)
         }
+        XCTAssertEqual(ResultMetadata.punctuality("Příjezd bývá zpožděn")?.tint(for: .dark), .yellow)
+        XCTAssertEqual(ResultMetadata.punctuality("Odjezd bývá včas")?.tint(for: .dark), .green)
         XCTAssertEqual(ResultMetadata.punctuality("Delay 12 min")?.itemDetail, "Delay 12 min")
         XCTAssertNil(ResultMetadata.punctuality("  "))
         XCTAssertNil(ResultMetadata.punctuality(nil))
@@ -8947,18 +8999,22 @@ final class KastanAppTests: XCTestCase {
 
         let delayed = try XCTUnwrap(ServiceSelection(leg: leg, timetable: timetable))
         let restored = try JSONDecoder().decode(ServiceSelection.self, from: JSONEncoder().encode(delayed))
-        XCTAssertEqual(delayed.livePunctuality?.status, .offset(minutes: 23))
+        XCTAssertEqual(delayed.punctuality?.status, .offset(minutes: 23))
         XCTAssertEqual(restored, delayed)
-        XCTAssertEqual(restored.livePunctuality, delayed.livePunctuality)
+        XCTAssertEqual(restored.punctuality, delayed.punctuality)
 
         leg.delay = "Currently no delay"
         let onTime = try XCTUnwrap(ServiceSelection(leg: leg, timetable: timetable))
-        XCTAssertEqual(onTime.livePunctuality?.status, .onTime)
+        XCTAssertEqual(onTime.punctuality?.status, .onTime)
         XCTAssertEqual(onTime.id, delayed.id)
         XCTAssertNotEqual(onTime, delayed)
 
         leg.delay = "Departure tends to be on time"
-        XCTAssertNil(ServiceSelection(leg: leg, timetable: timetable)?.livePunctuality)
+        let historyURL = "https://idos.cz/vlaky/spojeni/prehled/?p=connection"
+        let historical = try XCTUnwrap(ServiceSelection(leg: leg, timetable: timetable, delayHistoryURL: historyURL))
+        let restoredHistory = try JSONDecoder().decode(ServiceSelection.self, from: JSONEncoder().encode(historical))
+        XCTAssertEqual(restoredHistory.punctuality?.status, .historical(isDelayed: false))
+        XCTAssertEqual(restoredHistory.delayHistoryURL, historyURL)
     }
 
     func testServiceSelectionRestoresLegacyWindowStateAsIDOS() throws {
@@ -8971,7 +9027,7 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(decoded.dataSourceID, .idos)
         XCTAssertTrue(decoded.includesTrafficRestrictions)
         XCTAssertFalse(decoded.opensAtTrafficRestrictions)
-        XCTAssertNil(decoded.livePunctuality)
+        XCTAssertNil(decoded.punctuality)
         XCTAssertEqual(
             decoded.id,
             AppTransitValueIdentity(

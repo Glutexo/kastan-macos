@@ -50,6 +50,12 @@
 "Departure" = "Odjezd";
 "Departure tends to be delayed" = "Odjezd bývá zpožděn";
 "Departure tends to be on time" = "Odjezd bývá včas";
+"Delay history" = "Historie zpoždění";
+"Show delay history" = "Zobrazit historii zpoždění";
+"Departure delay" = "Zpoždění na odjezdu";
+"Arrival delay" = "Zpoždění na příjezdu";
+"IDOS has no delay history for this segment." = "IDOS pro tento úsek nemá historii zpoždění.";
+"Could not load the delay history." = "Historii zpoždění se nepodařilo načíst.";
 "Departure place" = "Výchozí místo";
 "Departures" = "Odjezdy";
 "Departures and arrivals" = "Odjezdy a příjezdy";

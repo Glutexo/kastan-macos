@@ -431,6 +431,12 @@ private struct DepartureRow: View {
                                     suppressesPrimaryAction: $suppressesPrimaryAction
                                 )
                             }
+                            DelayHistoryIndicator(
+                                punctuality: punctuality,
+                                showsSymbolsAsText: showsServiceInformationText,
+                                position: position,
+                                suppressesPrimaryAction: $suppressesPrimaryAction
+                            )
                         }
                         if !showsServiceInformationText {
                             ServiceInformationSummary(

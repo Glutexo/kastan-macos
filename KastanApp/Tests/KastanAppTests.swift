@@ -857,6 +857,14 @@ final class KastanAppTests: XCTestCase {
         let example = try await controller.webView.evaluateJavaScript("document.querySelector('.help-example')?.textContent")
         XCTAssertTrue((example as? String)?.contains("Olomouc hl.n.") == true)
 
+        AppHelpTopic.position.open()
+        try await waitForHeading(AppLocalization.string("About the service position"))
+        let delayExamples = try await controller.webView.evaluateJavaScript(
+            "Array.from(document.querySelectorAll('.help-example kbd'), value => value.textContent)"
+        )
+        let delay = try XCTUnwrap(ResultMetadata.punctuality("Current delay of 6 minutes"))
+        XCTAssertEqual(delayExamples as? [String], [try XCTUnwrap(delay.compactDelay), delay.text])
+
         AppHelpTopic.introduction.open()
         try await waitForHeading(AppLocalization.string("Kaštan Help"))
         let tipIconWidth = try await controller.webView.evaluateJavaScript("document.querySelector('.help-tip-icon')?.naturalWidth")

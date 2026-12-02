@@ -878,6 +878,52 @@ struct AppHelpCommands: Commands {
     }
 }
 
+/// Identifies the articles that contextual controls open in Kaštan Help.
+enum AppHelpTopic: String {
+    case advancedSearch = "advanced-search"
+    case position = "service-position"
+    case sms = "train-position-sms"
+    case delayDataSource = "delay-data-source"
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .advancedSearch: "Advanced search options"
+        case .position: "About the service position"
+        case .sms: "Train position by SMS"
+        case .delayDataSource: "Source of delay data"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .advancedSearch, .position, .delayDataSource: "questionmark.circle"
+        case .sms: "iphone"
+        }
+    }
+
+    @MainActor
+    func open() {
+        let book = Bundle.main.object(forInfoDictionaryKey: "CFBundleHelpBookName") as? String
+        NSHelpManager.shared.openHelpAnchor(rawValue, inBook: book)
+    }
+}
+
+/// Opens a specific Help article from the control it describes.
+struct AppHelpTopicButton: View {
+    let topic: AppHelpTopic
+
+    var body: some View {
+        Button {
+            topic.open()
+        } label: {
+            Label(topic.title, systemImage: topic.systemImage)
+                .labelStyle(.iconOnly)
+        }
+        .buttonStyle(.borderless)
+        .help(Text(topic.title))
+    }
+}
+
 /// Defines the current-value shortcuts grouped inside the Edit menu.
 enum FillCurrentAction: CaseIterable, Hashable, Identifiable {
     case fromPlace

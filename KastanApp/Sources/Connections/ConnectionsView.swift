@@ -1317,24 +1317,27 @@ struct ConnectionsView: View {
     }
 }
 
-/// Expands journey conditions from either the native arrow or the full heading text.
+/// Expands journey conditions and keeps their Help button visible beside the disclosure.
 struct JourneyOptionsDisclosureHeader: View {
     @Binding var isExpanded: Bool
 
     var body: some View {
-        DisclosureGroup(isExpanded: $isExpanded) {
-            EmptyView()
-        } label: {
-            Text("Journey options")
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-                .onTapGesture {
-                    withAnimation {
-                        isExpanded.toggle()
+        HStack(spacing: 8) {
+            DisclosureGroup(isExpanded: $isExpanded) {
+                EmptyView()
+            } label: {
+                Text("Journey options")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        withAnimation {
+                            isExpanded.toggle()
+                        }
                     }
-                }
+            }
+            .accessibilityLabel("Journey options")
+            AppHelpTopicButton(topic: .advancedSearch)
         }
-        .accessibilityLabel("Journey options")
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

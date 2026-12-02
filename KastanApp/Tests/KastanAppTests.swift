@@ -770,7 +770,8 @@ final class KastanAppTests: XCTestCase {
         let version = try XCTUnwrap(bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
         let build = try XCTUnwrap(bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String)
         XCTAssertNotNil(NSImage(contentsOf: bookResources.appendingPathComponent("help-tip-lightbulb.png")))
-        let pages = [page, "advanced-search.html", "service-position.html", "train-position-sms.html", "delay-data-source.html"]
+        let advancedSearchPage = "\(AppHelpTopic.advancedSearch.rawValue).html"
+        let pages = [page, advancedSearchPage, "service-position.html", "train-position-sms.html", "delay-data-source.html"]
         for language in ["cs", "en"] {
             let localized = bookResources.appendingPathComponent("\(language).lproj")
             for filename in pages {
@@ -793,17 +794,21 @@ final class KastanAppTests: XCTestCase {
                 }
             }
 
+            let advancedSearch = try String(contentsOf: localized.appendingPathComponent(advancedSearchPage), encoding: .utf8)
+            XCTAssertTrue(advancedSearch.contains("name=\"\(AppHelpTopic.advancedSearch.rawValue)\""))
+            XCTAssertTrue(advancedSearch.contains(language == "cs" ? "<h2>Příklady</h2>" : "<h2>Examples</h2>"))
+            XCTAssertEqual(AppHelpTopic.advancedSearch.systemImage, "questionmark.circle")
             let position = try String(contentsOf: localized.appendingPathComponent("service-position.html"), encoding: .utf8)
-            XCTAssertTrue(position.contains("name=\"\(ServicePositionHelpTopic.position.rawValue)\""))
+            XCTAssertTrue(position.contains("name=\"\(AppHelpTopic.position.rawValue)\""))
             XCTAssertTrue(position.contains(#"<p><a href="train-position-sms.html">"#))
             XCTAssertTrue(position.contains(#"<p><a href="delay-data-source.html">"#))
             let delaySource = try String(contentsOf: localized.appendingPathComponent("delay-data-source.html"), encoding: .utf8)
-            XCTAssertTrue(delaySource.contains("name=\"\(ServicePositionHelpTopic.delayDataSource.rawValue)\""))
-            XCTAssertEqual(ServicePositionHelpTopic.delayDataSource.systemImage, "questionmark.circle")
+            XCTAssertTrue(delaySource.contains("name=\"\(AppHelpTopic.delayDataSource.rawValue)\""))
+            XCTAssertEqual(AppHelpTopic.delayDataSource.systemImage, "questionmark.circle")
             XCTAssertTrue(delaySource.contains(#"href="https://helpdesk.amsbus.cz/idos/faqs/ostatni?custom=401&amp;lang=cs""#))
             XCTAssertTrue(delaySource.contains(#"<p><a href="service-position.html">"#))
             let sms = try String(contentsOf: localized.appendingPathComponent("train-position-sms.html"), encoding: .utf8)
-            XCTAssertTrue(sms.contains("name=\"\(ServicePositionHelpTopic.sms.rawValue)\""))
+            XCTAssertTrue(sms.contains("name=\"\(AppHelpTopic.sms.rawValue)\""))
             XCTAssertTrue(sms.contains(#"<p><a href="service-position.html">"#))
             XCTAssertTrue(sms.contains("ZPO 143"))
             for indexFile in [index, spotlightIndex] {
@@ -3045,12 +3050,12 @@ final class KastanAppTests: XCTestCase {
     func testPositionHelpSelectsTheQuestionMarkOrPhoneForModifierFlags() {
         XCTAssertFalse(OptionAlternateButtonPlacement.popover.usesNativeAlternateWhenAvailable)
         XCTAssertTrue(OptionAlternateButtonPlacement.popover.reservesAlternateLabelWidth)
-        XCTAssertEqual(ServicePositionHelpTopic.position.systemImage, "questionmark.circle")
-        XCTAssertEqual(ServicePositionHelpTopic.sms.systemImage, "iphone")
+        XCTAssertEqual(AppHelpTopic.position.systemImage, "questionmark.circle")
+        XCTAssertEqual(AppHelpTopic.sms.systemImage, "iphone")
 
         let button = OptionAlternateButton(
             placement: .popover,
-            primaryAction: ServicePositionHelpTopic.position,
+            primaryAction: AppHelpTopic.position,
             alternateAction: .sms,
             title: { $0.title },
             perform: { _ in }

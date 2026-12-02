@@ -136,7 +136,7 @@ struct OptionAlternateButton<Action, Label: View>: View {
     }
 
     /// Chooses the deeper alternate only when both Option and Shift are held.
-    private func preferredAction(for modifierFlags: NSEvent.ModifierFlags) -> Action {
+    func preferredAction(for modifierFlags: NSEvent.ModifierFlags) -> Action {
         guard modifierFlags.contains(.option) else { return primaryAction }
         if modifierFlags.contains(.shift), let shiftAlternateAction {
             return shiftAlternateAction

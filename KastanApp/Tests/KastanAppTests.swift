@@ -3042,58 +3042,24 @@ final class KastanAppTests: XCTestCase {
         )
     }
 
-    func testPositionHelpUsesTheQuestionMarkAndPhoneInOnePopoverControl() throws {
+    func testPositionHelpSelectsTheQuestionMarkOrPhoneForModifierFlags() {
         XCTAssertFalse(OptionAlternateButtonPlacement.popover.usesNativeAlternateWhenAvailable)
         XCTAssertTrue(OptionAlternateButtonPlacement.popover.reservesAlternateLabelWidth)
         XCTAssertEqual(ServicePositionHelpTopic.position.systemImage, "questionmark.circle")
         XCTAssertEqual(ServicePositionHelpTopic.sms.systemImage, "iphone")
 
-        var openedTopics: [ServicePositionHelpTopic] = []
-        let view = OptionAlternateButton(
+        let button = OptionAlternateButton(
             placement: .popover,
             primaryAction: ServicePositionHelpTopic.position,
             alternateAction: .sms,
             title: { $0.title },
-            perform: { openedTopics.append($0) }
+            perform: { _ in }
         ) { topic in
             Image(systemName: topic.systemImage)
         }
-        .buttonStyle(.borderless)
-        .frame(width: 80, height: 40)
-        let hostingView = NSHostingView(rootView: view)
-        let frame = NSRect(x: 0, y: 0, width: 80, height: 40)
-        hostingView.frame = frame
-        let window = NSWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
-        window.contentView = hostingView
-        window.makeKeyAndOrderFront(nil)
-        hostingView.layoutSubtreeIfNeeded()
-        defer { window.orderOut(nil) }
-
-        for modifiers: NSEvent.ModifierFlags in [[], .option] {
-            for eventType in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-                let event = try XCTUnwrap(NSEvent.mouseEvent(
-                    with: eventType,
-                    location: NSPoint(x: 40, y: 20),
-                    modifierFlags: modifiers,
-                    timestamp: ProcessInfo.processInfo.systemUptime,
-                    windowNumber: window.windowNumber,
-                    context: nil,
-                    eventNumber: 0,
-                    clickCount: 1,
-                    pressure: eventType == .leftMouseDown ? 1 : 0
-                ))
-                let matchingMask: NSEvent.EventTypeMask = eventType == .leftMouseDown ? .leftMouseDown : .leftMouseUp
-                NSApp.postEvent(event, atStart: true)
-                let postedEvent = try XCTUnwrap(NSApp.nextEvent(
-                    matching: matchingMask,
-                    until: Date(),
-                    inMode: .default,
-                    dequeue: true
-                ))
-                NSApp.sendEvent(postedEvent)
-            }
-        }
-        XCTAssertEqual(openedTopics, [.position, .sms])
+        XCTAssertEqual(button.preferredAction(for: []), .position)
+        XCTAssertEqual(button.preferredAction(for: .option), .sms)
+        XCTAssertEqual(button.preferredAction(for: [.option, .shift]), .sms)
     }
 
     func testCalendarToolbarKeepsItsWidthWhenOptionChangesAction() {

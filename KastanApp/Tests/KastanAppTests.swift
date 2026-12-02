@@ -755,7 +755,7 @@ final class KastanAppTests: XCTestCase {
         )
     }
 
-    func testAppleHelpBookIncludesBothIndexedTopicsInEachLanguage() throws {
+    func testAppleHelpBookIncludesTheIndexedTopicsInEachLanguage() throws {
         let bundle = Bundle.main
         let folder = try XCTUnwrap(bundle.object(forInfoDictionaryKey: "CFBundleHelpBookFolder") as? String)
         let name = try XCTUnwrap(bundle.object(forInfoDictionaryKey: "CFBundleHelpBookName") as? String)
@@ -770,7 +770,7 @@ final class KastanAppTests: XCTestCase {
         let version = try XCTUnwrap(bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
         let build = try XCTUnwrap(bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String)
         XCTAssertNotNil(NSImage(contentsOf: bookResources.appendingPathComponent("help-tip-lightbulb.png")))
-        let pages = [page, "service-position.html", "train-position-sms.html"]
+        let pages = [page, "service-position.html", "train-position-sms.html", "delay-data-source.html"]
         for language in ["cs", "en"] {
             let localized = bookResources.appendingPathComponent("\(language).lproj")
             for filename in pages {
@@ -796,6 +796,11 @@ final class KastanAppTests: XCTestCase {
             let position = try String(contentsOf: localized.appendingPathComponent("service-position.html"), encoding: .utf8)
             XCTAssertTrue(position.contains("name=\"\(ServicePositionHelpTopic.position.rawValue)\""))
             XCTAssertTrue(position.contains(#"<p><a href="train-position-sms.html">"#))
+            XCTAssertTrue(position.contains(#"<p><a href="delay-data-source.html">"#))
+            let delaySource = try String(contentsOf: localized.appendingPathComponent("delay-data-source.html"), encoding: .utf8)
+            XCTAssertTrue(delaySource.contains(#"name="delay-data-source""#))
+            XCTAssertTrue(delaySource.contains(#"href="https://helpdesk.amsbus.cz/idos/faqs/ostatni?custom=401&amp;lang=cs""#))
+            XCTAssertTrue(delaySource.contains(#"<p><a href="service-position.html">"#))
             let sms = try String(contentsOf: localized.appendingPathComponent("train-position-sms.html"), encoding: .utf8)
             XCTAssertTrue(sms.contains("name=\"\(ServicePositionHelpTopic.sms.rawValue)\""))
             XCTAssertTrue(sms.contains(#"<p><a href="service-position.html">"#))

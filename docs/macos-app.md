@@ -359,7 +359,8 @@ one ordinary provider is registered.
   opens only the service preview. The route appears in the position report heading, above the last reported station,
   scheduled and actual times, and the current delay when IDOS supplies them. The question-mark button opens the
   article about the service position in the macOS Help Viewer. Holding Option shows a phone button that opens
-  the article about requesting a train's position by SMS. The two articles link to each other.
+  the article about requesting a train's position by SMS. The two articles link to each other. The position article
+  also links to Source of delay data, which cites the provider's explanation of where current delay reports come from.
   The original times follow the timetable. The estimates use the offset from the loaded results, which you can
   refresh to retrieve the latest status available from IDOS. Station timetable grids display their published
   schedules. Connection-service rows always show their

@@ -34,6 +34,10 @@ Pravidla budeme prubezne rozsirovat.
 - Po kazdem uspesnem sestaveni macOS aplikace, vcetne sestaveni v ramci testu, spust `make install-app`, aby byla
   ve Spotlightu nainstalovana aktualni verze. Pokud uz sestaveni probehlo prikazem `make install-app`, instalaci
   znovu neopakuj.
+- Po zmene napovedy over jeji otevreni ze znovu spusteneho nainstalovaneho Kastanu. Pouzij nabidku Napoveda nebo
+  prislusny otaznik a potvrd, ze systemova napoveda zobrazuje ocekavany nadpis i aktualizovany obsah. Vysledek
+  sestaveni, nahled HTML a navratovy kod API uvadej pouze jako samostatne kontroly. Pokud zobrazeni nemuzes overit,
+  uved to pri odevzdani.
 - Verejna rozhrani projektu a dokumentovane priklady pojmenovavej anglicky.
 - Pri anglickem nazvoslovi pouzivej terminy z anglicke verze IDOSu, pokud pro danou vec existuji.
 - Veskery napsany kod dokumentuj z pohledu produktu; dokumentace musi byt soudrzna, uplna a v souladu s implementovanymi funkcemi a vlastnostmi.

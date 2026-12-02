@@ -1,4 +1,5 @@
 import AppKit
+import Carbon
 import Kastan
 import SwiftUI
 
@@ -861,7 +862,7 @@ struct AppHelpCommands: Commands {
     var body: some Commands {
         CommandGroup(replacing: .help) {
             Button("Kaštan Help") {
-                NSApplication.shared.showHelp(nil)
+                AppHelpTopic.introduction.open()
             }
             Divider()
             ForEach(AppInformationLinks.localized.destinations) { destination in
@@ -878,8 +879,9 @@ struct AppHelpCommands: Commands {
     }
 }
 
-/// Identifies the articles that contextual controls open in Kaštan Help.
-enum AppHelpTopic: String {
+/// Identifies the bundled pages opened by the Help menu and contextual controls.
+enum AppHelpTopic: String, CaseIterable {
+    case introduction = "index"
     case advancedSearch = "advanced-search"
     case position = "service-position"
     case sms = "train-position-sms"
@@ -887,6 +889,7 @@ enum AppHelpTopic: String {
 
     var title: LocalizedStringKey {
         switch self {
+        case .introduction: "Kaštan Help"
         case .advancedSearch: "Advanced search options"
         case .position: "About the service position"
         case .sms: "Train position by SMS"
@@ -896,15 +899,25 @@ enum AppHelpTopic: String {
 
     var systemImage: String {
         switch self {
-        case .advancedSearch, .position, .delayDataSource: "questionmark.circle"
+        case .introduction, .advancedSearch, .position, .delayDataSource: "questionmark.circle"
         case .sms: "iphone"
         }
     }
 
+    /// Resolves the local page in the app's language independently of the Help Viewer index.
+    func pageURL(in app: Bundle = .main, language: TransitLanguage = AppLanguagePreference.transitLanguage) -> URL? {
+        guard let folder = app.object(forInfoDictionaryKey: "CFBundleHelpBookFolder") as? String,
+              let resources = app.resourceURL,
+              let book = Bundle(url: resources.appendingPathComponent(folder))
+        else { return nil }
+        return book.url(forResource: rawValue, withExtension: "html", subdirectory: nil, localization: language.rawValue)
+    }
+
     @MainActor
     func open() {
-        let book = Bundle.main.object(forInfoDictionaryKey: "CFBundleHelpBookName") as? String
-        NSHelpManager.shared.openHelpAnchor(rawValue, inBook: book)
+        guard let page = pageURL() else { return }
+        AHRegisterHelpBookWithURL(Bundle.main.bundleURL as CFURL)
+        AHGotoPage(nil, page.absoluteString as CFString, nil)
     }
 }
 

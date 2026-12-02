@@ -774,6 +774,11 @@ final class KastanAppTests: XCTestCase {
         let pages = [page, advancedSearchPage, "service-position.html", "train-position-sms.html", "delay-data-source.html"]
         for language in ["cs", "en"] {
             let localized = bookResources.appendingPathComponent("\(language).lproj")
+            let helpLanguage: TransitLanguage = language == "cs" ? .czech : .english
+            XCTAssertEqual(
+                Set(AppHelpTopic.allCases.compactMap { $0.pageURL(in: bundle, language: helpLanguage)?.path }),
+                Set(pages.map { localized.appendingPathComponent($0).path })
+            )
             for filename in pages {
                 let html = try String(contentsOf: localized.appendingPathComponent(filename), encoding: .utf8)
                 let withoutLinks = html.replacingOccurrences(of: #"<a\b[^>]*>[\s\S]*?</a>"#, with: "", options: .regularExpression)

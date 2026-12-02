@@ -162,22 +162,6 @@ h1 {
     overflow-wrap: anywhere;
 }
 
-.help-example table {
-    margin-block: 0.5rem;
-    border-spacing: 0;
-}
-
-.help-example th,
-.help-example td {
-    padding: 0.2rem 0.6rem 0.2rem 0;
-    text-align: start;
-}
-
-.help-example td kbd {
-    display: inline-block;
-    white-space: nowrap;
-}
-
 dt {
     font-weight: 600;
 }

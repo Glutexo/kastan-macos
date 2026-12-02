@@ -1,7 +1,7 @@
 import AppKit
-import Carbon
 import Kastan
 import SwiftUI
+import WebKit
 
 /// Exposes the bundle icon used consistently by macOS and Kaštan's in-app identity.
 @MainActor
@@ -857,7 +857,7 @@ struct AppInformationCommands: Commands {
     }
 }
 
-/// Opens the system Help Viewer with Kaštan's localized menu title and maintained external links.
+/// Opens Kaštan Help and maintains the external links in the standard Help menu.
 struct AppHelpCommands: Commands {
     var body: some Commands {
         CommandGroup(replacing: .help) {
@@ -904,7 +904,7 @@ enum AppHelpTopic: String, CaseIterable {
         }
     }
 
-    /// Resolves the local page in the app's language independently of the Help Viewer index.
+    /// Resolves the bundled page in the app's language.
     func pageURL(in app: Bundle = .main, language: TransitLanguage = AppLanguagePreference.transitLanguage) -> URL? {
         guard let folder = app.object(forInfoDictionaryKey: "CFBundleHelpBookFolder") as? String,
               let resources = app.resourceURL,
@@ -916,8 +916,63 @@ enum AppHelpTopic: String, CaseIterable {
     @MainActor
     func open() {
         guard let page = pageURL() else { return }
-        AHRegisterHelpBookWithURL(Bundle.main.bundleURL as CFURL)
-        AHGotoPage(nil, page.absoluteString as CFString, nil)
+        AppHelpWindowController.shared.open(page)
+    }
+}
+
+/// Displays the bundled Help book in one local window, including its sidebar and article links.
+@MainActor
+final class AppHelpWindowController: NSWindowController, WKNavigationDelegate {
+    static let shared = AppHelpWindowController()
+
+    let webView: WKWebView
+    private var resources: URL?
+
+    init() {
+        let configuration = WKWebViewConfiguration()
+        configuration.defaultWebpagePreferences.allowsContentJavaScript = false
+        webView = WKWebView(frame: .zero, configuration: configuration)
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 820, height: 680),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            backing: .buffered,
+            defer: false
+        )
+        window.title = AppLocalization.string("Kaštan Help")
+        window.contentMinSize = NSSize(width: 350, height: 360)
+        window.isRestorable = false
+        window.contentView = webView
+        window.center()
+        super.init(window: window)
+        webView.navigationDelegate = self
+        webView.allowsBackForwardNavigationGestures = true
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("AppHelpWindowController requires programmatic initialization")
+    }
+
+    func open(_ page: URL) {
+        let resources = page.deletingLastPathComponent().deletingLastPathComponent().standardizedFileURL
+        self.resources = resources
+        webView.loadFileURL(page, allowingReadAccessTo: resources)
+        showWindow(nil)
+    }
+
+    func webView(
+        _ webView: WKWebView,
+        decidePolicyFor navigationAction: WKNavigationAction
+    ) async -> WKNavigationActionPolicy {
+        guard let url = navigationAction.request.url else { return .cancel }
+        if url.isFileURL, let resources,
+           url.standardizedFileURL.pathComponents.starts(with: resources.pathComponents) {
+            return .allow
+        }
+        if navigationAction.navigationType == .linkActivated,
+           let scheme = url.scheme, ["https", "http"].contains(scheme) {
+            NSWorkspace.shared.open(url)
+        }
+        return .cancel
     }
 }
 

@@ -4,6 +4,7 @@ import Kastan
 @testable import KastanApp
 import PDFKit
 import SwiftUI
+import WebKit
 import XCTest
 
 private final class FlippedScrollDocumentView: NSView {
@@ -832,6 +833,34 @@ final class KastanAppTests: XCTestCase {
         let items = helpMenu.items
         XCTAssertEqual(items.filter { $0.title == AppLocalization.string("Kaštan Help") }.count, 1)
         XCTAssertEqual(items.filter { destinations.contains($0.title) }.map(\.title), destinations)
+    }
+
+    func testContextualHelpOpensItsBundledChapterInTheAppWindow() async throws {
+        let topic = AppHelpTopic.advancedSearch
+        let page = try XCTUnwrap(topic.pageURL())
+        let controller = AppHelpWindowController.shared
+        defer { controller.close() }
+
+        func waitForHeading(_ title: String) async throws {
+            for _ in 0..<200 {
+                if controller.webView.title == title, !controller.webView.isLoading { break }
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            let heading = try await controller.webView.evaluateJavaScript("document.querySelector('main h1')?.textContent")
+            XCTAssertEqual(heading as? String, title)
+        }
+
+        topic.open()
+        try await waitForHeading(AppLocalization.string("Advanced search options"))
+        XCTAssertTrue(try XCTUnwrap(controller.window).isVisible)
+        XCTAssertEqual(controller.webView.url, page)
+        let example = try await controller.webView.evaluateJavaScript("document.querySelector('.help-example')?.textContent")
+        XCTAssertTrue((example as? String)?.contains("Olomouc hl.n.") == true)
+
+        AppHelpTopic.introduction.open()
+        try await waitForHeading(AppLocalization.string("Kaštan Help"))
+        let tipIconWidth = try await controller.webView.evaluateJavaScript("document.querySelector('.help-tip-icon')?.naturalWidth")
+        XCTAssertGreaterThan(tipIconWidth as? Int ?? 0, 0)
     }
 
     func testPermanentIDOSLinksFollowTheAppLanguage() {

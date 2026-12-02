@@ -64,7 +64,7 @@ one ordinary provider is registered.
   the same exact departure and arrival shows inline guidance and disables Search before any provider request can start.
   The question mark next to Journey options opens Advanced search options in Kaštan Help. Examples beside each
   condition show what to enter and how it affects the results. The question mark stays visible when Journey options is collapsed.
-  The Help menu and contextual question marks open bundled pages in the app's language in the macOS Help Viewer.
+  The Help menu and contextual question marks open bundled pages in the app's language in the Kaštan Help window.
   Connections and Station Timetables share the same borderless 24-point direction-swap control between their fields.
   The condition picker keeps Via as an ungrouped route constraint because the connection only needs to pass through its
   place. Means of transport (`Dopravní prostředek` in Czech) is a second ungrouped, repeatable condition. Each row
@@ -345,7 +345,7 @@ one ordinary provider is registered.
   usually on-time services or a yellow one for usually delayed services. Hovering the symbol or using VoiceOver
   reveals the wording. Replace symbols with text shows that wording in the same color. Clicking from a connection
   or its service detail opens the available daily departure and arrival delays for the selected leg. The question-mark
-  button in that report opens Source of delay data in the macOS Help Viewer.
+  button in that report opens Source of delay data in the Kaštan Help window.
   The View menu's Show current delays setting is on initially and persists across launches.
   It controls current status in connection results, complete-connection views, station boards, and service routes.
   In result rows with Show item details off, nonzero offsets appear beside the service name, for example
@@ -362,7 +362,7 @@ one ordinary provider is registered.
   for an IDOS service opens its position report. Force Clicking anywhere on the service row, including the delay,
   opens only the service preview. The route appears in the position report heading, above the last reported station,
   scheduled and actual times, and the current delay when IDOS supplies them. The question-mark button opens the
-  article about the service position in the macOS Help Viewer. Holding Option shows a phone button that opens
+  article about the service position in the Kaštan Help window. Holding Option shows a phone button that opens
   the article about requesting a train's position by SMS. The two articles link to each other. The position article
   also links to Source of delay data, which cites the provider's explanation of where current delay reports come from.
   The original times follow the timetable. The estimates use the offset from the loaded results, which you can
@@ -512,8 +512,9 @@ one ordinary provider is registered.
 - English and Czech interface localization. Full dates in Czech search summaries, collapsed date controls, timetables,
   service details, and service position reports spell out the month, as in `1. prosince 2026`.
 - An app-information window describing the data source and linking to IDOS, its terms, and the Kaštan repository.
-- An Apple Help book in Czech and English, available from the Help menu. On every page the sidebar lists the
-  introduction, About the service position, Train position by SMS, and Source of delay data, with the current page highlighted.
+- Bundled Help in Czech and English, available offline from the Help menu and the contextual question marks.
+  The sidebar lists the introduction, Advanced search options, About the service position, Train position by SMS,
+  and Source of delay data, with the current page highlighted.
   The introduction shows the installed version, describes the data source, and explains how holding Option reveals
   additional actions. It includes the same links to IDOS, its terms, and the Kaštan repository as the Help menu.
 

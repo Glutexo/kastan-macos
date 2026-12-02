@@ -34,8 +34,8 @@ Pravidla budeme prubezne rozsirovat.
 - Po kazdem uspesnem sestaveni macOS aplikace, vcetne sestaveni v ramci testu, spust `make install-app`, aby byla
   ve Spotlightu nainstalovana aktualni verze. Pokud uz sestaveni probehlo prikazem `make install-app`, instalaci
   znovu neopakuj.
-- Po zmene napovedy over jeji otevreni ze znovu spusteneho nainstalovaneho Kastanu. Pouzij nabidku Napoveda nebo
-  prislusny otaznik a potvrd, ze systemova napoveda zobrazuje ocekavany nadpis i aktualizovany obsah. Vysledek
+- Po zmene napovedy over jeji otevreni ze znovu spusteneho podepsaneho Kastanu se sandboxem. Pouzij nabidku Napoveda nebo
+  prislusny otaznik a potvrd, ze okno napovedy zobrazuje ocekavany nadpis i aktualizovany obsah. Vysledek
   sestaveni, nahled HTML a navratovy kod API uvadej pouze jako samostatne kontroly. Pokud zobrazeni nemuzes overit,
   uved to pri odevzdani.
 - Verejna rozhrani projektu a dokumentovane priklady pojmenovavej anglicky.

@@ -81,9 +81,7 @@ h1 {
     flex: none;
     width: 1.4rem;
     height: 1.4rem;
-    background: currentColor;
-    -webkit-mask: url("help-tip-lightbulb.png") center / contain no-repeat;
-    mask: url("help-tip-lightbulb.png") center / contain no-repeat;
+    object-fit: contain;
 }
 
 .help-tip h2 {
@@ -125,6 +123,7 @@ h1 {
 }
 
 @media (prefers-color-scheme: dark) {
+    .help-tip-icon,
     .help-example-icon {
         filter: invert(1);
     }

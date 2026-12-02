@@ -6,7 +6,7 @@
     <string>en</string>
     <!-- Help Viewer caches by book identifier and app version. Update this identifier and CFBundleHelpBookName together when help content changes. -->
     <key>CFBundleIdentifier</key>
-    <string>cz.glutexo.kastan.help.v16</string>
+    <string>cz.glutexo.kastan.help.v17</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
@@ -14,9 +14,9 @@
     <key>CFBundlePackageType</key>
     <string>BNDL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.14</string>
+    <string>1.15</string>
     <key>CFBundleVersion</key>
-    <string>16</string>
+    <string>17</string>
     <key>HPDBookAccessPath</key>
     <string>index.html</string>
     <key>HPDBookCSIndexPath</key>

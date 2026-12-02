@@ -4,9 +4,9 @@
 <dict>
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
-    <!-- Help Viewer caches by book identifier and app version. Use a fresh cache when updating the installed development build. -->
+    <!-- Help Viewer caches by book identifier and app version. Update this identifier and CFBundleHelpBookName together when help content changes. -->
     <key>CFBundleIdentifier</key>
-    <string>cz.glutexo.kastan.help.v8</string>
+    <string>cz.glutexo.kastan.help.v9</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
@@ -14,9 +14,9 @@
     <key>CFBundlePackageType</key>
     <string>BNDL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.6</string>
+    <string>1.7</string>
     <key>CFBundleVersion</key>
-    <string>8</string>
+    <string>9</string>
     <key>HPDBookAccessPath</key>
     <string>index.html</string>
     <key>HPDBookCSIndexPath</key>

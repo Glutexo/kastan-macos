@@ -9582,43 +9582,50 @@ final class KastanAppTests: XCTestCase {
     func testCompleteConnectionDetailRendersAtCompactWindowWidth() {
         XCTAssertEqual(ConnectionDetailView.defaultWindowWidth, 400)
         XCTAssertEqual(ConnectionDetailView.minimumWindowWidth, 400)
-        let selection = ConnectionSelection(
-            connection: connection(id: "connection-detail", timetableIdentifier: "vlaky"),
-            timetable: IDOSTimetable(slug: "vlaky", displayName: "Trains")
-        )
-        let hostingView = NSHostingView(
-            rootView: ConnectionDetailView(
-                selection: selection,
-                client: MockIDOSClient(),
-                showsConnectionBadges: false,
-                showsItemDetails: false,
-                showsServiceInformationText: false,
-                showsStopNoteText: false
-            )
-                .frame(width: ConnectionDetailView.minimumWindowWidth, height: 500)
-        )
-        hostingView.frame = NSRect(
-            x: 0,
-            y: 0,
-            width: ConnectionDetailView.minimumWindowWidth,
-            height: 500
-        )
-        let window = NSWindow(
-            contentRect: hostingView.frame,
-            styleMask: .titled,
-            backing: .buffered,
-            defer: false
-        )
-        window.contentView = hostingView
-        window.makeKeyAndOrderFront(nil)
-        hostingView.layoutSubtreeIfNeeded()
-        defer { window.orderOut(nil) }
+        var result = connection(id: "connection-detail", timetableIdentifier: "vlaky")
+        let token = String(repeating: "abc.123-", count: 25)
+        result.shareURL = "https://idos.cz/vlaky/spojeni/prehled/?p=\(token)"
 
-        XCTAssertEqual(
-            hostingView.frame.size,
-            NSSize(width: ConnectionDetailView.minimumWindowWidth, height: 500)
-        )
-        XCTAssertGreaterThan(hostingView.fittingSize.height, 0)
+        for revealsDetailReference in [false, true] {
+            let selection = ConnectionSelection(
+                connection: result,
+                timetable: IDOSTimetable(slug: "vlaky", displayName: "Trains"),
+                revealsDetailReference: revealsDetailReference
+            )
+            let hostingView = NSHostingView(
+                rootView: ConnectionDetailView(
+                    selection: selection,
+                    client: MockIDOSClient(),
+                    showsConnectionBadges: false,
+                    showsItemDetails: false,
+                    showsServiceInformationText: false,
+                    showsStopNoteText: false
+                )
+                    .frame(width: ConnectionDetailView.minimumWindowWidth, height: 500)
+            )
+            hostingView.frame = NSRect(
+                x: 0,
+                y: 0,
+                width: ConnectionDetailView.minimumWindowWidth,
+                height: 500
+            )
+            let window = NSWindow(
+                contentRect: hostingView.frame,
+                styleMask: .titled,
+                backing: .buffered,
+                defer: false
+            )
+            window.contentView = hostingView
+            window.makeKeyAndOrderFront(nil)
+            hostingView.layoutSubtreeIfNeeded()
+            defer { window.orderOut(nil) }
+
+            XCTAssertEqual(
+                hostingView.frame.size,
+                NSSize(width: ConnectionDetailView.minimumWindowWidth, height: 500)
+            )
+            XCTAssertGreaterThan(hostingView.fittingSize.height, 0)
+        }
     }
 
     func testConnectionSearchBuildsCompleteIDOSRequest() async {

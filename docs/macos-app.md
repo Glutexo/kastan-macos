@@ -413,7 +413,7 @@ one ordinary provider is registered.
   or both of its endpoints. Right-clicking anywhere on a connection card
   opens the same action menu as its ellipsis button, including Select Connection or Deselect Connection.
   One click on the connection header opens the complete journey in its own window. Hold Option while clicking
-  to reveal the compact IDOS detail reference, if available. Click the reference to copy it for use with
+  to reveal the compact IDOS detail reference below the journey times, if available. Click it to copy it for use with
   `kastan connection-detail` or `kastan delay-history`.
   A trackpad Force Click on the header opens a compact preview of the same details, including Connection
   information and Fare when available.

@@ -1995,6 +1995,7 @@ struct ConnectionCard: View {
     let openStationTimetable: ((StationTimetableSelection, StationTimetableOpenDestination) -> Void)?
     let openDepartures: ((DepartureSearchSelection, DepartureSearchOpenDestination) -> Void)?
     var showsTimeRange = true
+    var detailReference: ConnectionDetailReference? = nil
     var showsSelectionCheckbox = false
     var isSelected: Binding<Bool>? = nil
     @State private var suppressesPrimaryAction = false
@@ -2111,6 +2112,10 @@ struct ConnectionCard: View {
     private var summaryContent: some View {
         VStack(alignment: .leading, spacing: 12) {
             summaryHeader
+
+            if let detailReference {
+                ConnectionDetailReferenceButton(reference: detailReference)
+            }
 
             if ConnectionResultsPresentation.showsRouteSummary(for: connection) {
                 ViewThatFits(in: .horizontal) {
@@ -2578,15 +2583,9 @@ struct ConnectionDetailView: View {
                     fallbackServiceDate: nil,
                     openStationTimetable: nil,
                     openDepartures: nil,
-                    showsTimeRange: !showsPinnedTimeRange
+                    showsTimeRange: !showsPinnedTimeRange,
+                    detailReference: detailReference
                 )
-
-                if presentation == .window,
-                   let reference = selection.detailReference(
-                       baseURL: (client as? IDOSDataSource)?.baseURL ?? IDOSDataSource().baseURL
-                   ) {
-                    ConnectionDetailReferenceButton(reference: reference)
-                }
 
                 if !detail.trafficRestrictions.isEmpty {
                     TrafficRestrictionsSection(
@@ -2767,6 +2766,12 @@ struct ConnectionDetailView: View {
 
     private var showsPinnedTimeRange: Bool {
         showsLiveDelays && ConnectionResultTimes(connection: displayedConnection).hasAdjustedTime
+    }
+
+    private var detailReference: ConnectionDetailReference? {
+        guard presentation == .window else { return nil }
+        let baseURL = (client as? IDOSDataSource)?.baseURL ?? IDOSDataSource().baseURL
+        return selection.detailReference(baseURL: baseURL)
     }
 
     private var windowTitle: String {

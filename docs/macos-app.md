@@ -412,8 +412,11 @@ one ordinary provider is registered.
   Cards always retain line colors and transport symbols. The route summary appears when the itinerary lacks one
   or both of its endpoints. Right-clicking anywhere on a connection card
   opens the same action menu as its ellipsis button, including Select Connection or Deselect Connection.
-  One click on the connection header opens the complete journey in its own window. A trackpad Force Click on
-  the header opens a compact preview of the same details, including Connection information and Fare when available.
+  One click on the connection header opens the complete journey in its own window. Hold Option while clicking
+  to reveal the compact IDOS detail reference, if available. Click the reference to copy it for use with
+  `kastan connection-detail` or `kastan delay-history`.
+  A trackpad Force Click on the header opens a compact preview of the same details, including Connection
+  information and Fare when available.
   Right-clicking a particular service row stays scoped to that service and
   offers its own preview followed by calendar, PDF, and sharing actions rather
   than falling through to the enclosing connection. All available detail actions are selectable on the first menu opening;

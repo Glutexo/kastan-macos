@@ -42,6 +42,9 @@
 "Estimated time %@" = "Estimated time %@";
 "Connection %lld" = "Connection %lld";
 "Connection %@ – %@" = "Connection %@ – %@";
+"Detail reference" = "Detail reference";
+"Copy detail reference" = "Copy detail reference";
+"Detail reference copied" = "Detail reference copied";
 "Connection detail" = "Connection detail";
 "Connections" = "Connections";
 "Connections for passengers with bicycles (trains + buses)" = "Connections for passengers with bicycles (trains + buses)";

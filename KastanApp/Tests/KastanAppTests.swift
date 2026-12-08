@@ -9440,6 +9440,45 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(Set([decoded, selection]).count, 1)
     }
 
+    func testOptionConnectionDetailKeepsItsReferenceAndCopiesOnlyTheCompactValue() throws {
+        let baseURL = try XCTUnwrap(URL(string: "https://idos.cz"))
+        var result = connection(id: "connection-reference", timetableIdentifier: "vlaky")
+        result.shareURL = "https://idos.cz/en/vlaky/spojeni/prehled/?p=abc.123%2Btoken%2F%3D&utm_source=idos"
+        let timetable = IDOSTimetable(slug: "vlaky", displayName: "Trains")
+        let standard = ConnectionSelection(connection: result, timetable: timetable)
+        let option = ConnectionSelection(connection: result, timetable: timetable, revealsDetailReference: true)
+
+        XCTAssertNil(standard.detailReference(baseURL: baseURL))
+        XCTAssertNotEqual(standard, option)
+        XCTAssertEqual(Set([standard, option]).count, 2)
+
+        let restored = try JSONDecoder().decode(ConnectionSelection.self, from: JSONEncoder().encode(option))
+        XCTAssertTrue(restored.revealsDetailReference)
+        let reference = try XCTUnwrap(restored.detailReference(baseURL: baseURL))
+        XCTAssertEqual(reference.value, "vlaky:abc.123+token/=")
+
+        let pasteboard = NSPasteboard.withUniqueName()
+        defer { pasteboard.releaseGlobally() }
+        XCTAssertTrue(reference.copy(to: pasteboard))
+        XCTAssertEqual(pasteboard.string(forType: .string), reference.value)
+    }
+
+    func testConnectionDetailReferenceUsesTheTimetableInTheIDOSPermalink() throws {
+        let baseURL = try XCTUnwrap(URL(string: "https://idos.cz"))
+        let reference = ConnectionDetailReference(permalink: "/pid/spojeni/prehled/?p=reference_1-", baseURL: baseURL)
+        XCTAssertEqual(reference?.value, "pid:reference_1-")
+
+        for url in [
+            "https://example.com/vlaky/spojeni/prehled/?p=token",
+            "https://idos.cz/vlaky/spojeni/vysledky/?p=token",
+            "https://idos.cz/vlaky/spojeni/prehled/?p=",
+            "https://idos.cz/vlaky/spojeni/prehled/?p=first&p=second",
+            "https://idos.cz/vlaky/spojeni/prehled/?p=has%20spaces",
+        ] {
+            XCTAssertNil(ConnectionDetailReference(permalink: url, baseURL: baseURL), url)
+        }
+    }
+
     func testConnectionSelectionRestoresLegacyIDOSWindowTimetable() throws {
         struct LegacySelection: Encodable {
             let connection: TransitConnection
@@ -9459,6 +9498,7 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(decoded.connection.dataSourceID, .idos)
         XCTAssertEqual(decoded.connection.timetableIdentifier, timetable.identifier)
         XCTAssertEqual(decoded.timetable, timetable)
+        XCTAssertFalse(decoded.revealsDetailReference)
     }
 
     func testConnectionSelectionCannotRouteThroughAnotherProvider() {

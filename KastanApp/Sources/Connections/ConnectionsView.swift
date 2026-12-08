@@ -1270,9 +1270,14 @@ struct ConnectionsView: View {
                             model.processingPDFConnectionID == connection.appIdentity,
                         timeFrameCoordinateSpace: nil,
                         openConnection: {
+                            let modifiers = NSApp.currentEvent?.modifierFlags ?? NSEvent.modifierFlags
                             openWindow(
                                 id: AppWindow.connectionDetail,
-                                value: selection
+                                value: ConnectionSelection(
+                                    connection: selection.connection,
+                                    timetable: selection.timetable,
+                                    revealsDetailReference: modifiers.contains(.option)
+                                )
                             )
                         },
                         openService: { openWindow(id: AppWindow.serviceDetail, value: $0) },
@@ -1765,6 +1770,7 @@ final class StableWidthPopUpButton: NSPopUpButton {
 struct ConnectionSelection: Codable, Hashable, Identifiable {
     let connection: TransitConnection
     let timetable: TransitTimetable
+    let revealsDetailReference: Bool
 
     /// Routes restored windows through the immutable owner of the selected result.
     var dataSourceID: TransitDataSourceID {
@@ -1778,20 +1784,29 @@ struct ConnectionSelection: Codable, Hashable, Identifiable {
 
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.connection == rhs.connection && lhs.timetable == rhs.timetable
+            && lhs.revealsDetailReference == rhs.revealsDetailReference
     }
 
     func hash(into hasher: inout Hasher) {
         hasher.combine(id)
+        hasher.combine(revealsDetailReference)
     }
 
-    init(connection: TransitConnection, timetable: TransitTimetable) {
+    init(connection: TransitConnection, timetable: TransitTimetable, revealsDetailReference: Bool = false) {
         self.connection = connection
         self.timetable = connection.appTimetable(in: [timetable])
+        self.revealsDetailReference = revealsDetailReference
+    }
+
+    func detailReference(baseURL: URL) -> ConnectionDetailReference? {
+        guard revealsDetailReference, dataSourceID == .idos, let permalink = connection.shareURL else { return nil }
+        return ConnectionDetailReference(permalink: permalink, baseURL: baseURL)
     }
 
     private enum CodingKeys: String, CodingKey {
         case connection
         case timetable
+        case revealsDetailReference
     }
 
     private enum ConnectionCodingKeys: String, CodingKey {
@@ -1815,13 +1830,83 @@ struct ConnectionSelection: Codable, Hashable, Identifiable {
             connection.timetableIdentifier = timetable.identifier
         }
 
-        self.init(connection: connection, timetable: timetable)
+        let revealsDetailReference = try container.decodeIfPresent(Bool.self, forKey: .revealsDetailReference) ?? false
+        self.init(connection: connection, timetable: timetable, revealsDetailReference: revealsDetailReference)
     }
 
     func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(connection, forKey: .connection)
         try container.encode(timetable, forKey: .timetable)
+        try container.encode(revealsDetailReference, forKey: .revealsDetailReference)
+    }
+}
+
+/// Extracts the same timetable-and-token reference accepted by the Kaštan CLI.
+struct ConnectionDetailReference {
+    let value: String
+
+    init?(permalink: String, baseURL: URL) {
+        guard let url = URL(string: permalink, relativeTo: baseURL)?.absoluteURL,
+              let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              components.scheme?.lowercased() == baseURL.scheme?.lowercased(),
+              components.host?.lowercased() == baseURL.host?.lowercased(),
+              components.port == baseURL.port, components.user == nil, components.password == nil
+        else { return nil }
+
+        var path = components.path.split(separator: "/")
+        if path.first == "en" { path.removeFirst() }
+        let tokens = components.queryItems?.filter { $0.name == "p" } ?? []
+        guard path.count == 3, path[1] == "spojeni", path[2] == "prehled",
+              tokens.count == 1, let token = tokens[0].value, !token.isEmpty,
+              path[0].unicodeScalars.allSatisfy(Self.slugCharacters.contains),
+              token.unicodeScalars.allSatisfy(Self.tokenCharacters.contains)
+        else { return nil }
+
+        value = "\(path[0].lowercased()):\(token)"
+    }
+
+    @MainActor
+    func copy(to pasteboard: NSPasteboard = .general) -> Bool {
+        pasteboard.clearContents()
+        return pasteboard.setString(value, forType: .string)
+    }
+
+    private static let slugCharacters = CharacterSet(
+        charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-"
+    )
+    private static let tokenCharacters = slugCharacters.union(CharacterSet(charactersIn: "._~:+/="))
+}
+
+private struct ConnectionDetailReferenceButton: View {
+    let reference: ConnectionDetailReference
+    @State private var wasCopied = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Detail reference")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Button {
+                wasCopied = reference.copy()
+            } label: {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(verbatim: reference.value)
+                        .font(.system(.caption, design: .monospaced))
+                        .multilineTextAlignment(.leading)
+                        .lineLimit(nil)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Image(systemName: wasCopied ? "checkmark" : "doc.on.doc")
+                        .accessibilityHidden(true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.bordered)
+            .help(wasCopied ? Text("Detail reference copied") : Text("Copy detail reference"))
+            .accessibilityLabel(wasCopied ? Text("Detail reference copied") : Text("Copy detail reference"))
+            .accessibilityValue(Text(verbatim: reference.value))
+        }
     }
 }
 
@@ -2495,6 +2580,13 @@ struct ConnectionDetailView: View {
                     openDepartures: nil,
                     showsTimeRange: !showsPinnedTimeRange
                 )
+
+                if presentation == .window,
+                   let reference = selection.detailReference(
+                       baseURL: (client as? IDOSDataSource)?.baseURL ?? IDOSDataSource().baseURL
+                   ) {
+                    ConnectionDetailReferenceButton(reference: reference)
+                }
 
                 if !detail.trafficRestrictions.isEmpty {
                     TrafficRestrictionsSection(

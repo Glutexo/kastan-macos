@@ -42,6 +42,9 @@
 "Estimated time %@" = "Odhadovaný čas %@";
 "Connection %lld" = "Spojení %lld";
 "Connection %@ – %@" = "Spojení %@ – %@";
+"Detail reference" = "Odkaz na detail";
+"Copy detail reference" = "Zkopírovat odkaz na detail";
+"Detail reference copied" = "Odkaz na detail zkopírován";
 "Connection detail" = "Detail spojení";
 "Connections" = "Spojení";
 "Connections for passengers with bicycles (trains + buses)" = "Pro cyklisty (vlaky, autobusy)";

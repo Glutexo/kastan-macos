@@ -45,7 +45,7 @@ one ordinary provider is registered.
   interpret the same words as ordinary free text. A single compact journey-time
   control replaces the separate date, time, and Departure/Arrival controls. It sits beneath a Date and time heading at
   the trailing edge of the timetable row and shows the selected mode followed by one space and either lowercase now or
-  the localized date and time. Holding Option reveals a compact Now action beside that heading. The content-sized
+  the localized date and time, with the weekday and month written in full. Holding Option reveals a compact Now action beside that heading. The content-sized
   popover itself contains only the heading-free time-mode selector and native date and time editors and dismisses when
   focus moves outside it. Until either value is edited or a search is submitted, the launch default follows the current
   moment when the form appears, the app becomes active, and immediately before searching, so an app left open overnight
@@ -187,7 +187,7 @@ one ordinary provider is registered.
   Command-click opens it in a new tab, and Shift-Command-click opens it in a new window. The independent main window
   or tab retains the submitted catalog, municipality, line, direction, date, and whole-week setting while selecting
   the requested stop. Schedule
-  headings format the date and follow the selected language's weekday capitalization, such as lowercase Czech
+  headings spell out the weekday and month and follow the selected language's capitalization, such as lowercase Czech
   `středa` and uppercase English `Wednesday`. The route, explanations, and notes use icon headings. Route stops use
   the same connected circular timeline as complete service routes. Its neutral section
   leads into an accent-colored continuation from

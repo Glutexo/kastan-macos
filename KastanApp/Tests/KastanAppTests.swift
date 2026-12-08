@@ -3587,10 +3587,10 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(printed, """
             Vybraná spojení
 
-            1. 27.11.2026 · 🕒 23:42 Praha → 00:54 Pardubice (1 h 12 min)
+            1. pátek 27. listopadu 2026 · 🕒 23:42 Praha → 00:54 Pardubice (1 h 12 min)
                🚆 R 879 Praha 23:42 → 00:54 Pardubice
 
-            2. 28.11.2026 · 🕒 00:12 Praha → 01:45 Pardubice (1 h 33 min)
+            2. sobota 28. listopadu 2026 · 🕒 00:12 Praha → 01:45 Pardubice (1 h 33 min)
             """)
         let shared = presentation.connections(selected, includesLinks: true)
         XCTAssertTrue(shared.contains("\n   https://example.com/first\n\n2. "))
@@ -3737,7 +3737,7 @@ final class KastanAppTests: XCTestCase {
             """
             🚆 R 879 Svitava · Service (Trains)
                🆔 Service ID: vlaky:service-1
-               📅 Date: 24.7.2026
+               📅 Date: Friday, July 24, 2026
             🛤️ Route:
             1. 📍 Praha hl.n. — Departure 12:00 · tariff zone P · platform 4 track 2 · 0 km
                   ♿ wheelchair accessible station
@@ -4769,7 +4769,7 @@ final class KastanAppTests: XCTestCase {
             locale: Locale(identifier: "en_GB"),
             calendar: calendar
         )
-        XCTAssertTrue(selectedTitle.contains("02/08/2026"))
+        XCTAssertTrue(selectedTitle.contains("Sunday, 2 August 2026"))
         XCTAssertTrue(selectedTitle.contains("16:45"))
 
         let czechTitle = JourneyDateTimePresentation.title(
@@ -4779,11 +4779,11 @@ final class KastanAppTests: XCTestCase {
             locale: Locale(identifier: "cs_CZ"),
             calendar: calendar
         )
-        XCTAssertTrue(czechTitle.contains("2. srpna 2026"))
+        XCTAssertTrue(czechTitle.contains("neděle 2. srpna 2026"))
         XCTAssertTrue(czechTitle.contains("16:45"))
     }
 
-    func testCzechDatesSpellOutTheMonthInSearchSummariesAndProviderLabels() throws {
+    func testDatesSpellOutTheWeekdayAndMonthInSearchSummariesAndProviderLabels() throws {
         let czech = Locale(identifier: "cs_CZ")
         let english = Locale(identifier: "en_GB")
         let date = try XCTUnwrap(TransitRequestFormatting.displayDateAndTime(
@@ -4801,12 +4801,21 @@ final class KastanAppTests: XCTestCase {
             transferLimit: ""
         )
 
-        XCTAssertEqual(summary.detailText, "Vlaky · Odjezd 1. prosince 2026 11:32")
-        XCTAssertEqual(TransitRequestFormatting.displayDate(from: date, locale: english), "1.12.2026")
-        XCTAssertEqual(AppDatePresentation.providerLabel("01. 12. 2026 13:00", locale: czech), "1. prosince 2026 13:00")
-        XCTAssertEqual(AppDatePresentation.providerLabel("1.12.2026 13:00", locale: english), "1.12.2026 13:00")
+        XCTAssertEqual(summary.detailText, "Vlaky · Odjezd úterý 1. prosince 2026 11:32")
+        XCTAssertEqual(TransitRequestFormatting.displayDate(from: date, locale: english), "Tuesday, 1 December 2026")
+        XCTAssertEqual(AppDatePresentation.providerLabel("01. 12. 2026 13:00", locale: czech), "úterý 1. prosince 2026 13:00")
+        XCTAssertEqual(AppDatePresentation.providerLabel("1.12.2026 13:00", locale: english), "Tuesday, 1 December 2026 13:00")
         XCTAssertEqual(AppDatePresentation.providerLabel("31.11.2026", locale: czech), "31.11.2026")
         XCTAssertEqual(AppDatePresentation.providerLabel("13:00", locale: czech), "13:00")
+        XCTAssertEqual(AppDatePresentation.historyLabel("7.12. po", locale: czech), "pondělí 7. prosince")
+        XCTAssertEqual(AppDatePresentation.historyLabel("7.12. Mon", locale: english), "Monday, 7 December")
+        XCTAssertEqual(AppDatePresentation.historyLabel("29.2. čt", locale: czech), "čtvrtek 29. února")
+        XCTAssertEqual(AppDatePresentation.providerLabel("jede do 3.XII.", locale: czech), "jede do 3. prosince")
+        XCTAssertEqual(AppDatePresentation.providerLabel("platí do 2026-12-03.", locale: czech, inProse: true), "platí do 3. prosince 2026 (čtvrtek).")
+        XCTAssertEqual(
+            AppDatePresentation.providerLabel("1.12.2026 – 3.12.2026", locale: czech),
+            "úterý 1. prosince 2026 – čtvrtek 3. prosince 2026"
+        )
     }
 
     func testFillCurrentDateAndTimeActionsPreserveUnselectedComponents() {
@@ -5003,7 +5012,7 @@ final class KastanAppTests: XCTestCase {
             locale: Locale(identifier: "en_GB"),
             calendar: calendar
         )
-        XCTAssertTrue(title.contains("02/08/2026"))
+        XCTAssertTrue(title.contains("Sunday, 2 August 2026"))
         XCTAssertFalse(title.contains("16:45"))
         XCTAssertEqual(
             StationTimetableDatePresentation.title(
@@ -5012,7 +5021,7 @@ final class KastanAppTests: XCTestCase {
                 locale: Locale(identifier: "cs_CZ"),
                 calendar: calendar
             ),
-            "2. srpna 2026"
+            "neděle 2. srpna 2026"
         )
         let wholeWeekTitle = StationTimetableDatePresentation.title(
             date: date,
@@ -5020,7 +5029,7 @@ final class KastanAppTests: XCTestCase {
             locale: Locale(identifier: "en_GB"),
             calendar: calendar
         )
-        XCTAssertTrue(wholeWeekTitle.contains("02/08/2026"))
+        XCTAssertTrue(wholeWeekTitle.contains("Sunday, 2 August 2026"))
         let localizedWholeWeek = AppLocalization.string("Whole week")
         let inlineWholeWeek = String(try XCTUnwrap(localizedWholeWeek.first))
             .lowercased(with: Locale(identifier: "en_GB")) + String(localizedWholeWeek.dropFirst())
@@ -5034,7 +5043,7 @@ final class KastanAppTests: XCTestCase {
         closedPicker.frame = NSRect(x: 0, y: 0, width: 240, height: 40)
         closedPicker.layoutSubtreeIfNeeded()
         XCTAssertTrue(closedPicker.allDescendantViews.compactMap { $0 as? NSDatePicker }.isEmpty)
-        XCTAssertLessThanOrEqual(closedPicker.fittingSize.height, 30)
+        XCTAssertLessThanOrEqual(closedPicker.fittingSize.height, 45)
 
         let editor = NSHostingView(rootView: StationTimetableDateEditor(
             date: .constant(date),
@@ -5044,41 +5053,26 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(editor.allDescendantViews.compactMap { $0 as? NSDatePicker }.count, 1)
     }
 
-    func testStationTimetableScheduleHeadingUsesTheLanguageWeekdayCapitalization() {
+    func testStationTimetableScheduleHeadingSpellsOutTheWeekdayOnce() {
         XCTAssertEqual(
-            StationTimetableScheduleLabelPresentation.title(
-                "5.8.2026 Středa",
-                locale: Locale(identifier: "cs_CZ")
-            ),
-            "5. srpna 2026 středa"
+            AppDatePresentation.providerLabel("5.8.2026 Středa", locale: Locale(identifier: "cs_CZ")),
+            "středa 5. srpna 2026"
         )
         XCTAssertEqual(
-            StationTimetableScheduleLabelPresentation.title(
-                "17.7.2026 friday",
-                locale: Locale(identifier: "en_GB")
-            ),
-            "17.7.2026 Friday"
+            AppDatePresentation.providerLabel("17.7.2026 fri", locale: Locale(identifier: "en_GB")),
+            "Friday, 17 July 2026"
         )
         XCTAssertEqual(
-            StationTimetableScheduleLabelPresentation.title(
-                "6.8.2026 Mercredi",
-                locale: Locale(identifier: "fr_FR")
-            ),
-            "6.8.2026 mercredi"
+            AppDatePresentation.providerLabel("6.8.2026 Jeudi", locale: Locale(identifier: "fr_FR")),
+            "jeudi 6 août 2026"
         )
         XCTAssertEqual(
-            StationTimetableScheduleLabelPresentation.title(
-                "7.8.2026 mittwoch",
-                locale: Locale(identifier: "de_DE")
-            ),
-            "7.8.2026 Mittwoch"
+            AppDatePresentation.providerLabel("7.8.2026 freitag", locale: Locale(identifier: "de_DE")),
+            "Freitag, 7. August 2026"
         )
         XCTAssertEqual(
-            StationTimetableScheduleLabelPresentation.title(
-                "8.8.2026 土曜日",
-                locale: Locale(identifier: "ja_JP")
-            ),
-            "8.8.2026 土曜日"
+            AppDatePresentation.providerLabel("8.8.2026 土曜日", locale: Locale(identifier: "ja_JP")),
+            "2026年8月8日 土曜日"
         )
     }
 
@@ -9380,7 +9374,7 @@ final class KastanAppTests: XCTestCase {
                 dateIsUnderTitle: true,
                 locale: Locale(identifier: "en_GB")
             ),
-            "🚋 Tram 4 · 19.7.2026"
+            "🚋 Tram 4 · Sunday, 19 July 2026"
         )
         XCTAssertEqual(
             ServiceWindowTitlePresentation.title(
@@ -9388,7 +9382,7 @@ final class KastanAppTests: XCTestCase {
                 dateIsUnderTitle: true,
                 locale: Locale(identifier: "cs_CZ")
             ),
-            "🚋 Tram 4 · 19. července 2026"
+            "🚋 Tram 4 · neděle 19. července 2026"
         )
         XCTAssertFalse(
             ServiceWindowTitlePresentation.dateIsUnderTitle(

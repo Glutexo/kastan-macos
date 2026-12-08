@@ -375,7 +375,7 @@ private struct ServiceDelayHistoryPopover: View {
                 ProgressView().controlSize(.small)
             }
         }
-        .frame(width: 350, alignment: .leading)
+        .frame(width: 430, alignment: .leading)
         .padding(16)
         .task(id: attempt) {
             state = .loading
@@ -398,7 +398,7 @@ private struct ServiceDelayHistoryPopover: View {
                 Divider()
                 ForEach(history.days, id: \.date) { day in
                     GridRow(alignment: .firstTextBaseline) {
-                        Text(verbatim: day.date)
+                        Text(verbatim: AppDatePresentation.historyLabel(day.date))
                         delay(day.departureDelay)
                         delay(day.arrivalDelay)
                     }

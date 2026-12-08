@@ -976,7 +976,7 @@ struct ServiceNotesView: View {
                       let flagNote = Self.borderFlagContent(note) {
                 content += flagNote
             } else {
-                content += NoteText.linkedContent(note)
+                content += NoteText.linkedContent(AppDatePresentation.providerLabel(note, inProse: true))
             }
             if index < notes.index(before: notes.endIndex) {
                 content += AttributedString("\n")
@@ -1294,7 +1294,7 @@ enum ServiceCalendarLink {
         destination: URL
     ) -> AttributedString {
         guard serviceCalendar.rule.subject == .noteApplicability else {
-            var result = AttributedString(serviceCalendar.note)
+            var result = AttributedString(AppDatePresentation.providerLabel(serviceCalendar.note, inProse: true))
             result.link = destination
             return result
         }
@@ -1309,13 +1309,13 @@ enum ServiceCalendarLink {
         let note = serviceCalendar.note
         guard let sourceRange = serviceCalendar.rule.noteApplicabilityRange,
               let conditionRange = Range(sourceRange, in: note)
-        else { return AttributedString(note) }
+        else { return AttributedString(AppDatePresentation.providerLabel(note, inProse: true)) }
 
-        var result = AttributedString(note[..<conditionRange.lowerBound])
+        var result = AttributedString(AppDatePresentation.providerLabel(String(note[..<conditionRange.lowerBound]), inProse: true))
         var linkedCondition = AttributedString(note[conditionRange])
         linkedCondition.link = destination
         result += linkedCondition
-        result += AttributedString(note[conditionRange.upperBound...])
+        result += AttributedString(AppDatePresentation.providerLabel(String(note[conditionRange.upperBound...]), inProse: true))
         return result
     }
 }
@@ -1362,7 +1362,7 @@ private struct StationTimetableServiceCalendarView: View {
             legend
         }
         .padding(18)
-        .frame(width: 360)
+        .frame(width: 440)
     }
 
     private var recognizedConditionsView: some View {
@@ -1526,6 +1526,8 @@ private struct StationTimetableServiceCalendarView: View {
                 ForEach(weekdaySymbols, id: \.self) { symbol in
                     Text(symbol)
                         .font(.caption2.bold())
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity)
                         .accessibilityHidden(true)
@@ -1549,7 +1551,7 @@ private struct StationTimetableServiceCalendarView: View {
             .foregroundStyle(foregroundColor(for: status))
             .background(backgroundColor(for: status), in: Circle())
             .accessibilityLabel(
-                Text(accessibilityDateFormatter.string(from: date)) + Text(", ") + Text(statusLabel(status))
+                Text(dateFormatter.string(from: date)) + Text(", ") + Text(statusLabel(status))
             )
     }
 
@@ -1629,7 +1631,7 @@ private struct StationTimetableServiceCalendarView: View {
     }
 
     private var weekdaySymbols: [String] {
-        let symbols = calendar.veryShortStandaloneWeekdaySymbols
+        let symbols = calendar.standaloneWeekdaySymbols
         let start = calendar.firstWeekday - 1
         return Array(symbols[start...]) + Array(symbols[..<start])
     }
@@ -1648,11 +1650,7 @@ private struct StationTimetableServiceCalendarView: View {
     }
 
     private var dateFormatter: DateFormatter {
-        formatter(dateStyle: AppDatePresentation.isCzech(presentationLocale) ? .long : .medium)
-    }
-
-    private var accessibilityDateFormatter: DateFormatter {
-        formatter(dateStyle: .full)
+        AppDatePresentation.formatter(locale: presentationLocale, calendar: calendar)
     }
 
     private var monthFormatter: DateFormatter {

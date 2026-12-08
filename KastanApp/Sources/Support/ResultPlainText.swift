@@ -32,7 +32,9 @@ struct CLIPlainTextPresentation {
         guard !batch.connections.isEmpty else { return "" }
 
         let schedules = batch.connections.enumerated().map { index, connection in
-            let departureDate = connection.departureDate.map { "\($0.day).\($0.month).\($0.year) · " } ?? ""
+            let departureDate = connection.departureDate
+                .flatMap { AppDatePresentation.date($0, locale: AppLocalization.locale(for: bundle)) }
+                .map { "\($0) · " } ?? ""
             var summary = "\(index + 1). \(departureDate)\(connectionSchedule(connection))"
             if includesLinks, let url = connection.shareURL.flatMap(AppLanguagePreference.localizedResultURL) {
                 summary += "\n   \(url.absoluteString)"
@@ -125,7 +127,7 @@ struct CLIPlainTextPresentation {
             "   🆔 \(text("Service ID")): \(service.id)",
         ]
         if let date = service.date {
-            lines.append("   📅 \(text("Date")): \(date)")
+            lines.append("   📅 \(text("Date")): \(AppDatePresentation.providerLabel(date, locale: AppLocalization.locale(for: bundle)))")
         }
         lines.append("🛤️ \(text("Route")):")
 
@@ -164,7 +166,7 @@ struct CLIPlainTextPresentation {
         if !service.information.isEmpty {
             lines.append("")
             lines.append("ℹ️ \(text("Information")):")
-            lines.append(contentsOf: service.serviceInformation.map { "   \($0.displayText)" })
+            lines.append(contentsOf: service.serviceInformation.map { "   \(AppDatePresentation.providerLabel($0.displayText, locale: AppLocalization.locale(for: bundle), inProse: true))" })
         }
 
         return lines.joined(separator: "\n")
@@ -249,7 +251,7 @@ struct CLIPlainTextPresentation {
             symbol = "ℹ️"
         }
 
-        return "\(symbol) \(note)"
+        return "\(symbol) \(AppDatePresentation.providerLabel(note, locale: AppLocalization.locale(for: bundle), inProse: true))"
     }
 
     private func text(_ key: String, _ arguments: CVarArg...) -> String {

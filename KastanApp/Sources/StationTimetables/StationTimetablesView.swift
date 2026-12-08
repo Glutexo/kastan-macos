@@ -746,7 +746,7 @@ struct StationTimetablesView: View {
         scheduleIndex: Int,
         explanations: [String]
     ) -> some View {
-        GroupBox(StationTimetableScheduleLabelPresentation.title(schedule.label)) {
+        GroupBox(AppDatePresentation.providerLabel(schedule.label)) {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(schedule.hours.enumerated()), id: \.offset) { index, hour in
                     HStack(alignment: .top, spacing: 12) {
@@ -1498,35 +1498,6 @@ struct StationTimetableDepartureFlowLayout: Layout {
     }
 }
 
-/// Localizes an IDOS schedule date and presents its following weekday as inline prose.
-enum StationTimetableScheduleLabelPresentation {
-    static func title(
-        _ label: String,
-        locale: Locale = AppLocalization.locale(for: .main)
-    ) -> String {
-        let value = AppDatePresentation.providerLabel(label, locale: locale)
-        let formatter = DateFormatter()
-        formatter.locale = locale
-
-        for weekday in formatter.weekdaySymbols ?? [] {
-            guard let range = value.range(
-                of: weekday,
-                options: [.caseInsensitive, .anchored, .backwards],
-                locale: locale
-            ) else {
-                continue
-            }
-            if range.lowerBound > value.startIndex {
-                let precedingIndex = value.index(before: range.lowerBound)
-                guard !value[precedingIndex].isLetter else { continue }
-            }
-            return String(value[..<range.lowerBound]) + weekday
-        }
-
-        return value
-    }
-}
-
 /// Identifies the route or schedule content selected in a compact station-timetable result.
 enum StationTimetableResultSection: Hashable {
     case stops
@@ -1983,12 +1954,7 @@ enum StationTimetableDatePresentation {
         locale: Locale = AppDatePresentation.locale,
         calendar: Calendar = .autoupdatingCurrent
     ) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = locale
-        formatter.calendar = calendar
-        formatter.timeZone = calendar.timeZone
-        formatter.dateStyle = AppDatePresentation.isCzech(locale) ? .long : .short
-        formatter.timeStyle = .none
+        let formatter = AppDatePresentation.formatter(locale: locale, calendar: calendar)
         let dateTitle = formatter.string(from: date)
         guard wholeWeek else { return dateTitle }
         let wholeWeekTitle = AppLocalization.string("Whole week")

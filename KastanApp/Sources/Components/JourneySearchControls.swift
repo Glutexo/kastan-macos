@@ -418,12 +418,7 @@ enum JourneyDateTimePresentation {
             return AppLocalization.string("Now")
         }
 
-        let formatter = DateFormatter()
-        formatter.locale = locale
-        formatter.calendar = calendar
-        formatter.timeZone = calendar.timeZone
-        formatter.dateStyle = AppDatePresentation.isCzech(locale) ? .long : .short
-        formatter.timeStyle = .short
+        let formatter = AppDatePresentation.formatter(locale: locale, calendar: calendar, timeStyle: .short)
         return formatter.string(from: combinedValue(date: date, time: time, calendar: calendar))
     }
 
@@ -492,9 +487,9 @@ struct SearchDatePickerButton<Editor: View>: View {
         } label: {
             HStack(spacing: 6) {
                 Text(title)
-                    .lineLimit(1)
+                    .lineLimit(2)
                     .minimumScaleFactor(0.8)
-                    .truncationMode(.middle)
+                    .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.down")
                     .font(.caption2)
@@ -802,7 +797,7 @@ struct SearchSummaryBar: View {
                 Text(summary.detailText)
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(2)
                     .truncationMode(.tail)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

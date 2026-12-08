@@ -340,7 +340,9 @@ one ordinary provider is registered.
   the shortest displayed duration; complete-connection windows follow the same setting. Badge text never wraps or
   forces the connection time and duration onto extra lines: each badge collapses to its semantic emoji when the
   complete localized title does not fit, and hovering that compact badge reveals the title. The neighboring Show item
-  details setting is likewise off initially, global, and persistent. Enabling it reveals details such as carriers.
+  details setting is likewise off initially, global, and persistent. Enabling it reveals details such as carriers
+  and full bus line numbers in connections, station boards, and service titles when IDOS supplies them, for example
+  `Bus 980 (863980)`.
   IDOS's typical departure or arrival punctuality appears next to the service name as a green history symbol for
   usually on-time services or a yellow one for usually delayed services. Hovering the symbol or using VoiceOver
   reveals the wording. Replace symbols with text shows that wording in the same color. Clicking from a connection

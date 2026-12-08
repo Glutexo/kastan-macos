@@ -19,6 +19,7 @@ final class ServiceDetailViewModel: ObservableObject {
     private let id: String
     private let timetable: TransitTimetable
     private let client: any TransitDataSource
+    private let loadsRouteMetadata: Bool
     private let calendarImporter: any CalendarImporting
     private let calendarSaver: any CalendarSaving
     private let pdfPrinter: any PDFPrinting
@@ -35,11 +36,13 @@ final class ServiceDetailViewModel: ObservableObject {
         calendarImporter: any CalendarImporting = WorkspaceCalendarImporter(),
         calendarSaver: any CalendarSaving = WorkspaceCalendarSaver(),
         pdfPrinter: any PDFPrinting = SystemPDFPrinter(),
-        pdfExporter: any PDFExporting = WorkspacePDFExporter()
+        pdfExporter: any PDFExporting = WorkspacePDFExporter(),
+        loadsRouteMetadata: Bool = true
     ) {
         self.id = id
         self.timetable = timetable
         self.client = client
+        self.loadsRouteMetadata = loadsRouteMetadata
         self.calendarImporter = calendarImporter
         self.calendarSaver = calendarSaver
         self.pdfPrinter = pdfPrinter
@@ -99,6 +102,19 @@ final class ServiceDetailViewModel: ObservableObject {
         await load(replacingExisting: false)
     }
 
+    func resultName(_ name: String, mode: TransitTransportMode?, showsItemDetails: Bool) -> String {
+        guard showsItemDetails, mode == .bus else { return name }
+        return BusLineNamePresentation.title(name, detailedName: service?.name)
+    }
+
+    func loadResultName(_ name: String, mode: TransitTransportMode?, showsItemDetails: Bool) async {
+        guard showsItemDetails, mode == .bus, !id.isEmpty,
+              client.descriptor.id == .idos, client.descriptor.supports(.serviceDetails),
+              BusLineNamePresentation.number(in: name) == nil
+        else { return }
+        await load()
+    }
+
     func refresh() async {
         guard !isLoading else { return }
         await load(replacingExisting: true)
@@ -141,6 +157,11 @@ final class ServiceDetailViewModel: ObservableObject {
             fares = nil
             fareLoadError = nil
             self.service = service
+            guard loadsRouteMetadata else {
+                activeLoadIdentifier = nil
+                isLoading = false
+                return
+            }
             let language = AppLanguagePreference.transitLanguage
             async let loadedTimetableValidity = loadTimetableValidity(
                 for: service,
@@ -806,18 +827,38 @@ struct ServiceStopSearchOpenActions: View {
     }
 }
 
+/// Formats the six-digit line number before the run number in an IDOS bus designation.
+enum BusLineNamePresentation {
+    static func number(in name: String) -> String? {
+        let pattern = #"(?<=\()[0-9]{6}(?=(?:\s+[0-9]+)?\)$)|(?<=\bBus )[0-9]{6}$"#
+        return name.range(of: pattern, options: .regularExpression).map { String(name[$0]) }
+    }
+
+    static func title(_ name: String, detailedName: String? = nil) -> String {
+        let shortName = name.replacingOccurrences(of: #"(?<=\([0-9]{6})\s+[0-9]+(?=\)$)"#,
+                                                  with: "", options: .regularExpression)
+        guard let detailedName, let number = number(in: detailedName), !shortName.contains(number) else {
+            return shortName
+        }
+        return shortName.isEmpty ? "Bus \(number)" : "\(shortName) (\(number))"
+    }
+}
+
 /// Moves a service date into the window title exactly when its content label has scrolled away.
 enum ServiceWindowTitlePresentation {
     static func title(
         for service: TransitServiceDetail?,
         dateIsUnderTitle: Bool,
+        showsItemDetails: Bool = false,
         locale: Locale = AppLocalization.locale(for: .main)
     ) -> String {
         guard let service else {
             return AppLocalization.string("Service route")
         }
 
-        var components = [[service.transportMode?.emoji, service.name]
+        let name = showsItemDetails && service.transportMode == .bus
+            ? BusLineNamePresentation.title(service.name) : service.name
+        var components = [[service.transportMode?.emoji, name]
             .compactMap { $0 }
             .joined(separator: " ")]
         if dateIsUnderTitle, let date = service.date, !date.isEmpty {
@@ -1093,7 +1134,8 @@ struct ServiceDetailView: View {
     private var windowTitle: String {
         ServiceWindowTitlePresentation.title(
             for: model.service,
-            dateIsUnderTitle: dateIsUnderTitle && !showsPunctualityHeader
+            dateIsUnderTitle: dateIsUnderTitle && !showsPunctualityHeader,
+            showsItemDetails: showsItemDetails
         )
     }
 

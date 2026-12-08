@@ -3264,6 +3264,51 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(requestCount, 0)
     }
 
+    func testBusResultShowsFullLineNumberOnlyWithItemDetails() async {
+        let client = MockIDOSClient()
+        let timetable = IDOSTimetable(slug: "odis", displayName: "ODIS")
+        let service = TransitServiceDetail(
+            id: "bus", timetable: timetable, name: "Bus 980 (863980 57)", transportMode: .bus, stops: []
+        )
+        await client.configureServiceDetail(service)
+        let model = ServiceDetailViewModel(id: service.id, timetable: timetable, client: client, loadsRouteMetadata: false)
+
+        await model.loadResultName("Bus 980", mode: .bus, showsItemDetails: false)
+        await model.loadResultName("S6", mode: .train, showsItemDetails: true)
+        await model.loadResultName(service.name, mode: .bus, showsItemDetails: true)
+        let requestsBeforeBus = await client.serviceDetailRequestCount
+        XCTAssertEqual(requestsBeforeBus, 0)
+        XCTAssertEqual(model.resultName(service.name, mode: .bus, showsItemDetails: true), "Bus 980 (863980)")
+        XCTAssertEqual(model.resultName("Bus 980", mode: .bus, showsItemDetails: true), "Bus 980")
+
+        await model.loadResultName("Bus 980", mode: .bus, showsItemDetails: true)
+        XCTAssertEqual(model.resultName("Bus 980", mode: .bus, showsItemDetails: true), "Bus 980 (863980)")
+        XCTAssertEqual(model.resultName("Bus 980", mode: .bus, showsItemDetails: false), "Bus 980")
+        XCTAssertEqual(model.resultName("S6", mode: .train, showsItemDetails: true), "S6")
+        let sharedService = await model.loadedService()
+        XCTAssertEqual(sharedService, service)
+        let requestsAfterBus = await client.serviceDetailRequestCount
+        XCTAssertEqual(requestsAfterBus, 1)
+        XCTAssertNil(model.timetableValidity)
+        XCTAssertNil(model.serviceDateLimits)
+
+        XCTAssertEqual(
+            ServiceWindowTitlePresentation.title(for: service, dateIsUnderTitle: false, showsItemDetails: true),
+            "🚌 Bus 980 (863980)"
+        )
+    }
+
+    func testBusResultKeepsShortNameWhenServiceDetailIsUnavailable() async {
+        let client = MockIDOSClient()
+        await client.configureServiceDetailFailure(detail: "Offline")
+        let model = ServiceDetailViewModel(id: "bus", client: client, loadsRouteMetadata: false)
+
+        await model.loadResultName("Bus 980", mode: .bus, showsItemDetails: true)
+
+        XCTAssertEqual(model.resultName("Bus 980", mode: .bus, showsItemDetails: true), "Bus 980")
+        XCTAssertFalse(model.isLoading)
+    }
+
     func testDeferredServiceShareLinkLoadsAndLocalizesItsPermanentURL() async {
         let sourceURL = "https://idos.cz/en/vlaky/spojeni/prehled/?p=context-menu"
         let client = MockIDOSClient()

@@ -392,13 +392,17 @@ private struct DepartureRow: View {
             wrappedValue: ServiceDetailViewModel(
                 id: selection.serviceID,
                 timetable: selection.timetable,
-                client: client
+                client: client,
+                loadsRouteMetadata: false
             )
         )
     }
 
     var body: some View {
         let punctuality = ResultMetadata.punctuality(departure.delay)
+        let serviceName = contextMenuModel.resultName(
+            departure.lineName, mode: departure.transportMode, showsItemDetails: showsItemDetails
+        )
         let position: IDOSServicePositionRequest? = punctuality.flatMap { value in
             guard value.status != .other else { return nil }
             return IDOSServicePositionRequest(selection: selection, client: client)
@@ -422,7 +426,7 @@ private struct DepartureRow: View {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
                         HStack(alignment: .firstTextBaseline, spacing: 4) {
-                            Text([departure.transportMode?.emoji, departure.lineName].compactMap { $0 }.joined(separator: " "))
+                            Text([departure.transportMode?.emoji, serviceName].compactMap { $0 }.joined(separator: " "))
                                 .font(.headline)
                             if !showsItemDetails {
                                 CompactLiveDelay(
@@ -521,6 +525,11 @@ private struct DepartureRow: View {
         }
         .resultActionErrorAlert(contextMenuModel.actionError) {
             contextMenuModel.dismissActionError()
+        }
+        .task(id: showsItemDetails) {
+            await contextMenuModel.loadResultName(
+                departure.lineName, mode: departure.transportMode, showsItemDetails: showsItemDetails
+            )
         }
     }
 

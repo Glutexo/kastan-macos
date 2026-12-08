@@ -2908,7 +2908,8 @@ private struct ConnectionLegRow: View {
             wrappedValue: ServiceDetailViewModel(
                 id: leg.id ?? "",
                 timetable: timetable,
-                client: client
+                client: client,
+                loadsRouteMetadata: false
             )
         )
     }
@@ -2933,6 +2934,9 @@ private struct ConnectionLegRow: View {
         }
         .resultActionErrorAlert(contextMenuModel.actionError) {
             contextMenuModel.dismissActionError()
+        }
+        .task(id: showsItemDetails) {
+            await contextMenuModel.loadResultName(leg.name, mode: leg.transportMode, showsItemDetails: showsItemDetails)
         }
     }
 
@@ -2992,6 +2996,7 @@ private struct ConnectionLegRow: View {
 
     private func rowButton(selection: ServiceSelection?) -> some View {
         let punctuality = ResultMetadata.punctuality(leg.delay)
+        let serviceName = contextMenuModel.resultName(leg.name, mode: leg.transportMode, showsItemDetails: showsItemDetails)
         let position: IDOSServicePositionRequest? = punctuality.flatMap { value in
             guard value.status != .other, let selection else { return nil }
             return IDOSServicePositionRequest(selection: selection, client: client)
@@ -3023,7 +3028,7 @@ private struct ConnectionLegRow: View {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
                         HStack(alignment: .firstTextBaseline, spacing: 4) {
-                            Text([leg.transportMode?.emoji, leg.name].compactMap { $0 }.joined(separator: " "))
+                            Text([leg.transportMode?.emoji, serviceName].compactMap { $0 }.joined(separator: " "))
                                 .font(.headline)
                             if !showsItemDetails {
                                 CompactLiveDelay(

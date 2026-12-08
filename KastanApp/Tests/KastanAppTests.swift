@@ -3183,6 +3183,21 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(print.fittingSize, download.fittingSize)
     }
 
+    func testConnectionActionMenuShowsTheCopyItemOnlyWhenOpenedWithOption() {
+        let menu = NSMenu()
+        let share = NSMenuItem(title: "Share", action: nil, keyEquivalent: "")
+        let copy = NSMenuItem(title: AppLocalization.string("Copy detail reference"), action: nil, keyEquivalent: "")
+        menu.addItem(share)
+        menu.addItem(copy)
+
+        let openings: [NSEvent.ModifierFlags] = [[], .option, [], [.option, .shift], .shift]
+        for modifiers in openings {
+            ApplicationMainMenu.configureConnectionDetailReference(in: menu, modifierFlags: modifiers)
+            XCTAssertEqual(copy.isHidden, !modifiers.contains(.option))
+            XCTAssertFalse(share.isHidden)
+        }
+    }
+
     func testResultContextMenusKeepConnectionAndServiceActionsDistinct() throws {
         XCTAssertEqual(
             ResultContextAction.availableActions(for: .connection),

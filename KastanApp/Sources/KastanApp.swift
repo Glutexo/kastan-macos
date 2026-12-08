@@ -597,6 +597,9 @@ final class ApplicationMainMenu: NSObject {
             return
         }
 
+        let modifiers = NSEvent.modifierFlags.union(NSApp.currentEvent?.modifierFlags ?? [])
+        Self.configureConnectionDetailReference(in: menu, modifierFlags: modifiers)
+
         let printTitle = PDFExportAction.print.localizedTitle
         guard contextualPrintItem == nil,
               let item = menu.items.first(where: { $0.title == printTitle && $0.keyEquivalent.isEmpty })
@@ -605,6 +608,12 @@ final class ApplicationMainMenu: NSObject {
         contextualPrintItem = (menu, item, item.keyEquivalentModifierMask)
         item.keyEquivalent = String(PDFExportAction.printShortcut.key.character)
         item.keyEquivalentModifierMask = [.command]
+    }
+
+    /// Captures the opening click so the item remains selectable when Option is released.
+    static func configureConnectionDetailReference(in menu: NSMenu, modifierFlags: NSEvent.ModifierFlags) {
+        let title = AppLocalization.string("Copy detail reference")
+        menu.item(withTitle: title)?.isHidden = !modifierFlags.contains(.option)
     }
 
     @objc private func menuDidEndTracking(_ notification: Notification) {

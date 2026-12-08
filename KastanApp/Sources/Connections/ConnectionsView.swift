@@ -1799,8 +1799,8 @@ struct ConnectionSelection: Codable, Hashable, Identifiable {
     }
 
     func detailReference(baseURL: URL) -> ConnectionDetailReference? {
-        guard revealsDetailReference, dataSourceID == .idos, let permalink = connection.shareURL else { return nil }
-        return ConnectionDetailReference(permalink: permalink, baseURL: baseURL)
+        guard revealsDetailReference else { return nil }
+        return ConnectionDetailReference(connection: connection, baseURL: baseURL)
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -1845,6 +1845,11 @@ struct ConnectionSelection: Codable, Hashable, Identifiable {
 /// Extracts the same timetable-and-token reference accepted by the Kaštan CLI.
 struct ConnectionDetailReference {
     let value: String
+
+    init?(connection: TransitConnection, baseURL: URL) {
+        guard connection.dataSourceID == .idos, let permalink = connection.shareURL else { return nil }
+        self.init(permalink: permalink, baseURL: baseURL)
+    }
 
     init?(permalink: String, baseURL: URL) {
         guard let url = URL(string: permalink, relativeTo: baseURL)?.absoluteURL,
@@ -2030,6 +2035,13 @@ struct ConnectionCard: View {
                             }
                             Menu {
                                 actionMenuContent
+                                if let reference = actionMenuDetailReference {
+                                    Button {
+                                        _ = reference.copy()
+                                    } label: {
+                                        Label("Copy detail reference", systemImage: "doc.on.doc")
+                                    }
+                                }
                             } label: {
                                 if isPerformingAction {
                                     ProgressView()
@@ -2230,6 +2242,11 @@ struct ConnectionCard: View {
 
     private var connectionShareText: String {
         CLIPlainTextPresentation().connection(connection, timetable: timetable)
+    }
+
+    private var actionMenuDetailReference: ConnectionDetailReference? {
+        let baseURL = (client as? IDOSDataSource)?.baseURL ?? IDOSDataSource().baseURL
+        return ConnectionDetailReference(connection: connection, baseURL: baseURL)
     }
 
     private var actionMenuContent: some View {

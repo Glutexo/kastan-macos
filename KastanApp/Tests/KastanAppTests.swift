@@ -226,10 +226,10 @@ final class KastanAppTests: XCTestCase {
             XCTAssertEqual(menuItem()?.state, initial, label)
         }
 
-        for (pane, options) in [("Results", results), ("Place suggestions", suggestions)] {
+        for (pane, options) in [("Results", results), ("Suggestions", suggestions)] {
             let controls = try await switches(in: pane, count: options.count)
             for (control, option) in zip(controls, options) {
-                try await check(control, option: option, inSuggestions: pane == "Place suggestions")
+                try await check(control, option: option, inSuggestions: pane == "Suggestions")
             }
         }
     }
@@ -369,16 +369,16 @@ final class KastanAppTests: XCTestCase {
         let czech = try XCTUnwrap(localizationBundle(languageCode: "cs"))
         let english = try XCTUnwrap(localizationBundle(languageCode: "en"))
         XCTAssertEqual(
-            (["Place suggestions"] + optionKeys).map {
+            (["Suggestions", "Place suggestions"] + optionKeys).map {
                 czech.localizedString(forKey: $0, value: nil, table: nil)
             },
-            ["Našeptávání míst", "Adresy", "Čtvrti", "Obce"]
+            ["Našeptávání", "Našeptávání míst", "Adresy", "Čtvrti", "Obce"]
         )
         XCTAssertEqual(
-            (["Place suggestions"] + optionKeys).map {
+            (["Suggestions", "Place suggestions"] + optionKeys).map {
                 english.localizedString(forKey: $0, value: nil, table: nil)
             },
-            ["Place suggestions", "Addresses", "Boroughs", "Municipalities"]
+            ["Suggestions", "Place suggestions", "Addresses", "Boroughs", "Municipalities"]
         )
     }
 

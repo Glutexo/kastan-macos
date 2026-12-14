@@ -1507,9 +1507,43 @@ struct PlaceSuggestionToggles: View {
     }
 }
 
+/// Keeps each live example and its heading in a recessed panel below the editable options.
+private struct SettingsPane<Options: View, Preview: View>: View {
+    let previewTitle: LocalizedStringKey
+    let optionsHeight: CGFloat
+    @ViewBuilder let options: Options
+    @ViewBuilder let preview: Preview
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Form { options }
+                .formStyle(.grouped)
+                .toggleStyle(.switch)
+                .frame(height: optionsHeight)
+
+            VStack(alignment: .leading, spacing: 10) {
+                Text(previewTitle)
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+                Divider()
+                preview
+            }
+            .padding(12)
+            .background {
+                let panel = RoundedRectangle(cornerRadius: 10, style: .continuous)
+                panel.fill(Color(nsColor: .windowBackgroundColor)
+                    .shadow(.inner(color: .black.opacity(0.18), radius: 3, y: 2)))
+                panel.strokeBorder(.separator)
+            }
+            .padding(.horizontal, 20)
+            Spacer(minLength: 0)
+        }
+    }
+}
+
 /// Shows a read-only journey below the Results switches without running a search.
 struct ConnectionSettingsPreview: View {
-    /// The settings section already supplies the card's background and insets.
+    /// The preview panel already supplies the card's background and insets.
     private struct InlineCardStyle: GroupBoxStyle {
         func makeBody(configuration: Configuration) -> some View {
             configuration.content
@@ -1779,36 +1813,32 @@ struct KastanApp: App {
 
         Settings {
             TabView {
-                Form {
+                SettingsPane(previewTitle: "Sample connection", optionsHeight: 230) {
                     appearanceToggles
-                    Section("Sample connection") {
-                        ConnectionSettingsPreview(
-                            showsConnectionBadges: showsConnectionBadges,
-                            showsItemDetails: showsItemDetails,
-                            showsSymbolsAsText: showsSymbolsAsText
-                        )
-                        .environment(\.showsAlternatingRowBackgrounds, showsAlternatingRowBackgrounds)
-                        .environment(\.showsLiveDelays, showsLiveDelays)
-                    }
+                } preview: {
+                    ConnectionSettingsPreview(
+                        showsConnectionBadges: showsConnectionBadges,
+                        showsItemDetails: showsItemDetails,
+                        showsSymbolsAsText: showsSymbolsAsText
+                    )
+                    .environment(\.showsAlternatingRowBackgrounds, showsAlternatingRowBackgrounds)
+                    .environment(\.showsLiveDelays, showsLiveDelays)
                 }
                 .frame(height: 585)
                 .tabItem {
                     Label("Results", systemImage: "list.bullet.rectangle")
                 }
 
-                Form {
+                SettingsPane(previewTitle: "Sample suggestions", optionsHeight: 162) {
                     placeSuggestionToggles
-                    Section("Sample suggestions") {
-                        PlaceSuggestionsPreview(visibility: placeVisibility)
-                    }
+                } preview: {
+                    PlaceSuggestionsPreview(visibility: placeVisibility)
                 }
-                .frame(height: 385)
+                .frame(height: 360)
                 .tabItem {
-                    Label("Place suggestions", systemImage: "text.magnifyingglass")
+                    Label("Suggestions", systemImage: "text.magnifyingglass")
                 }
             }
-            .formStyle(.grouped)
-            .toggleStyle(.switch)
             .frame(width: 460)
             .fixedSize(horizontal: false, vertical: true)
         }

@@ -31,7 +31,7 @@ one ordinary provider is registered.
 
 - Connection searches with full-row selectable place suggestions whose icons distinguish municipalities from
   stations and stops. Suggestion metadata, including foreign country names, follows the app language.
-  In **Settings → Appearance → Place suggestions** or **View → Place suggestions**, you can independently
+  In **Settings → Place suggestions** or **View → Place suggestions**, you can independently
   include or exclude addresses, boroughs, and municipalities. The switches in Settings use the same icons as
   the suggestions themselves (📍 addresses, 🏙️ boroughs, 🏘️ municipalities). All three are included by default.
   Stations and stops always remain available.
@@ -337,11 +337,11 @@ one ordinary provider is registered.
   error message.
 - Connection summaries show the journey duration and the number of transfers whenever an itinerary is available.
   Walking legs are included in the route without adding transfers of their own.
-- Choose **Kaštan → Settings…** (Command-Comma) and open **Appearance**. The **Results** section controls
+- Choose **Kaštan → Settings…** (Command-Comma) to open the two settings panes. **Results** controls
   connection badges, item details, delay information, alternating row backgrounds, and replacing symbols with
-  text. **Place suggestions** controls which types of places appear as you type. Both sections share their
+  text. **Place suggestions** controls which types of places appear as you type. Both panes share their
   settings with the View menu. Changes apply immediately to all windows and persist across launches.
-  The previews beside the switches update as you make changes. A sample journey with a transfer shows the
+  Each pane shows a live preview below its switches. A sample journey with a transfer shows the
   shortest-journey badge, carrier names, a delay, alternating rows, and an accessibility symbol or its text.
   The sample suggestions show which place types remain visible. Both examples work offline and leave searches
   in other windows untouched.

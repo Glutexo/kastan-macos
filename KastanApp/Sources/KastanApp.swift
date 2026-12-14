@@ -1451,7 +1451,7 @@ struct ResultDetailCommands: Commands {
     }
 }
 
-/// Presents the same persistent result options in the View menu and the Appearance tab.
+/// Presents the same persistent result options in the View menu and the Results settings pane.
 struct AppearanceToggles: View {
     @Binding var showsConnectionBadges: Bool
     @Binding var showsItemDetails: Bool
@@ -1481,7 +1481,7 @@ struct AppearanceToggles: View {
     }
 }
 
-/// Shares optional place types between Appearance and the View menu. Stops are always suggested.
+/// Shares optional place types between Settings and the View menu. Stops are always suggested.
 struct PlaceSuggestionToggles: View {
     @Binding var showsAddresses: Bool
     @Binding var showsBoroughs: Bool
@@ -1507,15 +1507,18 @@ struct PlaceSuggestionToggles: View {
     }
 }
 
-/// Shows the effects of every appearance preference without searching or changing a passenger's workspace.
-struct AppearancePreview: View {
-    /// Keeps the window steady as filters and optional lines change the height of the examples.
-    static let size = CGSize(width: 380, height: 510)
+/// Shows a read-only journey below the Results switches without running a search.
+struct ConnectionSettingsPreview: View {
+    /// The settings section already supplies the card's background and insets.
+    private struct InlineCardStyle: GroupBoxStyle {
+        func makeBody(configuration: Configuration) -> some View {
+            configuration.content
+        }
+    }
 
     let showsConnectionBadges: Bool
     let showsItemDetails: Bool
     let showsSymbolsAsText: Bool
-    let placeVisibility: PlaceSuggestionVisibility
 
     /// Two legs demonstrate row shading. The delay and accessibility notice remain independent of each other.
     static let connection = TransitConnection(
@@ -1546,7 +1549,37 @@ struct AppearancePreview: View {
         ]
     )
 
-    /// A station stays in the list even when the passenger hides all optional place types.
+    var body: some View {
+        ConnectionCard(
+            number: nil,
+            connection: Self.connection,
+            timetable: MockTransitDataSource.timetable,
+            client: MockTransitDataSource(),
+            isShortest: true,
+            showsConnectionBadges: showsConnectionBadges,
+            showsItemDetails: showsItemDetails,
+            showsServiceInformationText: showsSymbolsAsText,
+            showsStopNoteText: showsSymbolsAsText,
+            isPerformingAction: false,
+            timeFrameCoordinateSpace: nil,
+            openConnection: nil,
+            openService: nil,
+            performEmailAction: { _ in },
+            performCalendarAction: { _ in },
+            performPDFAction: { _ in },
+            fallbackServiceDate: nil,
+            openStationTimetable: nil,
+            openDepartures: nil
+        )
+        .groupBoxStyle(InlineCardStyle())
+        .allowsHitTesting(false)
+    }
+}
+
+/// Demonstrates the place filters below their switches. Stations remain visible with every filter off.
+struct PlaceSuggestionsPreview: View {
+    let visibility: PlaceSuggestionVisibility
+
     static let places = [
         TransitSuggestion(text: "Praha hl. n.", description: "station"),
         TransitSuggestion(text: "Praha, Vinohradská 12", description: "address"),
@@ -1555,53 +1588,23 @@ struct AppearancePreview: View {
     ]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Sample connection")
-                .font(.headline)
-            ConnectionCard(
-                number: nil,
-                connection: Self.connection,
-                timetable: MockTransitDataSource.timetable,
-                client: MockTransitDataSource(),
-                isShortest: true,
-                showsConnectionBadges: showsConnectionBadges,
-                showsItemDetails: showsItemDetails,
-                showsServiceInformationText: showsSymbolsAsText,
-                showsStopNoteText: showsSymbolsAsText,
-                isPerformingAction: false,
-                timeFrameCoordinateSpace: nil,
-                openConnection: nil,
-                openService: nil,
-                performEmailAction: { _ in },
-                performCalendarAction: { _ in },
-                performPDFAction: { _ in },
-                fallbackServiceDate: nil,
-                openStationTimetable: nil,
-                openDepartures: nil
-            )
-            Text("Sample suggestions")
-                .font(.headline)
-                .padding(.top, 10)
-            GroupBox {
-                VStack(spacing: 8) {
-                    ForEach(Self.places.filter(placeVisibility.includes), id: \.text) { place in
-                        let presentation = PlaceSuggestionPresentation(suggestion: place)
-                        HStack(spacing: 8) {
-                            Text(presentation.emoji)
-                                .font(.title3)
-                                .accessibilityHidden(true)
-                            Text(place.text)
-                            Spacer()
-                            Text(presentation.kind.localizedName)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
+        ForEach(Self.places.filter(visibility.includes), id: \.text) { place in
+            let presentation = PlaceSuggestionPresentation(suggestion: place)
+            LabeledContent {
+                Text(presentation.kind.localizedName)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } label: {
+                Label {
+                    Text(place.text)
+                } icon: {
+                    Text(presentation.emoji)
+                        .font(.title3)
+                        .accessibilityHidden(true)
                 }
-                .padding(4)
             }
+            .accessibilityElement(children: .combine)
         }
-        .allowsHitTesting(false)
     }
 }
 
@@ -1776,37 +1779,38 @@ struct KastanApp: App {
 
         Settings {
             TabView {
-                HStack(alignment: .top, spacing: 0) {
-                    Form {
-                        Section("Results") {
-                            appearanceToggles
-                        }
-                        Section("Place suggestions") {
-                            placeSuggestionToggles
-                        }
+                Form {
+                    appearanceToggles
+                    Section("Sample connection") {
+                        ConnectionSettingsPreview(
+                            showsConnectionBadges: showsConnectionBadges,
+                            showsItemDetails: showsItemDetails,
+                            showsSymbolsAsText: showsSymbolsAsText
+                        )
+                        .environment(\.showsAlternatingRowBackgrounds, showsAlternatingRowBackgrounds)
+                        .environment(\.showsLiveDelays, showsLiveDelays)
                     }
-                    .formStyle(.grouped)
-                    .toggleStyle(.switch)
-                    .frame(width: 380)
-
-                    Divider()
-
-                    AppearancePreview(
-                        showsConnectionBadges: showsConnectionBadges,
-                        showsItemDetails: showsItemDetails,
-                        showsSymbolsAsText: showsSymbolsAsText,
-                        placeVisibility: placeVisibility
-                    )
-                    .environment(\.showsAlternatingRowBackgrounds, showsAlternatingRowBackgrounds)
-                    .environment(\.showsLiveDelays, showsLiveDelays)
-                    .frame(width: AppearancePreview.size.width, height: AppearancePreview.size.height, alignment: .top)
-                    .padding(20)
                 }
+                .frame(height: 585)
                 .tabItem {
-                    Label("Appearance", systemImage: "circle.lefthalf.filled")
+                    Label("Results", systemImage: "list.bullet.rectangle")
+                }
+
+                Form {
+                    placeSuggestionToggles
+                    Section("Sample suggestions") {
+                        PlaceSuggestionsPreview(visibility: placeVisibility)
+                    }
+                }
+                .frame(height: 385)
+                .tabItem {
+                    Label("Place suggestions", systemImage: "text.magnifyingglass")
                 }
             }
-            .fixedSize()
+            .formStyle(.grouped)
+            .toggleStyle(.switch)
+            .frame(width: 460)
+            .fixedSize(horizontal: false, vertical: true)
         }
 
         Window("Favorite timetables", id: AppWindow.favoriteTimetables) {

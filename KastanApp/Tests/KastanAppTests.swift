@@ -99,8 +99,8 @@ final class KastanAppTests: XCTestCase {
         )
     }
 
-    func testAppearancePreviewDemonstratesEverySettingWithoutLiveData() throws {
-        let connection = AppearancePreview.connection
+    func testSettingsPreviewsDemonstrateEveryOptionWithoutLiveData() throws {
+        let connection = ConnectionSettingsPreview.connection
         XCTAssertEqual(connection.dataSourceID, .mock)
         XCTAssertEqual(connection.legs.count, 2)
         XCTAssertTrue(ConnectionResultsPresentation.shortestConnectionIDs(in: [connection]).contains(connection.id))
@@ -110,7 +110,7 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(information.category, .wheelchair)
         XCTAssertFalse(information.text.isEmpty)
 
-        let places = AppearancePreview.places
+        let places = PlaceSuggestionsPreview.places
         XCTAssertEqual(
             places.map { PlaceSuggestionKind(description: $0.description) },
             [.station, .address, .borough, .municipality]
@@ -120,18 +120,17 @@ final class KastanAppTests: XCTestCase {
         )
         XCTAssertEqual(places.filter(stationsOnly.includes), Array(places.prefix(1)))
 
-        let preview = NSHostingView(rootView: AppearancePreview(
+        let preview = NSHostingView(rootView: ConnectionSettingsPreview(
             showsConnectionBadges: true,
             showsItemDetails: true,
-            showsSymbolsAsText: true,
-            placeVisibility: .defaultValue
+            showsSymbolsAsText: true
         )
         .environment(\.showsLiveDelays, true)
-        .frame(width: AppearancePreview.size.width))
-        XCTAssertLessThanOrEqual(preview.fittingSize.height, AppearancePreview.size.height)
+        .frame(width: 400))
+        XCTAssertLessThanOrEqual(preview.fittingSize.height, 300)
     }
 
-    func testAppearanceSettingsStayInSyncWithViewMenu() async throws {
+    func testSettingsPanesStayInSyncWithViewMenu() async throws {
         func waitUntil(_ condition: () -> Bool) async throws {
             for _ in 0..<150 {
                 if condition() { return }
@@ -147,11 +146,6 @@ final class KastanAppTests: XCTestCase {
         let command = try XCTUnwrap(settings.first)
         XCTAssertTrue(command.isEnabled)
 
-        for (language, title) in [("cs", "Vzhled"), ("en", "Appearance")] {
-            let bundle = try XCTUnwrap(localizationBundle(languageCode: language))
-            XCTAssertEqual(bundle.localizedString(forKey: "Appearance", value: "", table: nil), title)
-        }
-
         let previousWindows = Set(NSApp.windows.filter(\.isVisible))
         appMenu.performActionForItem(at: appMenu.index(of: command))
         func settingsWindow() -> NSWindow? {
@@ -160,10 +154,25 @@ final class KastanAppTests: XCTestCase {
         try await waitUntil { settingsWindow() != nil }
         let window = try XCTUnwrap(settingsWindow())
         defer { window.performClose(nil) }
-        let content = try XCTUnwrap(window.contentView)
-        content.layoutSubtreeIfNeeded()
-        let switches = content.allDescendantViews.compactMap { $0 as? NSSwitch }.sorted {
-            $0.convert($0.bounds, to: nil).midY > $1.convert($1.bounds, to: nil).midY
+        let toolbar = try XCTUnwrap(window.toolbar)
+        func switches(in pane: String, count: Int) async throws -> [NSSwitch] {
+            let title = AppLocalization.string(pane)
+            let item = try XCTUnwrap(toolbar.items.first { $0.label == title }, title)
+            if item.itemIdentifier != toolbar.selectedItemIdentifier {
+                let action = try XCTUnwrap(item.action)
+                XCTAssertTrue(NSApp.sendAction(action, to: item.target, from: item))
+            }
+            func visibleSwitches() -> [NSSwitch] {
+                guard let content = window.contentView else { return [] }
+                content.layoutSubtreeIfNeeded()
+                return content.allDescendantViews.compactMap { $0 as? NSSwitch }
+                    .filter { !$0.isHiddenOrHasHiddenAncestor }
+                    .sorted { $0.convert($0.bounds, to: nil).midY > $1.convert($1.bounds, to: nil).midY }
+            }
+            try await waitUntil { visibleSwitches().count == count }
+            let controls = visibleSwitches()
+            XCTAssertEqual(controls.count, count, title)
+            return controls
         }
         let results = [
             ("Show connection badges", ConnectionBadgePreference.storageKey),
@@ -177,8 +186,6 @@ final class KastanAppTests: XCTestCase {
             ("Boroughs", PlaceSuggestionVisibilityPreference.boroughsStorageKey),
             ("Municipalities", PlaceSuggestionVisibilityPreference.municipalitiesStorageKey),
         ]
-        XCTAssertEqual(switches.count, results.count + suggestions.count)
-
         // SwiftUI refreshes each menu's checkmarks when AppKit requests its contents.
         let submenuTitle = AppLocalization.string("Place suggestions")
         func viewItem(_ title: String, inSuggestions: Bool) -> NSMenuItem? {
@@ -192,9 +199,9 @@ final class KastanAppTests: XCTestCase {
             return submenu.item(withTitle: title)
         }
 
-        // Check the order and both directions of synchronization without retaining test preferences.
-        for (index, pair) in zip(switches, results + suggestions).enumerated() {
-            let (control, (label, key)) = pair
+        // Check each pane in display order without retaining test preferences.
+        func check(_ control: NSSwitch, option: (String, String), inSuggestions: Bool) async throws {
+            let (label, key) = option
             XCTAssertTrue(control.isEnabled)
             XCTAssertTrue(control.visibleRect.contains(control.bounds))
             let title = AppLocalization.string(label)
@@ -202,7 +209,7 @@ final class KastanAppTests: XCTestCase {
             let saved = UserDefaults.standard.object(forKey: key)
             defer { UserDefaults.standard.set(saved, forKey: key) }
             func menuItem() -> NSMenuItem? {
-                viewItem(title, inSuggestions: index >= results.count)
+                viewItem(title, inSuggestions: inSuggestions)
             }
 
             control.state = initial == .on ? .off : .on
@@ -217,6 +224,13 @@ final class KastanAppTests: XCTestCase {
             try await waitUntil { control.state == initial && menuItem()?.state == initial }
             XCTAssertEqual(control.state, initial, label)
             XCTAssertEqual(menuItem()?.state, initial, label)
+        }
+
+        for (pane, options) in [("Results", results), ("Place suggestions", suggestions)] {
+            let controls = try await switches(in: pane, count: options.count)
+            for (control, option) in zip(controls, options) {
+                try await check(control, option: option, inSuggestions: pane == "Place suggestions")
+            }
         }
     }
 

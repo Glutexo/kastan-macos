@@ -2903,15 +2903,27 @@ final class KastanAppTests: XCTestCase {
         XCTAssertGreaterThan(height(isExpanded: true), height(isExpanded: false))
     }
 
+    func testFareTariffsUseEnDashesWithAndWithoutTicketSymbols() {
+        let tariff = "60 Kč, Tarif ODIS - jízdné REGION - papírové jízdenky (tar. vzd. 20 km)"
+        XCTAssertEqual(
+            FareTariffPresentation.text(tariff, showsSymbolsAsText: false),
+            "60 Kč, Tarif ODIS – jízdné REGION – 🎫\u{00A0}papírové jízdenky (tar. vzd. 20 km)"
+        )
+        XCTAssertEqual(
+            FareTariffPresentation.text(tariff, showsSymbolsAsText: true),
+            "60 Kč, Tarif ODIS – jízdné REGION – papírové jízdenky (tar. vzd. 20 km)"
+        )
+        XCTAssertEqual(
+            FareTariffPresentation.text("Frýdek-Místek\u{00A0}-\u{00A0}zóny 2-18-51 – e-jízdenka", showsSymbolsAsText: true),
+            "Frýdek-Místek\u{00A0}–\u{00A0}zóny 2-18-51 – e-jízdenka"
+        )
+    }
+
     func testFareTariffsKeepTheirWordingAndMarkTicketAndPaymentPhrases() {
         let examples = [
             (
                 "20 Kč, Tarif MHD Frýdek-Místek (hotovost nebo platební karta)",
                 "20 Kč, Tarif MHD Frýdek-Místek (💵\u{00A0}hotovost nebo 💳\u{00A0}platební karta)"
-            ),
-            (
-                "41 Kč, Tarif ODIS - jízdné REGION - papírové jízdenky (tar. vzd. 14 km)",
-                "41 Kč, Tarif ODIS - jízdné REGION - 🎫\u{00A0}papírové jízdenky (tar. vzd. 14 km)"
             ),
             (
                 "Nákup papírových jízdenek hotovostí, platební kartou nebo ODISkou",

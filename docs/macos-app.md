@@ -336,13 +336,12 @@ one ordinary provider is registered.
 - Connection summaries show the journey duration and the number of transfers whenever an itinerary is available.
   Walking legs are included in the route without adding transfers of their own.
 - The View menu's Show connection badges setting is off initially, applies to every app window, and persists across
-  launches. When enabled, connection cards use semantic emoji to mark direct journeys and every connection tied for
-  the shortest displayed duration; complete-connection windows follow the same setting. Badge text never wraps or
-  forces the connection time and duration onto extra lines: each badge collapses to its semantic emoji when the
-  complete localized title does not fit, and hovering that compact badge reveals the title. The neighboring Show item
-  details setting is likewise off initially, global, and persistent. Enabling it reveals details such as carriers
-  and full bus line numbers in connections, station boards, and service titles when IDOS supplies them, for example
-  `Bus 980 (863980)`.
+  launches. When enabled, connection cards mark direct journeys with a right arrow and every connection tied for
+  the shortest displayed duration with a lightning bolt. Complete-connection windows follow the same setting. When
+  the localized badge label does not fit on one line, the badge shows only its SF Symbol and reveals the label on
+  hover. The neighboring Show item details setting is likewise off initially, global, and persistent. Enabling it
+  reveals details such as carriers and full bus line numbers in connections, station boards, and service titles when
+  IDOS supplies them, for example `Bus 980 (863980)`.
   IDOS's typical departure or arrival punctuality appears next to the service name as a green history symbol for
   usually on-time services or a yellow one for usually delayed services. Hovering the symbol or using VoiceOver
   reveals the wording. Replace symbols with text shows that wording in the same color. Clicking from a connection

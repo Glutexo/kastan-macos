@@ -164,12 +164,12 @@ enum ConnectionBadgeKind: Hashable {
     case direct
     case shortest
 
-    var symbol: String {
+    var systemImage: String {
         switch self {
         case .direct:
-            "➡️"
+            "arrow.right"
         case .shortest:
-            "⚡"
+            "bolt.fill"
         }
     }
 
@@ -194,10 +194,6 @@ enum ConnectionBadgeKind: Hashable {
     func label(bundle: Bundle = .main) -> String {
         bundle.localizedString(forKey: localizationKey, value: localizationKey, table: nil)
     }
-
-    func title(bundle: Bundle = .main) -> String {
-        "\(symbol) \(label(bundle: bundle))"
-    }
 }
 
 /// Defines the application-wide persisted choice for showing semantic badges on connections.
@@ -206,7 +202,7 @@ enum ConnectionBadgePreference {
     static let defaultValue = false
 }
 
-/// Builds semantic connection-result badges and filters them through the global View preference.
+/// Filters connection-result badges through the global View preference.
 enum ConnectionBadgePresentation {
     /// Returns the badges allowed by the global View preference for one displayed connection.
     static func visibleKinds(
@@ -225,17 +221,9 @@ enum ConnectionBadgePresentation {
         }
         return kinds
     }
-
-    static func direct(bundle: Bundle = .main) -> String {
-        ConnectionBadgeKind.direct.title(bundle: bundle)
-    }
-
-    static func shortest(bundle: Bundle = .main) -> String {
-        ConnectionBadgeKind.shortest.title(bundle: bundle)
-    }
 }
 
-/// Shows a complete single-line badge when it fits and otherwise preserves only its semantic emoji.
+/// Shows a complete single-line badge when it fits and otherwise preserves only its SF Symbol.
 struct AdaptiveConnectionBadge: View {
     let kind: ConnectionBadgeKind
     private let bundle: Bundle
@@ -246,23 +234,31 @@ struct AdaptiveConnectionBadge: View {
     }
 
     var body: some View {
+        let label = kind.label(bundle: bundle)
         ViewThatFits(in: .horizontal) {
-            badgeText(kind.title(bundle: bundle))
-            badgeText(kind.symbol)
-                .help(kind.label(bundle: bundle))
+            badge(label: label)
+            badge(label: nil)
+                .help(label)
         }
-        .accessibilityLabel(kind.label(bundle: bundle))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: label))
         .layoutPriority(-1)
     }
 
-    private func badgeText(_ text: String) -> some View {
-        Text(text)
-            .font(.caption.bold())
-            .lineLimit(1)
-            .fixedSize(horizontal: true, vertical: false)
-            .padding(.horizontal, 7)
-            .padding(.vertical, 3)
-            .background(kind.backgroundColor, in: Capsule())
+    private func badge(label: String?) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            Image(systemName: kind.systemImage)
+                .symbolRenderingMode(.monochrome)
+            if let label {
+                Text(verbatim: label)
+            }
+        }
+        .font(.caption.bold())
+        .lineLimit(1)
+        .fixedSize(horizontal: true, vertical: false)
+        .padding(.horizontal, 7)
+        .padding(.vertical, 3)
+        .background(kind.backgroundColor, in: Capsule())
     }
 }
 

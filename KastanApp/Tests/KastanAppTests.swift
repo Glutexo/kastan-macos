@@ -5712,18 +5712,19 @@ final class KastanAppTests: XCTestCase {
         }
     }
 
-    func testConnectionBadgeTitlesUseConsistentSemanticEmoji() throws {
+    func testConnectionBadgesUseSFSymbolsAndLocalizedLabels() throws {
         let english = try XCTUnwrap(localizationBundle(languageCode: "en"))
         let czech = try XCTUnwrap(localizationBundle(languageCode: "cs"))
 
-        XCTAssertEqual(ConnectionBadgeKind.direct.symbol, "➡️")
-        XCTAssertEqual(ConnectionBadgeKind.shortest.symbol, "⚡")
+        XCTAssertEqual(ConnectionBadgeKind.direct.systemImage, "arrow.right")
+        XCTAssertEqual(ConnectionBadgeKind.shortest.systemImage, "bolt.fill")
+        for kind in [ConnectionBadgeKind.direct, .shortest] {
+            XCTAssertNotNil(NSImage(systemSymbolName: kind.systemImage, accessibilityDescription: nil))
+        }
+        XCTAssertEqual(ConnectionBadgeKind.direct.label(bundle: english), "Direct")
+        XCTAssertEqual(ConnectionBadgeKind.shortest.label(bundle: english), "Shortest")
         XCTAssertEqual(ConnectionBadgeKind.direct.label(bundle: czech), "Přímé")
         XCTAssertEqual(ConnectionBadgeKind.shortest.label(bundle: czech), "Nejrychlejší")
-        XCTAssertEqual(ConnectionBadgePresentation.direct(bundle: english), "➡️ Direct")
-        XCTAssertEqual(ConnectionBadgePresentation.shortest(bundle: english), "⚡ Shortest")
-        XCTAssertEqual(ConnectionBadgePresentation.direct(bundle: czech), "➡️ Přímé")
-        XCTAssertEqual(ConnectionBadgePresentation.shortest(bundle: czech), "⚡ Nejrychlejší")
     }
 
     func testConnectionBadgesFollowTheGlobalVisibilityPreference() {

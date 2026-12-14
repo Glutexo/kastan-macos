@@ -1488,9 +1488,22 @@ struct PlaceSuggestionToggles: View {
     @Binding var showsMunicipalities: Bool
 
     var body: some View {
-        Toggle("Addresses", isOn: $showsAddresses)
-        Toggle("Boroughs", isOn: $showsBoroughs)
-        Toggle("Municipalities", isOn: $showsMunicipalities)
+        toggle("Addresses", kind: .address, isOn: $showsAddresses)
+        toggle("Boroughs", kind: .borough, isOn: $showsBoroughs)
+        toggle("Municipalities", kind: .municipality, isOn: $showsMunicipalities)
+    }
+
+    /// Matches the place icons in autocomplete without repeating their names in VoiceOver.
+    private func toggle(_ title: LocalizedStringKey, kind: PlaceSuggestionKind, isOn: Binding<Bool>) -> some View {
+        Toggle(isOn: isOn) {
+            Label {
+                Text(title)
+            } icon: {
+                Text(kind.emoji)
+                    .font(.title3)
+                    .accessibilityHidden(true)
+            }
+        }
     }
 }
 
@@ -1523,6 +1536,7 @@ struct AppSectionCommands: Commands {
             if activeDataSourceDescriptor?.supports(.placeSuggestions) != false {
                 Menu {
                     placeSuggestionToggles
+                        .labelStyle(.titleOnly)
                 } label: {
                     Label("Place suggestions", systemImage: "text.magnifyingglass")
                 }

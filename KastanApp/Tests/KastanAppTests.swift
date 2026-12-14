@@ -8446,6 +8446,7 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(borough.kind, .borough)
         XCTAssertEqual(borough.emoji, "🏙️")
         XCTAssertEqual(servedAddress.kind, .address)
+        XCTAssertEqual(servedAddress.emoji, "📍")
     }
 
     func testStationTimetableLineSuggestionsUseTransportIconsInsteadOfAPlacePin() {

@@ -32,8 +32,9 @@ one ordinary provider is registered.
 - Connection searches with full-row selectable place suggestions whose icons distinguish municipalities from
   stations and stops. Suggestion metadata, including foreign country names, follows the app language.
   In **Settings → Appearance → Place suggestions** or **View → Place suggestions**, you can independently
-  include or exclude addresses, boroughs, and municipalities. All three are included by default. Stations and
-  stops always remain available.
+  include or exclude addresses, boroughs, and municipalities. The switches in Settings use the same icons as
+  the suggestions themselves (📍 addresses, 🏙️ boroughs, 🏘️ municipalities). All three are included by default.
+  Stations and stops always remain available.
   Choosing a suggestion also preserves its exact IDOS identity, so a station is not broadened to a same-named
   municipality. The selected field marks that identity with a subdued localized type such as municipality,
   train, or bus, clipped to the input when space is limited; editing the field removes the marker and returns it

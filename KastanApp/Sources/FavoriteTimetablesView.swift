@@ -16,7 +16,7 @@ struct FavoriteTimetableSourcePresentation {
     }
 }
 
-/// Manages the favorites shared by all search windows in the Favorite timetables settings pane.
+/// The Favorites settings pane manages timetable favorites shared by all search windows.
 struct FavoriteTimetablesView: View {
     @AppStorage(TimetableFavorites.storageKey) private var serializedTimetableFavorites = "[]"
     let timetables: [TransitTimetable]

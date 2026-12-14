@@ -267,7 +267,7 @@ one ordinary provider is registered.
   button stays consistently close to its picker across all three search modes without overlapping it, with the
   standard wider separation retained in the wide search layout.
   Click the star to add or remove the selected timetable. To manage the complete catalog, open
-  **Kaštan → Settings… → Favorite timetables** and click a row to toggle its star. Changes apply immediately
+  **Kaštan → Settings… → Favorites** and click a row to toggle its star. Changes apply immediately
   to the timetable pickers across all search windows.
   Every editable search presents this timetable choice first, above its route or station fields, so the transport
   context is visible as part of the basic query before any place is entered.
@@ -339,7 +339,7 @@ one ordinary provider is registered.
 - Connection summaries show the journey duration and the number of transfers whenever an itinerary is available.
   Walking legs are included in the route without adding transfers of their own.
 - Choose **Kaštan → Settings…** (Command-Comma) to open **Results**, **Suggestions**, or
-  **Favorite timetables**. **Results** controls
+  **Favorites**. **Results** controls
   connection badges, item details, delay information, alternating row backgrounds, and replacing symbols with
   text. **Suggestions** controls which types of places appear as you type. These two panes share their
   settings with the View menu. Changes apply immediately to all windows and persist across launches.

@@ -1837,7 +1837,7 @@ struct KastanApp: App {
                 )
                 .frame(height: 520)
                 .tabItem {
-                    Label("Favorite timetables", systemImage: "star")
+                    Label("Favorites", systemImage: "star")
                 }
             }
             .frame(width: 460)

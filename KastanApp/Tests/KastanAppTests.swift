@@ -32,7 +32,7 @@ final class KastanAppTests: XCTestCase {
     func testProductMenuActionsAppearOnlyOnce() throws {
         let mainMenu = try XCTUnwrap(NSApplication.shared.mainMenu)
         let menuItems = mainMenu.items.compactMap(\.submenu).flatMap(\.items)
-        XCTAssertFalse(menuItems.contains { $0.title == AppLocalization.string("Favorite timetables") })
+        XCTAssertFalse(menuItems.contains { $0.title == AppLocalization.string("Favorites") })
         let actionKeys = [
             "Send by Email",
             "Compose in Mail",
@@ -229,7 +229,7 @@ final class KastanAppTests: XCTestCase {
             XCTAssertEqual(menuItem()?.state, initial, label)
         }
 
-        try selectPane("Favorite timetables")
+        try selectPane("Favorites")
         func hasTimetableList() -> Bool {
             window.contentView?.layoutSubtreeIfNeeded()
             return window.contentView?.allDescendantViews.contains {

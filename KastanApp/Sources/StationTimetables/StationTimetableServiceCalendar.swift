@@ -913,12 +913,12 @@ struct ServiceNotesView: View {
     }
 
     var body: some View {
-        let content = linkedContent
+        let content = renderedNotes
         Group {
-            if let nativeContent = Self.contentWithFlagTooltips(content) {
+            if let nativeContent = Self.nativeContent(content) {
                 ServiceNotesTextView(content: nativeContent)
             } else {
-                Text(content)
+                Text(content.text)
                     .lineSpacing(Self.informationLineSpacing)
             }
         }
@@ -953,35 +953,34 @@ struct ServiceNotesView: View {
             .padding(.vertical, 4)
     }
 
-    /// Joins every visible row into one attributed value so a drag selection can cross line boundaries.
-    var linkedContent: AttributedString {
-        notes.enumerated().reduce(into: AttributedString()) { content, item in
-            let (index, note) = item
-            let serviceCalendar = serviceCalendar(for: note, at: index)
-            let information = information(
-                for: note,
-                at: index,
-                serviceCalendar: serviceCalendar
-            )
-            var linkedSymbol = AttributedString(information.symbol)
-            linkedSymbol.link = ServiceInformationRuleLink.destination(for: index)
-            content += linkedSymbol
-            content += AttributedString(" ")
-            if let serviceCalendar {
-                content += ServiceCalendarLink.content(
-                    for: serviceCalendar,
-                    destination: Self.calendarDestination(for: index)
-                )
-            } else if !showsSymbolsAsText, information.category == .borderCrossing,
-                      let flagNote = Self.borderFlagContent(note) {
-                content += flagNote
-            } else {
-                content += NoteText.linkedContent(AppDatePresentation.providerLabel(note, inProse: true))
-            }
-            if index < notes.index(before: notes.endIndex) {
-                content += AttributedString("\n")
+    var linkedContent: AttributedString { renderedNotes.text }
+
+    /// Keeps the selectable text and its paragraph indents separate so copying preserves IDOS wording.
+    var renderedNotes: (text: AttributedString, indented: IndexSet) {
+        let calendars = notes.indices.map { serviceCalendar(for: notes[$0], at: $0) }
+        let rows = notes.indices.map { information(for: notes[$0], at: $0, serviceCalendar: calendars[$0]) }
+        var content = AttributedString()
+        var indented = IndexSet()
+        for group in TransitServiceInformation.groups(in: rows) {
+            indented.insert(integersIn: group.dropFirst().indices)
+            for index in group.indices {
+                let note = notes[index]
+                var row = AttributedString(rows[index].symbol)
+                row.link = ServiceInformationRuleLink.destination(for: index)
+                row += AttributedString(" ")
+                if let calendar = calendars[index] {
+                    row += ServiceCalendarLink.content(for: calendar, destination: Self.calendarDestination(for: index))
+                } else if !showsSymbolsAsText, rows[index].category == .borderCrossing,
+                          let flagNote = Self.borderFlagContent(note) {
+                    row += flagNote
+                } else {
+                    row += NoteText.linkedContent(AppDatePresentation.providerLabel(note, inProse: true))
+                }
+                if index > 0 { content += AttributedString("\n") }
+                content += row
             }
         }
+        return (content, indented)
     }
 
     private static func borderFlagContent(_ note: String) -> AttributedString? {
@@ -1008,12 +1007,12 @@ struct ServiceNotesView: View {
         return content
     }
 
-    /// Bridges per-flag tooltips to AppKit while keeping the notes selectable across lines.
-    private static func contentWithFlagTooltips(_ content: AttributedString) -> NSAttributedString? {
-        guard content.runs.contains(where: { $0.appKit.toolTip != nil }) else {
+    /// Bridges flag tooltips and paragraph indents to AppKit in one selectable text flow.
+    static func nativeContent(_ content: (text: AttributedString, indented: IndexSet)) -> NSAttributedString? {
+        guard !content.indented.isEmpty || content.text.runs.contains(where: { $0.appKit.toolTip != nil }) else {
             return nil
         }
-        let text = NSMutableAttributedString(attributedString: NSAttributedString(content))
+        let text = NSMutableAttributedString(attributedString: NSAttributedString(content.text))
         let range = NSRange(location: 0, length: text.length)
         let paragraphStyle = NSMutableParagraphStyle()
         paragraphStyle.lineSpacing = Self.informationLineSpacing
@@ -1023,7 +1022,18 @@ struct ServiceNotesView: View {
             .paragraphStyle: paragraphStyle,
         ], range: range)
         text.enumerateAttribute(.link, in: range) { value, linkRange, _ in
-            guard let url = value as? URL, !ServiceInformationRuleLink.matches(url) else { return }
+            guard let url = value as? URL else { return }
+            if let index = ServiceInformationRuleLink.noteIndex(from: url) {
+                guard content.indented.contains(index) else { return }
+                // Indent the whole paragraph, including lines that wrap in a narrow window.
+                let style = NSMutableParagraphStyle()
+                style.lineSpacing = Self.informationLineSpacing
+                style.firstLineHeadIndent = 20
+                style.headIndent = 20
+                let paragraph = (text.string as NSString).paragraphRange(for: linkRange)
+                text.addAttribute(.paragraphStyle, value: style, range: paragraph)
+                return
+            }
             text.addAttributes([
                 .foregroundColor: NSColor.linkColor,
                 .underlineStyle: NSUnderlineStyle.single.rawValue,
@@ -1154,7 +1164,7 @@ struct ServiceNotesView: View {
     }
 }
 
-/// Uses AppKit for notes with flag tooltips so selection can still span the entire text.
+/// Uses AppKit for notes with flag tooltips or indentation so selection can span the entire text.
 private struct ServiceNotesTextView: NSViewRepresentable {
     @Environment(\.openURL) private var openURL
     let content: NSAttributedString

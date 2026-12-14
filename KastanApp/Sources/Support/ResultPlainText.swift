@@ -166,7 +166,14 @@ struct CLIPlainTextPresentation {
         if !service.information.isEmpty {
             lines.append("")
             lines.append("ℹ️ \(text("Information")):")
-            lines.append(contentsOf: service.serviceInformation.map { "   \(AppDatePresentation.providerLabel($0.displayText, locale: AppLocalization.locale(for: bundle), inProse: true))" })
+            for group in TransitServiceInformation.groups(in: service.serviceInformation) {
+                for (index, note) in group.enumerated() {
+                    let indent = index == 0 ? "   " : "      "
+                    lines.append(indent + AppDatePresentation.providerLabel(
+                        note.displayText, locale: AppLocalization.locale(for: bundle), inProse: true
+                    ))
+                }
+            }
         }
 
         return lines.joined(separator: "\n")

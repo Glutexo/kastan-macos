@@ -611,7 +611,7 @@
 			repositoryURL = "https://github.com/Glutexo/kastan.git";
 			requirement = {
 				kind = upToNextMinorVersion;
-				minimumVersion = 0.10.7;
+				minimumVersion = 0.10.9;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

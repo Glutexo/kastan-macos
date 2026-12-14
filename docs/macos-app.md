@@ -482,6 +482,8 @@ one ordinary provider is registered.
   Replace symbols with text displays the original country codes.
   Warning headings such as `UPOZORNĚNÍ:` use ⚠️, and notes requiring passengers to book stops marked with a phone
   symbol use 📞. Both markers also appear in station timetable notes.
+  Tariff measures use 🎫. Zone descriptions between stops use 🗺️ and appear indented under the heading,
+  including when you share the service as plain text.
   When a structured data source supplies those categories directly, the app retains them unchanged instead of
   applying IDOS text rules; unstructured service and stop notes continue to use the shared text classifier.
   Carrier contact rows use their `name; address[; phone]`

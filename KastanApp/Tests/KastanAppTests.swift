@@ -99,6 +99,38 @@ final class KastanAppTests: XCTestCase {
         )
     }
 
+    func testAppearancePreviewDemonstratesEverySettingWithoutLiveData() throws {
+        let connection = AppearancePreview.connection
+        XCTAssertEqual(connection.dataSourceID, .mock)
+        XCTAssertEqual(connection.legs.count, 2)
+        XCTAssertTrue(ConnectionResultsPresentation.shortestConnectionIDs(in: [connection]).contains(connection.id))
+        XCTAssertTrue(ConnectionResultTimes(connection: connection).hasAdjustedTime)
+        XCTAssertTrue(connection.legs.allSatisfy { $0.carrier != nil && $0.id == nil })
+        let information = try XCTUnwrap(connection.legs.first?.serviceInformation.first)
+        XCTAssertEqual(information.category, .wheelchair)
+        XCTAssertFalse(information.text.isEmpty)
+
+        let places = AppearancePreview.places
+        XCTAssertEqual(
+            places.map { PlaceSuggestionKind(description: $0.description) },
+            [.station, .address, .borough, .municipality]
+        )
+        let stationsOnly = PlaceSuggestionVisibility(
+            showsAddresses: false, showsBoroughs: false, showsMunicipalities: false
+        )
+        XCTAssertEqual(places.filter(stationsOnly.includes), Array(places.prefix(1)))
+
+        let preview = NSHostingView(rootView: AppearancePreview(
+            showsConnectionBadges: true,
+            showsItemDetails: true,
+            showsSymbolsAsText: true,
+            placeVisibility: .defaultValue
+        )
+        .environment(\.showsLiveDelays, true)
+        .frame(width: AppearancePreview.size.width))
+        XCTAssertLessThanOrEqual(preview.fittingSize.height, AppearancePreview.size.height)
+    }
+
     func testAppearanceSettingsStayInSyncWithViewMenu() async throws {
         func waitUntil(_ condition: () -> Bool) async throws {
             for _ in 0..<150 {

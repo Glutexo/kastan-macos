@@ -1507,6 +1507,104 @@ struct PlaceSuggestionToggles: View {
     }
 }
 
+/// Shows the effects of every appearance preference without searching or changing a passenger's workspace.
+struct AppearancePreview: View {
+    /// Keeps the window steady as filters and optional lines change the height of the examples.
+    static let size = CGSize(width: 380, height: 510)
+
+    let showsConnectionBadges: Bool
+    let showsItemDetails: Bool
+    let showsSymbolsAsText: Bool
+    let placeVisibility: PlaceSuggestionVisibility
+
+    /// Two legs demonstrate row shading. The delay and accessibility notice remain independent of each other.
+    static let connection = TransitConnection(
+        dataSourceID: .mock,
+        timetableIdentifier: MockTransitDataSource.timetable.identifier,
+        id: "appearance",
+        departureTime: "16:15",
+        departureStation: "Praha hl. n.",
+        arrivalTime: "16:35",
+        arrivalStation: "Anděl",
+        duration: "20 min",
+        legs: [
+            TransitConnectionLeg(
+                name: "S7", color: "#2673C5", transportMode: .train,
+                departureTime: "16:15", fromStation: "Praha hl. n.",
+                arrivalTime: "16:23", toStation: "Praha-Smíchov",
+                carrier: "České dráhy", delay: "Current delay of 3 minutes",
+                serviceInformation: [
+                    TransitServiceInformation(text: AppLocalization.string("Wheelchair accessible"), category: .wheelchair)
+                ]
+            ),
+            TransitConnectionLeg(
+                name: "Metro B", color: "#E3AC15", transportMode: .metro,
+                departureTime: "16:33", fromStation: "Smíchovské nádraží",
+                arrivalTime: "16:35", toStation: "Anděl",
+                carrier: "Dopravní podnik hl. m. Prahy"
+            ),
+        ]
+    )
+
+    /// A station stays in the list even when the passenger hides all optional place types.
+    static let places = [
+        TransitSuggestion(text: "Praha hl. n.", description: "station"),
+        TransitSuggestion(text: "Praha, Vinohradská 12", description: "address"),
+        TransitSuggestion(text: "Praha, Vinohrady", description: "borough"),
+        TransitSuggestion(text: "Praha", description: "municipality"),
+    ]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Sample connection")
+                .font(.headline)
+            ConnectionCard(
+                number: nil,
+                connection: Self.connection,
+                timetable: MockTransitDataSource.timetable,
+                client: MockTransitDataSource(),
+                isShortest: true,
+                showsConnectionBadges: showsConnectionBadges,
+                showsItemDetails: showsItemDetails,
+                showsServiceInformationText: showsSymbolsAsText,
+                showsStopNoteText: showsSymbolsAsText,
+                isPerformingAction: false,
+                timeFrameCoordinateSpace: nil,
+                openConnection: nil,
+                openService: nil,
+                performEmailAction: { _ in },
+                performCalendarAction: { _ in },
+                performPDFAction: { _ in },
+                fallbackServiceDate: nil,
+                openStationTimetable: nil,
+                openDepartures: nil
+            )
+            Text("Sample suggestions")
+                .font(.headline)
+                .padding(.top, 10)
+            GroupBox {
+                VStack(spacing: 8) {
+                    ForEach(Self.places.filter(placeVisibility.includes), id: \.text) { place in
+                        let presentation = PlaceSuggestionPresentation(suggestion: place)
+                        HStack(spacing: 8) {
+                            Text(presentation.emoji)
+                                .font(.title3)
+                                .accessibilityHidden(true)
+                            Text(place.text)
+                            Spacer()
+                            Text(presentation.kind.localizedName)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .padding(4)
+            }
+        }
+        .allowsHitTesting(false)
+    }
+}
+
 /// Keeps search navigation and application-wide result presentation in the standard View menu.
 struct AppSectionCommands: Commands {
     @FocusedValue(\.appSectionSelection) private var selection: Binding<AppSection>?
@@ -1628,6 +1726,14 @@ struct KastanApp: App {
         )
     }
 
+    private var placeVisibility: PlaceSuggestionVisibility {
+        PlaceSuggestionVisibility(
+            showsAddresses: showsAddressSuggestions,
+            showsBoroughs: showsBoroughSuggestions,
+            showsMunicipalities: showsMunicipalitySuggestions
+        )
+    }
+
     var body: some Scene {
         WindowGroup(id: AppWindow.main, for: MainWindowSceneValue.self) { sceneValue in
             ContentView(
@@ -1642,14 +1748,7 @@ struct KastanApp: App {
             )
                 .environment(\.showsAlternatingRowBackgrounds, showsAlternatingRowBackgrounds)
                 .environment(\.showsLiveDelays, showsLiveDelays)
-                .environment(
-                    \.placeSuggestionVisibility,
-                    PlaceSuggestionVisibility(
-                        showsAddresses: showsAddressSuggestions,
-                        showsBoroughs: showsBoroughSuggestions,
-                        showsMunicipalities: showsMunicipalitySuggestions
-                    )
-                )
+                .environment(\.placeSuggestionVisibility, placeVisibility)
                 .frame(minWidth: Self.minimumMainWindowWidth, minHeight: 520)
         } defaultValue: {
             MainWindowSceneValue(
@@ -1677,21 +1776,37 @@ struct KastanApp: App {
 
         Settings {
             TabView {
-                Form {
-                    Section("Results") {
-                        appearanceToggles
+                HStack(alignment: .top, spacing: 0) {
+                    Form {
+                        Section("Results") {
+                            appearanceToggles
+                        }
+                        Section("Place suggestions") {
+                            placeSuggestionToggles
+                        }
                     }
-                    Section("Place suggestions") {
-                        placeSuggestionToggles
-                    }
+                    .formStyle(.grouped)
+                    .toggleStyle(.switch)
+                    .frame(width: 380)
+
+                    Divider()
+
+                    AppearancePreview(
+                        showsConnectionBadges: showsConnectionBadges,
+                        showsItemDetails: showsItemDetails,
+                        showsSymbolsAsText: showsSymbolsAsText,
+                        placeVisibility: placeVisibility
+                    )
+                    .environment(\.showsAlternatingRowBackgrounds, showsAlternatingRowBackgrounds)
+                    .environment(\.showsLiveDelays, showsLiveDelays)
+                    .frame(width: AppearancePreview.size.width, height: AppearancePreview.size.height, alignment: .top)
+                    .padding(20)
                 }
-                .formStyle(.grouped)
-                .toggleStyle(.switch)
                 .tabItem {
                     Label("Appearance", systemImage: "circle.lefthalf.filled")
                 }
             }
-            .frame(width: 420, height: 450)
+            .fixedSize()
         }
 
         Window("Favorite timetables", id: AppWindow.favoriteTimetables) {

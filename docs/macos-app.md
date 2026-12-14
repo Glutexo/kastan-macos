@@ -341,6 +341,10 @@ one ordinary provider is registered.
   connection badges, item details, delay information, alternating row backgrounds, and replacing symbols with
   text. **Place suggestions** controls which types of places appear as you type. Both sections share their
   settings with the View menu. Changes apply immediately to all windows and persist across launches.
+  The previews beside the switches update as you make changes. A sample journey with a transfer shows the
+  shortest-journey badge, carrier names, a delay, alternating rows, and an accessibility symbol or its text.
+  The sample suggestions show which place types remain visible. Both examples work offline and leave searches
+  in other windows untouched.
 - Show connection badges is off initially. When enabled, connection cards mark direct journeys with a right arrow
   and every connection tied for the shortest displayed duration with a lightning bolt. Complete-connection windows
   follow the same setting. When the localized badge label does not fit on one line, the badge shows only its SF

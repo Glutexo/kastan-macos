@@ -1988,7 +1988,8 @@ struct ConnectionCard: View {
     let isPerformingAction: Bool
     let timeFrameCoordinateSpace: String?
     let openConnection: (() -> Void)?
-    let openService: (ServiceSelection) -> Void
+    /// Settings presents the same leg content without service buttons or a dimmed disabled state.
+    let openService: ((ServiceSelection) -> Void)?
     let performEmailAction: (ConnectionEmailAction) -> Void
     let performCalendarAction: (CalendarExportAction) -> Void
     let performPDFAction: (PDFExportAction) -> Void
@@ -2981,7 +2982,7 @@ private struct ConnectionLegRow: View {
     let showsItemDetails: Bool
     let showsServiceInformationText: Bool
     let showsStopNoteText: Bool
-    let openService: (ServiceSelection) -> Void
+    let openService: ((ServiceSelection) -> Void)?
     let fallbackServiceDate: TransitDate?
     let openStationTimetable: ((StationTimetableSelection, StationTimetableOpenDestination) -> Void)?
     let openDepartures: ((DepartureSearchSelection, DepartureSearchOpenDestination) -> Void)?
@@ -2998,7 +2999,7 @@ private struct ConnectionLegRow: View {
         showsItemDetails: Bool,
         showsServiceInformationText: Bool,
         showsStopNoteText: Bool,
-        openService: @escaping (ServiceSelection) -> Void,
+        openService: ((ServiceSelection) -> Void)?,
         fallbackServiceDate: TransitDate?,
         openStationTimetable: ((StationTimetableSelection, StationTimetableOpenDestination) -> Void)?,
         openDepartures: ((DepartureSearchSelection, DepartureSearchOpenDestination) -> Void)?
@@ -3026,7 +3027,9 @@ private struct ConnectionLegRow: View {
 
     var body: some View {
         Group {
-            if let selection {
+            if openService == nil {
+                rowContent(selection: nil)
+            } else if let selection {
                 rowButton(selection: selection)
                     .contextMenu {
                         ServiceContextMenuContent(
@@ -3105,6 +3108,27 @@ private struct ConnectionLegRow: View {
     }
 
     private func rowButton(selection: ServiceSelection?) -> some View {
+        Button {
+            if let selection {
+                openSelectedService(selection)
+            }
+        } label: {
+            rowContent(selection: selection)
+                .forceClickPreview(
+                    size: ResultPreviewLayout.serviceSize,
+                    isEnabled: selection != nil,
+                    suppressesPrimaryAction: $suppressesPrimaryAction,
+                    isPresented: $isPreviewPresented
+                ) {
+                    if let selection {
+                        servicePreview(for: selection)
+                    }
+                }
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func rowContent(selection: ServiceSelection?) -> some View {
         let punctuality = ResultMetadata.punctuality(leg.delay)
         let serviceName = contextMenuModel.resultName(leg.name, mode: leg.transportMode, showsItemDetails: showsItemDetails)
         let position: IDOSServicePositionRequest? = punctuality.flatMap { value in
@@ -3117,11 +3141,7 @@ private struct ConnectionLegRow: View {
             $0.category != .replacementBus && $0.category != .trafficRestriction
         }
 
-        return Button {
-            if let selection {
-                openSelectedService(selection)
-            }
-        } label: {
+        return Group {
             HStack(alignment: .top, spacing: 10) {
                 VStack(spacing: 3) {
                     if let color = Color(idosHTMLColor: leg.color) {
@@ -3227,18 +3247,7 @@ private struct ConnectionLegRow: View {
             .contentShape(Rectangle())
             .padding(.vertical, 8)
             .fixedSize(horizontal: false, vertical: true)
-            .forceClickPreview(
-                size: ResultPreviewLayout.serviceSize,
-                isEnabled: selection != nil,
-                suppressesPrimaryAction: $suppressesPrimaryAction,
-                isPresented: $isPreviewPresented
-            ) {
-                if let selection {
-                    servicePreview(for: selection)
-                }
-            }
         }
-        .buttonStyle(.plain)
     }
 
     @ViewBuilder
@@ -3285,7 +3294,7 @@ private struct ConnectionLegRow: View {
 
     private func openSelectedService(_ selection: ServiceSelection) {
         guard !suppressesPrimaryAction else { return }
-        openService(selection)
+        openService?(selection)
     }
 
     private func servicePreview(for selection: ServiceSelection) -> ServiceDetailView {

@@ -1451,17 +1451,43 @@ struct ResultDetailCommands: Commands {
     }
 }
 
+/// Presents the same persistent result options in the View menu and the Appearance tab.
+struct AppearanceToggles: View {
+    @Binding var showsConnectionBadges: Bool
+    @Binding var showsItemDetails: Bool
+    @Binding var showsLiveDelays: Bool
+    @Binding var showsAlternatingRowBackgrounds: Bool
+    @Binding var showsSymbolsAsText: Bool
+
+    var body: some View {
+        Toggle(isOn: $showsConnectionBadges) {
+            Label("Show connection badges", systemImage: "tag")
+        }
+        Toggle(isOn: $showsItemDetails) {
+            Label("Show item details", systemImage: "info.circle")
+        }
+        Toggle(isOn: $showsLiveDelays) {
+            Label("Show delay information", systemImage: "clock")
+        }
+        Toggle(isOn: $showsAlternatingRowBackgrounds) {
+            Label(
+                "Show alternating row backgrounds",
+                systemImage: AlternatingRowBackgroundPresentation.menuSystemImage
+            )
+        }
+        Toggle(isOn: $showsSymbolsAsText) {
+            Label("Replace symbols with text", systemImage: "textformat")
+        }
+    }
+}
+
 /// Keeps search navigation and application-wide result presentation in the standard View menu.
 struct AppSectionCommands: Commands {
     @FocusedValue(\.appSectionSelection) private var selection: Binding<AppSection>?
     @FocusedValue(\.availableAppSections) private var availableSections: Set<AppSection>?
     @FocusedValue(\.activeDataSourceDescriptor) private var activeDataSourceDescriptor
     @FocusedValue(\.resultRefresh) private var resultRefresh
-    @Binding var showsConnectionBadges: Bool
-    @Binding var showsItemDetails: Bool
-    @Binding var showsLiveDelays: Bool
-    @Binding var showsAlternatingRowBackgrounds: Bool
-    @Binding var showsSymbolsAsText: Bool
+    let appearanceToggles: AppearanceToggles
     @Binding var showsAddressSuggestions: Bool
     @Binding var showsBoroughSuggestions: Bool
     @Binding var showsMunicipalitySuggestions: Bool
@@ -1479,24 +1505,7 @@ struct AppSectionCommands: Commands {
 
             Divider()
 
-            Toggle(isOn: $showsConnectionBadges) {
-                Label("Show connection badges", systemImage: "tag")
-            }
-            Toggle(isOn: $showsItemDetails) {
-                Label("Show item details", systemImage: "info.circle")
-            }
-            Toggle(isOn: $showsLiveDelays) {
-                Label("Show delay information", systemImage: "clock")
-            }
-            Toggle(isOn: $showsAlternatingRowBackgrounds) {
-                Label(
-                    "Show alternating row backgrounds",
-                    systemImage: AlternatingRowBackgroundPresentation.menuSystemImage
-                )
-            }
-            Toggle(isOn: $showsSymbolsAsText) {
-                Label("Replace symbols with text", systemImage: "textformat")
-            }
+            appearanceToggles
 
             Divider()
 
@@ -1578,6 +1587,16 @@ struct KastanApp: App {
         )
     }
 
+    private var appearanceToggles: AppearanceToggles {
+        AppearanceToggles(
+            showsConnectionBadges: $showsConnectionBadges,
+            showsItemDetails: $showsItemDetails,
+            showsLiveDelays: $showsLiveDelays,
+            showsAlternatingRowBackgrounds: $showsAlternatingRowBackgrounds,
+            showsSymbolsAsText: $showsSymbolsAsText
+        )
+    }
+
     var body: some Scene {
         WindowGroup(id: AppWindow.main, for: MainWindowSceneValue.self) { sceneValue in
             ContentView(
@@ -1617,11 +1636,7 @@ struct KastanApp: App {
             ResultDetailCommands()
             ConnectionBatchCommands()
             AppSectionCommands(
-                showsConnectionBadges: $showsConnectionBadges,
-                showsItemDetails: $showsItemDetails,
-                showsLiveDelays: $showsLiveDelays,
-                showsAlternatingRowBackgrounds: $showsAlternatingRowBackgrounds,
-                showsSymbolsAsText: $showsSymbolsAsText,
+                appearanceToggles: appearanceToggles,
                 showsAddressSuggestions: $showsAddressSuggestions,
                 showsBoroughSuggestions: $showsBoroughSuggestions,
                 showsMunicipalitySuggestions: $showsMunicipalitySuggestions
@@ -1629,6 +1644,20 @@ struct KastanApp: App {
             SearchEditCommands()
             AppInformationCommands()
             AppHelpCommands()
+        }
+
+        Settings {
+            TabView {
+                Form {
+                    appearanceToggles
+                }
+                .formStyle(.grouped)
+                .toggleStyle(.switch)
+                .tabItem {
+                    Label("Appearance", systemImage: "circle.lefthalf.filled")
+                }
+            }
+            .frame(width: 420, height: 260)
         }
 
         Window("Favorite timetables", id: AppWindow.favoriteTimetables) {

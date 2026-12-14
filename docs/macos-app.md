@@ -341,7 +341,7 @@ one ordinary provider is registered.
   connection badges, item details, delay information, alternating row backgrounds, and replacing symbols with
   text. **Suggestions** controls which types of places appear as you type. Both panes share their
   settings with the View menu. Changes apply immediately to all windows and persist across launches.
-  A recessed box below each pane's switches contains a heading and a live, read-only preview.
+  Below the switches, a heading sits just above the recessed box with the live, read-only preview.
   A sample journey with a transfer shows the
   shortest-journey badge, carrier names, a delay, alternating rows, and an accessibility symbol or its text.
   The sample suggestions show which place types remain visible. Both examples work offline and leave searches

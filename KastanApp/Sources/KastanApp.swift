@@ -1507,7 +1507,7 @@ struct PlaceSuggestionToggles: View {
     }
 }
 
-/// Keeps each live example and its heading in a recessed panel below the editable options.
+/// Places the preview heading just above the recessed example, below the editable options.
 private struct SettingsPane<Options: View, Preview: View>: View {
     let previewTitle: LocalizedStringKey
     let optionsHeight: CGFloat
@@ -1521,19 +1521,20 @@ private struct SettingsPane<Options: View, Preview: View>: View {
                 .toggleStyle(.switch)
                 .frame(height: optionsHeight)
 
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 8) {
                 Text(previewTitle)
                     .font(.headline)
                     .accessibilityAddTraits(.isHeader)
-                Divider()
-                preview
-            }
-            .padding(12)
-            .background {
-                let panel = RoundedRectangle(cornerRadius: 10, style: .continuous)
-                panel.fill(Color(nsColor: .windowBackgroundColor)
-                    .shadow(.inner(color: .black.opacity(0.18), radius: 3, y: 2)))
-                panel.strokeBorder(.separator)
+
+                VStack(alignment: .leading, spacing: 10) { preview }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(12)
+                    .background {
+                        let panel = RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        panel.fill(Color(nsColor: .windowBackgroundColor)
+                            .shadow(.inner(color: .black.opacity(0.18), radius: 3, y: 2)))
+                        panel.strokeBorder(.separator)
+                    }
             }
             .padding(.horizontal, 20)
             Spacer(minLength: 0)

@@ -230,15 +230,33 @@ final class KastanAppTests: XCTestCase {
         }
 
         try selectPane("Favorites")
-        func hasTimetableList() -> Bool {
+        func timetableRowCount() -> Int {
             window.contentView?.layoutSubtreeIfNeeded()
-            return window.contentView?.allDescendantViews.contains {
-                guard let table = $0 as? NSTableView else { return false }
-                return !table.isHiddenOrHasHiddenAncestor && table.numberOfRows > 0
-            } == true
+            return window.contentView?.allDescendantViews.compactMap { $0 as? NSTableView }
+                .first { !$0.isHiddenOrHasHiddenAncestor }?.numberOfRows ?? 0
         }
-        try await waitUntil { hasTimetableList() }
-        XCTAssertTrue(hasTimetableList())
+        try await waitUntil { timetableRowCount() > 0 }
+        let allRows = timetableRowCount()
+        XCTAssertGreaterThan(allRows, 0)
+        let search = try XCTUnwrap(window.contentView?.allDescendantViews.compactMap { $0 as? NSSearchField }
+            .first { !$0.isHiddenOrHasHiddenAncestor })
+        XCTAssertTrue(search.visibleRect.contains(search.bounds))
+        XCTAssertTrue(window.makeFirstResponder(search))
+        let editor = try XCTUnwrap(search.currentEditor() as? NSTextView)
+        editor.insertText("odis", replacementRange: editor.selectedRange())
+        try await waitUntil {
+            let rows = timetableRowCount()
+            return rows > 0 && rows < allRows
+        }
+        XCTAssertGreaterThan(timetableRowCount(), 0)
+        XCTAssertLessThan(timetableRowCount(), allRows)
+        editor.insertText("xyz", replacementRange: editor.selectedRange())
+        try await waitUntil { timetableRowCount() == 0 }
+        XCTAssertEqual(timetableRowCount(), 0)
+        editor.selectAll(nil)
+        editor.deleteBackward(nil)
+        try await waitUntil { timetableRowCount() == allRows }
+        XCTAssertEqual(timetableRowCount(), allRows)
 
         for (pane, options) in [("Results", results), ("Suggestions", suggestions)] {
             let controls = try await switches(in: pane, count: options.count)
@@ -8388,6 +8406,22 @@ final class KastanAppTests: XCTestCase {
 
         XCTAssertTrue(options.catalogTimetables(in: .general).contains { $0.slug == "vlaky" })
         XCTAssertTrue(options.catalogTimetables(in: .integratedSystems).contains { $0.slug == "odis" })
+    }
+
+    func testFavoritesSearchMatchesDisplayedNamesWithoutCaseOrDiacritics() {
+        let city = TransitTimetable(dataSourceID: .idos, identifier: "city", displayName: "Urban Public Transport Děčín")
+        let second = TransitTimetable(dataSourceID: "regional", identifier: "city", displayName: "Děčín a okolí")
+        let trains = TransitTimetable(dataSourceID: .idos, identifier: "vlaky", displayName: "Trains")
+        let catalog = [city, second, trains]
+        let pane = FavoriteTimetablesView(timetables: catalog)
+
+        XCTAssertEqual(pane.timetables(matching: "  eCiN "), [city, second])
+        XCTAssertEqual(pane.timetables(matching: "Děčín a"), [second])
+        XCTAssertEqual(pane.timetables(matching: trains.appDisplayName), [trains])
+        XCTAssertTrue(pane.timetables(matching: "Urban Public Transport").isEmpty)
+        XCTAssertTrue(pane.timetables(matching: "city").isEmpty)
+        XCTAssertEqual(pane.timetables(matching: " \n "), catalog)
+        XCTAssertEqual(pane.timetables(matching: ""), catalog)
     }
 
     func testFavoriteManagerKeepsEveryTimetableInItsCatalogGroup() {

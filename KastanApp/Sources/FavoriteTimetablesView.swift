@@ -1,3 +1,4 @@
+import AppKit
 import Kastan
 import SwiftUI
 
@@ -19,6 +20,7 @@ struct FavoriteTimetableSourcePresentation {
 /// The Favorites settings pane manages timetable favorites shared by all search windows.
 struct FavoriteTimetablesView: View {
     @AppStorage(TimetableFavorites.storageKey) private var serializedTimetableFavorites = "[]"
+    @State private var searchText = ""
     let timetables: [TransitTimetable]
     let sourcePresentation: FavoriteTimetableSourcePresentation
 
@@ -33,10 +35,36 @@ struct FavoriteTimetablesView: View {
     }
 
     var body: some View {
+        let matches = timetables(matching: searchText)
+        VStack(spacing: 0) {
+            TimetableSearchField(text: $searchText)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+            timetableList(matches)
+                .overlay {
+                    if matches.isEmpty {
+                        Text("No matching timetables")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+        }
+    }
+
+    /// Searches only the displayed names, keeping the full catalog available when changing a favorite.
+    func timetables(matching query: String) -> [TransitTimetable] {
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !term.isEmpty else { return timetables }
+        return timetables.filter {
+            $0.appDisplayName.range(of: term, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+        }
+    }
+
+    private func timetableList(_ matches: [TransitTimetable]) -> some View {
         let currentFavorites = favorites
-        List {
+        return List {
             ForEach(AppTimetableGroup.allCases) { group in
-                let groupedTimetables = group.timetables(in: timetables)
+                let groupedTimetables = group.timetables(in: matches)
                 if !groupedTimetables.isEmpty {
                     Section {
                         ForEach(groupedTimetables, id: \.appIdentity) { timetable in
@@ -90,5 +118,44 @@ struct FavoriteTimetablesView: View {
         var updatedFavorites = favorites
         updatedFavorites.toggle(timetable)
         serializedTimetableFavorites = updatedFavorites.serialized
+    }
+}
+
+/// Keeps the native search field above the scrolling list without adding controls to the Settings toolbar.
+private struct TimetableSearchField: NSViewRepresentable {
+    @Binding var text: String
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(text: $text)
+    }
+
+    func makeNSView(context: Context) -> NSSearchField {
+        let field = NSSearchField()
+        let prompt = AppLocalization.string("Search timetables by name")
+        field.placeholderString = prompt
+        field.setAccessibilityLabel(prompt)
+        field.sendsSearchStringImmediately = true
+        field.target = context.coordinator
+        field.action = #selector(Coordinator.search(_:))
+        return field
+    }
+
+    func updateNSView(_ field: NSSearchField, context: Context) {
+        if field.stringValue != text {
+            field.stringValue = text
+        }
+    }
+
+    @MainActor
+    final class Coordinator: NSObject {
+        let text: Binding<String>
+
+        init(text: Binding<String>) {
+            self.text = text
+        }
+
+        @objc func search(_ sender: NSSearchField) {
+            text.wrappedValue = sender.stringValue
+        }
     }
 }

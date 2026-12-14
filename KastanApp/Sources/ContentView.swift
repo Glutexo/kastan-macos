@@ -669,8 +669,7 @@ private struct ProviderSearchWorkspaceView: View {
                     allowsDataSourceSelection: allowsDataSourceSelection,
                     connectionBatch: batch,
                     pdfAction: optionIsPressed ? .download : .print,
-                    refreshAction: refreshAction,
-                    openFavoriteTimetables: { openWindow(id: AppWindow.favoriteTimetables) }
+                    refreshAction: refreshAction
                 )
                 OptionModifierMonitor(isPressed: $optionIsPressed)
                     .frame(width: 0, height: 0)

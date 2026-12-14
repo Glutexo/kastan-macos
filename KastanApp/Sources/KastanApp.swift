@@ -15,7 +15,6 @@ enum ApplicationArtwork {
 enum AppWindow {
     static let main = "main"
     static let information = "app-information"
-    static let favoriteTimetables = "favorite-timetables"
     static let connectionDetail = "connection-detail"
     static let serviceDetail = "service-detail"
 }
@@ -639,7 +638,6 @@ final class ApplicationMainMenu: NSObject {
                     from: menu,
                     isWindowsMenu: isWindowsMenu
                 )
-                applyFavoriteTimetablesIcon(to: menu, isWindowsMenu: isWindowsMenu)
                 configureMockDataSourceAlternates(in: menu)
                 removeRedundantSeparators(from: menu)
             }
@@ -721,15 +719,6 @@ final class ApplicationMainMenu: NSObject {
 
     static func isRedundantAppInformationItem(title: String, isWindowsMenu: Bool) -> Bool {
         isWindowsMenu && title == AppLocalization.string("About Kaštan")
-    }
-
-    /// Marks the favorites-manager command like its toolbar counterpart without decorating window-list entries.
-    private func applyFavoriteTimetablesIcon(to menu: NSMenu, isWindowsMenu: Bool) {
-        guard isWindowsMenu else { return }
-
-        let title = AppLocalization.string("Favorite timetables")
-        guard let command = menu.items.first(where: { $0.title == title }) else { return }
-        command.image = NSImage(systemSymbolName: "star", accessibilityDescription: title)
     }
 
     private func removeRedundantSeparators(from menu: NSMenu) {
@@ -1839,24 +1828,21 @@ struct KastanApp: App {
                 .tabItem {
                     Label("Suggestions", systemImage: "text.magnifyingglass")
                 }
-            }
-            .frame(width: 460)
-            .fixedSize(horizontal: false, vertical: true)
-        }
 
-        Window("Favorite timetables", id: AppWindow.favoriteTimetables) {
-            NavigationStack {
                 FavoriteTimetablesView(
                     timetables: dataSources.descriptors.flatMap { descriptor in
                         dataSources.dataSource(for: descriptor.id)?.timetables ?? []
                     },
                     dataSourceDescriptors: dataSources.descriptors
                 )
+                .frame(height: 520)
+                .tabItem {
+                    Label("Favorite timetables", systemImage: "star")
+                }
             }
-            .frame(minWidth: FavoriteTimetablesView.minimumWindowWidth, minHeight: 520)
+            .frame(width: 460)
+            .fixedSize(horizontal: false, vertical: true)
         }
-        .defaultSize(width: FavoriteTimetablesView.defaultWindowWidth, height: 620)
-        .defaultPosition(.center)
 
         Window("About Kaštan", id: AppWindow.information) {
             AppInformationView()

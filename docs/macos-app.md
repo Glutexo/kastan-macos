@@ -248,10 +248,10 @@ one ordinary provider is registered.
   Station Timetables while preserving each search's state. The main window keeps the search title in the native
   tab and Window menu and leaves the toolbar row available for controls. Each window manages its own toolbar items. Visibility
   priorities keep the mode control intact, and its natural width follows the localized labels without stretching the final
-  segment. Share and Print sit together in their own group beside Favorite timetables.
+  segment. Share and Print sit together after Refresh when connection results are available.
   macOS moves secondary actions into its native overflow menu when a compact window cannot show them
-  directly. The same actions remain available from the app menus. Search-mode commands stay in View, while
-  Favorite timetables belongs to Window and remains available from every app window. About Kaštan opens the
+  directly. The same actions remain available from the app menus. Search-mode commands stay in View.
+  About Kaštan opens the
   app information window from the Kaštan menu.
 - Timetable menus group the 118 currently published IDOS choices into general rail and bus choices, integrated
   transport systems, and city networks.
@@ -266,8 +266,9 @@ one ordinary provider is registered.
   Persistent favorites repeat in their own first section without disappearing from the catalog, and the favorite
   button stays consistently close to its picker across all three search modes without overlapping it, with the
   standard wider separation retained in the wide search layout.
-  Right-clicking that star opens a single Favorite timetables command, marked with a star icon, for the complete
-  favorites manager.
+  Click the star to add or remove the selected timetable. To manage the complete catalog, open
+  **Kaštan → Settings… → Favorite timetables** and click a row to toggle its star. Changes apply immediately
+  to the timetable pickers across all search windows.
   Every editable search presents this timetable choice first, above its route or station fields, so the transport
   context is visible as part of the basic query before any place is entered.
 - Search forms stay only as tall as their current controls above independently scrollable result areas, with matching
@@ -286,7 +287,7 @@ one ordinary provider is registered.
   connection, station-board, or station-timetable query and establishes a fresh paging session when applicable.
   Refresh uses the submitted criteria even while the next query is being edited. Existing results stay visible until
   the refresh succeeds. The connection paging error banner invokes the same action.
-- Native tabs and windows, including independent favorite-timetable, complete-connection, and resizable
+- Native tabs and windows, including independent complete-connection and resizable
   service-route windows. Every provider-specific File menu action opens a fresh primary search window or tab; even two
   windows for the same provider retain distinct restorable identities. Supporting detail scenes open only from the
   related result and never appear as generic new-window choices. A connection opened
@@ -294,8 +295,8 @@ one ordinary provider is registered.
   individually visible controls in the native toolbar instead of repeating the result-card action menu, and
   each of its services can still open a separate complete route. The active connection or service detail repeats
   every toolbar action in the File menu, with all commands disabled while an export or Mail draft is being prepared.
-  The File menu omits actions that the active data source does not advertise. The favorite-timetable manager opens at its narrow
-  320-point minimum, while complete connections and service routes open at their compact 400-point minimum. When
+  The File menu omits actions that the active data source does not advertise.
+  Complete connections and service routes open at their compact 400-point minimum. When
   scrolling hides the connection's main time range, that range moves into the window title until its content label
   is visible again. Complete connections and service routes also have Refresh in the toolbar and View menu. Pull
   down past the top of either detail to run the same refresh. It retrieves the latest provider details and updates
@@ -337,9 +338,10 @@ one ordinary provider is registered.
   error message.
 - Connection summaries show the journey duration and the number of transfers whenever an itinerary is available.
   Walking legs are included in the route without adding transfers of their own.
-- Choose **Kaštan → Settings…** (Command-Comma) to open the two settings panes. **Results** controls
+- Choose **Kaštan → Settings…** (Command-Comma) to open **Results**, **Suggestions**, or
+  **Favorite timetables**. **Results** controls
   connection badges, item details, delay information, alternating row backgrounds, and replacing symbols with
-  text. **Suggestions** controls which types of places appear as you type. Both panes share their
+  text. **Suggestions** controls which types of places appear as you type. These two panes share their
   settings with the View menu. Changes apply immediately to all windows and persist across launches.
   Below the switches, a heading sits just above the recessed box with the live, read-only preview.
   A sample journey with a transfer shows the

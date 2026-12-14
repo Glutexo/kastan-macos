@@ -74,7 +74,6 @@ struct SearchTimetablePicker: View {
         pickerWidth + favoriteSpacing(usesCompactLayout: usesCompactLayout) + favoriteButtonWidth
     }
 
-    @Environment(\.openWindow) private var openWindow
     @AppStorage(TimetableFavorites.storageKey) private var serializedTimetableFavorites = "[]"
     @Binding private var timetable: TransitTimetable
 
@@ -123,13 +122,6 @@ struct SearchTimetablePicker: View {
                 .buttonStyle(.borderless)
                 .accessibilityLabel(Text(favoriteButtonLabel))
                 .help(Text(favoriteButtonLabel))
-                .contextMenu {
-                    TimetableFavoriteContextMenu(
-                        openFavoriteTimetables: {
-                            openWindow(id: AppWindow.favoriteTimetables)
-                        }
-                    )
-                }
                 .anchorPreference(key: SearchTimetableControlBounds.self, value: .bounds) {
                     [.favorite: $0]
                 }
@@ -184,42 +176,6 @@ enum JourneySearchHeaderLayout {
 
     static func spacing(usesCompactLayout: Bool) -> CGFloat {
         usesCompactLayout ? compactSpacing : regularSpacing
-    }
-}
-
-/// Offers the favorites manager as the star button's sole secondary action.
-struct TimetableFavoriteContextMenu: View {
-    let openFavoriteTimetables: () -> Void
-
-    var body: some View {
-        ForEach(TimetableFavoriteContextAction.allCases) { action in
-            Button {
-                perform(action)
-            } label: {
-                Label(LocalizedStringKey(action.rawValue), systemImage: action.systemImage)
-            }
-        }
-    }
-
-    func perform(_ action: TimetableFavoriteContextAction) {
-        switch action {
-        case .openManager:
-            openFavoriteTimetables()
-        }
-    }
-}
-
-/// Defines the complete one-command catalog shown by a secondary click on the favorite star.
-enum TimetableFavoriteContextAction: String, CaseIterable, Hashable, Identifiable {
-    case openManager = "Favorite timetables"
-
-    var id: Self { self }
-
-    var systemImage: String {
-        switch self {
-        case .openManager:
-            "star"
-        }
     }
 }
 

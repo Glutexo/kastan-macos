@@ -16,12 +16,8 @@ struct FavoriteTimetableSourcePresentation {
     }
 }
 
-/// Manages every timetable favorite in the secondary window opened from the main toolbar.
+/// Manages the favorites shared by all search windows in the Favorite timetables settings pane.
 struct FavoriteTimetablesView: View {
-    /// Keeps the complete catalog usable in a narrow dedicated manager window.
-    static let minimumWindowWidth: CGFloat = 320
-    static let defaultWindowWidth = minimumWindowWidth
-
     @AppStorage(TimetableFavorites.storageKey) private var serializedTimetableFavorites = "[]"
     let timetables: [TransitTimetable]
     let sourcePresentation: FavoriteTimetableSourcePresentation
@@ -37,13 +33,14 @@ struct FavoriteTimetablesView: View {
     }
 
     var body: some View {
+        let currentFavorites = favorites
         List {
             ForEach(AppTimetableGroup.allCases) { group in
                 let groupedTimetables = group.timetables(in: timetables)
                 if !groupedTimetables.isEmpty {
                     Section {
                         ForEach(groupedTimetables, id: \.appIdentity) { timetable in
-                            timetableRow(timetable, isFavorite: favorites.contains(timetable))
+                            timetableRow(timetable, isFavorite: currentFavorites.contains(timetable))
                         }
                     } header: {
                         Text(group.title)
@@ -52,7 +49,6 @@ struct FavoriteTimetablesView: View {
             }
         }
         .listStyle(.inset)
-        .navigationTitle("Favorite timetables")
     }
 
     private var favorites: TimetableFavorites {
@@ -84,7 +80,9 @@ struct FavoriteTimetablesView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text(actionLabel))
+        .accessibilityLabel(Text(timetable.appDisplayName))
+        .accessibilityAddTraits(isFavorite ? .isSelected : [])
+        .accessibilityHint(Text(actionLabel))
         .help(Text(actionLabel))
     }
 

@@ -32,6 +32,7 @@ final class KastanAppTests: XCTestCase {
     func testProductMenuActionsAppearOnlyOnce() throws {
         let mainMenu = try XCTUnwrap(NSApplication.shared.mainMenu)
         let menuItems = mainMenu.items.compactMap(\.submenu).flatMap(\.items)
+        XCTAssertFalse(menuItems.contains { $0.title == AppLocalization.string("Favorite timetables") })
         let actionKeys = [
             "Send by Email",
             "Compose in Mail",
@@ -41,7 +42,6 @@ final class KastanAppTests: XCTestCase {
             "Download PDF File",
             "Share Link",
             "Share Text",
-            "Favorite timetables",
             "Find departures",
             "Find departures in new window",
             "Find departures in new tab",
@@ -155,13 +155,16 @@ final class KastanAppTests: XCTestCase {
         let window = try XCTUnwrap(settingsWindow())
         defer { window.performClose(nil) }
         let toolbar = try XCTUnwrap(window.toolbar)
-        func switches(in pane: String, count: Int) async throws -> [NSSwitch] {
+        func selectPane(_ pane: String) throws {
             let title = AppLocalization.string(pane)
             let item = try XCTUnwrap(toolbar.items.first { $0.label == title }, title)
             if item.itemIdentifier != toolbar.selectedItemIdentifier {
                 let action = try XCTUnwrap(item.action)
                 XCTAssertTrue(NSApp.sendAction(action, to: item.target, from: item))
             }
+        }
+        func switches(in pane: String, count: Int) async throws -> [NSSwitch] {
+            try selectPane(pane)
             func visibleSwitches() -> [NSSwitch] {
                 guard let content = window.contentView else { return [] }
                 content.layoutSubtreeIfNeeded()
@@ -171,7 +174,7 @@ final class KastanAppTests: XCTestCase {
             }
             try await waitUntil { visibleSwitches().count == count }
             let controls = visibleSwitches()
-            XCTAssertEqual(controls.count, count, title)
+            XCTAssertEqual(controls.count, count, pane)
             return controls
         }
         let results = [
@@ -225,6 +228,17 @@ final class KastanAppTests: XCTestCase {
             XCTAssertEqual(control.state, initial, label)
             XCTAssertEqual(menuItem()?.state, initial, label)
         }
+
+        try selectPane("Favorite timetables")
+        func hasTimetableList() -> Bool {
+            window.contentView?.layoutSubtreeIfNeeded()
+            return window.contentView?.allDescendantViews.contains {
+                guard let table = $0 as? NSTableView else { return false }
+                return !table.isHiddenOrHasHiddenAncestor && table.numberOfRows > 0
+            } == true
+        }
+        try await waitUntil { hasTimetableList() }
+        XCTAssertTrue(hasTimetableList())
 
         for (pane, options) in [("Results", results), ("Suggestions", suggestions)] {
             let controls = try await switches(in: pane, count: options.count)
@@ -500,15 +514,6 @@ final class KastanAppTests: XCTestCase {
             },
             ["Vyplnit aktuální", "Místo odkud", "Místo kam", "Prohodit odkud a kam"]
         )
-    }
-
-    func testFavoriteTimetablesWindowCommandUsesAnIcon() throws {
-        let title = AppLocalization.string("Favorite timetables")
-        let command = try XCTUnwrap(
-            NSApplication.shared.windowsMenu?.items.first { $0.title == title }
-        )
-
-        XCTAssertNotNil(command.image)
     }
 
     func testResultDetailMenuActionsStayInOneGroup() throws {
@@ -6529,7 +6534,6 @@ final class KastanAppTests: XCTestCase {
 
     func testToolbarOffersExactlyTheThreeIDOSSearchModes() {
         XCTAssertEqual(AppSection.allCases, [.connections, .departures, .stationTimetables])
-        XCTAssertEqual(AppWindow.favoriteTimetables, "favorite-timetables")
         XCTAssertEqual(AppWindow.connectionDetail, "connection-detail")
     }
 
@@ -6758,8 +6762,7 @@ final class KastanAppTests: XCTestCase {
             selection: Binding(get: { section }, set: { section = $0 }),
             dataSourceSelection: .constant(.mock),
             dataSourceDescriptors: registry.descriptors,
-            allowsDataSourceSelection: selection.showsSourceSelector,
-            openFavoriteTimetables: {}
+            allowsDataSourceSelection: selection.showsSourceSelector
         )
         XCTAssertFalse(
             coordinator.toolbarDefaultItemIdentifiers(coordinator.toolbar).contains(.dataSource)
@@ -6840,8 +6843,7 @@ final class KastanAppTests: XCTestCase {
         var section = AppSection.connections
         let coordinator = MainWindowToolbarInstaller.Coordinator(
             selection: Binding(get: { section }, set: { section = $0 }),
-            dataSourceDescriptors: registry.descriptors,
-            openFavoriteTimetables: {}
+            dataSourceDescriptors: registry.descriptors
         )
         XCTAssertFalse(
             coordinator.toolbarDefaultItemIdentifiers(coordinator.toolbar).contains(.dataSource)
@@ -6872,8 +6874,7 @@ final class KastanAppTests: XCTestCase {
             selection: Binding(get: { section }, set: { section = $0 }),
             sections: [.connections],
             dataSourceSelection: Binding(get: { sourceID }, set: { sourceID = $0 }),
-            dataSourceDescriptors: descriptors,
-            openFavoriteTimetables: {}
+            dataSourceDescriptors: descriptors
         )
 
         XCTAssertEqual(
@@ -6898,8 +6899,7 @@ final class KastanAppTests: XCTestCase {
             selection: Binding(get: { section }, set: { section = $0 }),
             sections: [.departures],
             dataSourceSelection: Binding(get: { sourceID }, set: { sourceID = $0 }),
-            dataSourceDescriptors: descriptors,
-            openFavoriteTimetables: {}
+            dataSourceDescriptors: descriptors
         )
         let modeControl = try XCTUnwrap(
             coordinator.toolbar.items.first { $0.itemIdentifier == .searchMode }?.view
@@ -7869,14 +7869,13 @@ final class KastanAppTests: XCTestCase {
             selection: Binding(
                 get: { selection },
                 set: { selection = $0 }
-            ),
-            openFavoriteTimetables: {}
+            )
         )
 
         XCTAssertEqual(coordinator.toolbar.centeredItemIdentifiers, [.searchMode])
         XCTAssertEqual(
             coordinator.toolbarDefaultItemIdentifiers(coordinator.toolbar),
-            [.flexibleSpace, .searchMode, .flexibleSpace, .favoriteTimetables]
+            [.flexibleSpace, .searchMode, .flexibleSpace]
         )
 
         let modeItem = try XCTUnwrap(
@@ -7886,17 +7885,10 @@ final class KastanAppTests: XCTestCase {
                 willBeInsertedIntoToolbar: true
             )
         )
-        let favoriteItem = try XCTUnwrap(
-            coordinator.toolbar(
-                coordinator.toolbar,
-                itemForItemIdentifier: .favoriteTimetables,
-                willBeInsertedIntoToolbar: false
-            )
-        )
-
         XCTAssertEqual(modeItem.visibilityPriority, .user)
-        XCTAssertEqual(favoriteItem.visibilityPriority, .standard)
-        XCTAssertNotNil(favoriteItem.menuFormRepresentation)
+        let favorites = NSToolbarItem.Identifier("cz.glutexo.kastan.favorite-timetables")
+        XCTAssertFalse(coordinator.toolbarAllowedItemIdentifiers(coordinator.toolbar).contains(favorites))
+        XCTAssertNil(coordinator.toolbar(coordinator.toolbar, itemForItemIdentifier: favorites, willBeInsertedIntoToolbar: false))
 
         let modeControl = try XCTUnwrap(modeItem.view as? NSSegmentedControl)
         XCTAssertEqual(modeControl.segmentCount, AppSection.allCases.count)
@@ -7914,8 +7906,7 @@ final class KastanAppTests: XCTestCase {
                 get: { selection },
                 set: { selection = $0 }
             ),
-            sections: [.departures],
-            openFavoriteTimetables: {}
+            sections: [.departures]
         )
         let modeItem = try XCTUnwrap(
             coordinator.toolbar(
@@ -7939,7 +7930,7 @@ final class KastanAppTests: XCTestCase {
         let coordinator = MainWindowToolbarInstaller.Coordinator(
             selection: Binding(get: { selection }, set: { selection = $0 }),
             connectionBatch: ConnectionBatch(connections: [connection(id: "mode-toolbar")], isSelection: false),
-            openFavoriteTimetables: {}
+            refreshAction: ResultRefreshAction(isEnabled: true, perform: {})
         )
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 950, height: 540),
@@ -7977,8 +7968,7 @@ final class KastanAppTests: XCTestCase {
     func testNativeToolbarKeepsBatchActionsAndTheirOverflowLabelsInSync() throws {
         let selection = Binding.constant(AppSection.connections)
         let coordinator = MainWindowToolbarInstaller.Coordinator(
-            selection: selection,
-            openFavoriteTimetables: {}
+            selection: selection
         )
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 630, height: 540),
@@ -7990,8 +7980,7 @@ final class KastanAppTests: XCTestCase {
         defer { coordinator.uninstall() }
 
         let otherCoordinator = MainWindowToolbarInstaller.Coordinator(
-            selection: .constant(.departures),
-            openFavoriteTimetables: {}
+            selection: .constant(.departures)
         )
         let otherWindow = NSWindow(
             contentRect: window.contentRect(forFrameRect: window.frame),
@@ -8004,7 +7993,7 @@ final class KastanAppTests: XCTestCase {
         XCTAssertNotEqual(coordinator.toolbar.identifier, otherCoordinator.toolbar.identifier)
         let otherItems = otherCoordinator.toolbar.items.map(\.itemIdentifier)
 
-        func updateBatch(_ batch: ConnectionBatch?, pdfAction: PDFExportAction = .print) {
+        func updateBatch(_ batch: ConnectionBatch?, pdfAction: PDFExportAction = .print, refresh: Bool = false) {
             coordinator.update(
                 selection: selection,
                 sections: AppSection.allCases,
@@ -8012,12 +8001,12 @@ final class KastanAppTests: XCTestCase {
                 dataSourceDescriptors: [.idos],
                 connectionBatch: batch,
                 pdfAction: pdfAction,
-                openFavoriteTimetables: {}
+                refreshAction: refresh ? ResultRefreshAction(isEnabled: true, perform: {}) : nil
             )
         }
 
         let expectedIDs: [NSToolbarItem.Identifier] = [.shareConnectionBatch, .printConnectionBatch]
-        let utilityIDs: [NSToolbarItem.Identifier] = [.favoriteTimetables]
+        let initialIDs = coordinator.toolbar.items.map(\.itemIdentifier)
         func batchItems() -> [NSToolbarItem] {
             coordinator.toolbar.items.filter { expectedIDs.contains($0.itemIdentifier) }
         }
@@ -8026,10 +8015,10 @@ final class KastanAppTests: XCTestCase {
         XCTAssertFalse(coordinator.toolbar.items.contains { $0.itemIdentifier == .space })
         let connection = connection(id: "toolbar-batch")
         updateBatch(ConnectionBatch(connections: [connection], isSelection: false))
-        let groupedIDs = expectedIDs + [.space] + utilityIDs
-        XCTAssertEqual(Array(coordinator.toolbar.items.map(\.itemIdentifier).suffix(groupedIDs.count)), groupedIDs)
+        let groupedIDs = initialIDs + expectedIDs
+        XCTAssertEqual(coordinator.toolbar.items.map(\.itemIdentifier), groupedIDs)
         XCTAssertEqual(
-            Array(coordinator.toolbarDefaultItemIdentifiers(coordinator.toolbar).suffix(groupedIDs.count)),
+            coordinator.toolbarDefaultItemIdentifiers(coordinator.toolbar),
             groupedIDs
         )
         let allItems = batchItems()
@@ -8070,7 +8059,17 @@ final class KastanAppTests: XCTestCase {
         updateBatch(nil)
         XCTAssertTrue(batchItems().isEmpty)
         XCTAssertFalse(coordinator.toolbar.items.contains { $0.itemIdentifier == .space })
-        XCTAssertEqual(Array(coordinator.toolbar.items.map(\.itemIdentifier).suffix(utilityIDs.count)), utilityIDs)
+        XCTAssertEqual(coordinator.toolbar.items.map(\.itemIdentifier), initialIDs)
+
+        // Refresh can appear on its own or before the two actions for connection results.
+        updateBatch(nil, refresh: true)
+        XCTAssertEqual(coordinator.toolbar.items.map(\.itemIdentifier), initialIDs + [.refreshResults])
+        updateBatch(selected, refresh: true)
+        XCTAssertEqual(coordinator.toolbar.items.map(\.itemIdentifier), initialIDs + [.refreshResults] + expectedIDs)
+        updateBatch(selected)
+        XCTAssertEqual(coordinator.toolbar.items.map(\.itemIdentifier), groupedIDs)
+        updateBatch(selected, refresh: true)
+        XCTAssertEqual(coordinator.toolbar.items.map(\.itemIdentifier), initialIDs + [.refreshResults] + expectedIDs)
 
         updateBatch(selected, pdfAction: .download)
         XCTAssertEqual(batchItems().last?.image?.size, printIconSize)
@@ -8083,8 +8082,7 @@ final class KastanAppTests: XCTestCase {
             selection: Binding(
                 get: { selection },
                 set: { selection = $0 }
-            ),
-            openFavoriteTimetables: {}
+            )
         )
         let window = NSWindow(
             contentRect: NSRect(x: 120, y: 80, width: 1_080, height: 720),
@@ -8114,8 +8112,7 @@ final class KastanAppTests: XCTestCase {
             selection: Binding(
                 get: { selection },
                 set: { selection = $0 }
-            ),
-            openFavoriteTimetables: {}
+            )
         )
         let window = NSWindow(
             contentRect: NSRect(x: 120, y: 80, width: 390, height: 720),
@@ -8386,37 +8383,11 @@ final class KastanAppTests: XCTestCase {
         XCTAssertTrue(restored.contains(municipal))
     }
 
-    func testFavoriteStarContextMenuOffersOnlyTheFavoritesManager() {
-        XCTAssertEqual(TimetableFavoriteContextAction.allCases, [.openManager])
-        XCTAssertEqual(
-            AppLocalization.string(TimetableFavoriteContextAction.openManager.rawValue),
-            AppLocalization.string("Favorite timetables")
-        )
-        XCTAssertEqual(TimetableFavoriteContextAction.openManager.systemImage, "star")
-
-        var didOpenFavoriteTimetables = false
-        let menu = TimetableFavoriteContextMenu(
-            openFavoriteTimetables: { didOpenFavoriteTimetables = true }
-        )
-
-        menu.perform(.openManager)
-
-        XCTAssertTrue(didOpenFavoriteTimetables)
-    }
-
     func testFavoriteTimetablesRemainInTheirCatalogSections() {
         let options = AppTimetablePickerOptions(favoriteSlugs: ["vlaky", "odis"])
 
         XCTAssertTrue(options.catalogTimetables(in: .general).contains { $0.slug == "vlaky" })
         XCTAssertTrue(options.catalogTimetables(in: .integratedSystems).contains { $0.slug == "odis" })
-    }
-
-    func testFavoriteTimetablesWindowOpensAtNarrowWidth() {
-        XCTAssertEqual(FavoriteTimetablesView.minimumWindowWidth, 320)
-        XCTAssertEqual(
-            FavoriteTimetablesView.defaultWindowWidth,
-            FavoriteTimetablesView.minimumWindowWidth
-        )
     }
 
     func testFavoriteManagerKeepsEveryTimetableInItsCatalogGroup() {

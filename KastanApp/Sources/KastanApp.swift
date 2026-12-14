@@ -1481,6 +1481,19 @@ struct AppearanceToggles: View {
     }
 }
 
+/// Shares optional place types between Appearance and the View menu. Stops are always suggested.
+struct PlaceSuggestionToggles: View {
+    @Binding var showsAddresses: Bool
+    @Binding var showsBoroughs: Bool
+    @Binding var showsMunicipalities: Bool
+
+    var body: some View {
+        Toggle("Addresses", isOn: $showsAddresses)
+        Toggle("Boroughs", isOn: $showsBoroughs)
+        Toggle("Municipalities", isOn: $showsMunicipalities)
+    }
+}
+
 /// Keeps search navigation and application-wide result presentation in the standard View menu.
 struct AppSectionCommands: Commands {
     @FocusedValue(\.appSectionSelection) private var selection: Binding<AppSection>?
@@ -1488,9 +1501,7 @@ struct AppSectionCommands: Commands {
     @FocusedValue(\.activeDataSourceDescriptor) private var activeDataSourceDescriptor
     @FocusedValue(\.resultRefresh) private var resultRefresh
     let appearanceToggles: AppearanceToggles
-    @Binding var showsAddressSuggestions: Bool
-    @Binding var showsBoroughSuggestions: Bool
-    @Binding var showsMunicipalitySuggestions: Bool
+    let placeSuggestionToggles: PlaceSuggestionToggles
 
     var body: some Commands {
         CommandGroup(after: .toolbar) {
@@ -1511,9 +1522,7 @@ struct AppSectionCommands: Commands {
 
             if activeDataSourceDescriptor?.supports(.placeSuggestions) != false {
                 Menu {
-                    Toggle("Addresses", isOn: $showsAddressSuggestions)
-                    Toggle("Boroughs", isOn: $showsBoroughSuggestions)
-                    Toggle("Municipalities", isOn: $showsMunicipalitySuggestions)
+                    placeSuggestionToggles
                 } label: {
                     Label("Place suggestions", systemImage: "text.magnifyingglass")
                 }
@@ -1597,6 +1606,14 @@ struct KastanApp: App {
         )
     }
 
+    private var placeSuggestionToggles: PlaceSuggestionToggles {
+        PlaceSuggestionToggles(
+            showsAddresses: $showsAddressSuggestions,
+            showsBoroughs: $showsBoroughSuggestions,
+            showsMunicipalities: $showsMunicipalitySuggestions
+        )
+    }
+
     var body: some Scene {
         WindowGroup(id: AppWindow.main, for: MainWindowSceneValue.self) { sceneValue in
             ContentView(
@@ -1637,9 +1654,7 @@ struct KastanApp: App {
             ConnectionBatchCommands()
             AppSectionCommands(
                 appearanceToggles: appearanceToggles,
-                showsAddressSuggestions: $showsAddressSuggestions,
-                showsBoroughSuggestions: $showsBoroughSuggestions,
-                showsMunicipalitySuggestions: $showsMunicipalitySuggestions
+                placeSuggestionToggles: placeSuggestionToggles
             )
             SearchEditCommands()
             AppInformationCommands()
@@ -1649,7 +1664,12 @@ struct KastanApp: App {
         Settings {
             TabView {
                 Form {
-                    appearanceToggles
+                    Section("Results") {
+                        appearanceToggles
+                    }
+                    Section("Place suggestions") {
+                        placeSuggestionToggles
+                    }
                 }
                 .formStyle(.grouped)
                 .toggleStyle(.switch)
@@ -1657,7 +1677,7 @@ struct KastanApp: App {
                     Label("Appearance", systemImage: "circle.lefthalf.filled")
                 }
             }
-            .frame(width: 420, height: 260)
+            .frame(width: 420, height: 450)
         }
 
         Window("Favorite timetables", id: AppWindow.favoriteTimetables) {

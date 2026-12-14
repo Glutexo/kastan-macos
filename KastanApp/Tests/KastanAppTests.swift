@@ -130,43 +130,62 @@ final class KastanAppTests: XCTestCase {
         defer { window.performClose(nil) }
         let content = try XCTUnwrap(window.contentView)
         content.layoutSubtreeIfNeeded()
-        let switches = content.allDescendantViews.compactMap { $0 as? NSSwitch }
-        XCTAssertEqual(switches.count, 5)
-        for control in switches {
+        let switches = content.allDescendantViews.compactMap { $0 as? NSSwitch }.sorted {
+            $0.convert($0.bounds, to: nil).midY > $1.convert($1.bounds, to: nil).midY
+        }
+        let results = [
+            ("Show connection badges", ConnectionBadgePreference.storageKey),
+            ("Show item details", ResultItemDetailsPreference.storageKey),
+            ("Show delay information", LiveDelayPreference.storageKey),
+            ("Show alternating row backgrounds", AlternatingRowBackgroundPreference.storageKey),
+            ("Replace symbols with text", SymbolTextPreference.storageKey),
+        ]
+        let suggestions = [
+            ("Addresses", PlaceSuggestionVisibilityPreference.addressesStorageKey),
+            ("Boroughs", PlaceSuggestionVisibilityPreference.boroughsStorageKey),
+            ("Municipalities", PlaceSuggestionVisibilityPreference.municipalitiesStorageKey),
+        ]
+        XCTAssertEqual(switches.count, results.count + suggestions.count)
+
+        // SwiftUI refreshes each menu's checkmarks when AppKit requests its contents.
+        let submenuTitle = AppLocalization.string("Place suggestions")
+        func viewItem(_ title: String, inSuggestions: Bool) -> NSMenuItem? {
+            guard let viewMenu = NSApp.mainMenu?.items.compactMap(\.submenu).first(where: {
+                $0.item(withTitle: submenuTitle) != nil
+            }) else { return nil }
+            viewMenu.delegate?.menuNeedsUpdate?(viewMenu)
+            guard inSuggestions else { return viewMenu.item(withTitle: title) }
+            guard let submenu = viewMenu.item(withTitle: submenuTitle)?.submenu else { return nil }
+            submenu.delegate?.menuNeedsUpdate?(submenu)
+            return submenu.item(withTitle: title)
+        }
+
+        // Check the order and both directions of synchronization without retaining test preferences.
+        for (index, pair) in zip(switches, results + suggestions).enumerated() {
+            let (control, (label, key)) = pair
             XCTAssertTrue(control.isEnabled)
             XCTAssertTrue(control.visibleRect.contains(control.bounds))
+            let title = AppLocalization.string(label)
+            let initial = control.state
+            let saved = UserDefaults.standard.object(forKey: key)
+            defer { UserDefaults.standard.set(saved, forKey: key) }
+            func menuItem() -> NSMenuItem? {
+                viewItem(title, inSuggestions: index >= results.count)
+            }
+
+            control.state = initial == .on ? .off : .on
+            control.sendAction(control.action, to: control.target)
+            try await waitUntil { menuItem()?.state == control.state }
+            XCTAssertNotEqual(control.state, initial, label)
+            XCTAssertEqual(UserDefaults.standard.bool(forKey: key), control.state == .on, label)
+            let item = try XCTUnwrap(menuItem(), label)
+            let menu = try XCTUnwrap(item.menu)
+            XCTAssertEqual(item.state, control.state, label)
+            menu.performActionForItem(at: menu.index(of: item))
+            try await waitUntil { control.state == initial && menuItem()?.state == initial }
+            XCTAssertEqual(control.state, initial, label)
+            XCTAssertEqual(menuItem()?.state, initial, label)
         }
-
-        // Changing the first switch must update View, and the menu must restore the switch.
-        let badgeSwitch = try XCTUnwrap(switches.max {
-            $0.convert($0.bounds, to: nil).midY < $1.convert($1.bounds, to: nil).midY
-        })
-        let title = AppLocalization.string("Show connection badges")
-        let initial = badgeSwitch.state
-        let key = ConnectionBadgePreference.storageKey
-        let saved = UserDefaults.standard.object(forKey: key)
-        defer { UserDefaults.standard.set(saved, forKey: key) }
-
-        // SwiftUI refreshes the menu's checkmarks when AppKit requests its contents.
-        func badgeItem() -> NSMenuItem? {
-            let menu = NSApp.mainMenu?.items.compactMap(\.submenu).first { $0.item(withTitle: title) != nil }
-            guard let menu else { return nil }
-            menu.delegate?.menuNeedsUpdate?(menu)
-            return menu.item(withTitle: title)
-        }
-
-        badgeSwitch.state = initial == .on ? .off : .on
-        badgeSwitch.sendAction(badgeSwitch.action, to: badgeSwitch.target)
-        try await waitUntil { badgeItem()?.state == badgeSwitch.state }
-        XCTAssertNotEqual(badgeSwitch.state, initial)
-        XCTAssertEqual(UserDefaults.standard.bool(forKey: key), badgeSwitch.state == .on)
-        let item = try XCTUnwrap(badgeItem())
-        let menu = try XCTUnwrap(item.menu)
-        XCTAssertEqual(item.state, badgeSwitch.state)
-        menu.performActionForItem(at: menu.index(of: item))
-        try await waitUntil { badgeSwitch.state == initial && badgeItem()?.state == initial }
-        XCTAssertEqual(badgeSwitch.state, initial)
-        XCTAssertEqual(badgeItem()?.state, initial)
     }
 
     func testViewMenuOffersPersistentResultPresentationSettings() throws {

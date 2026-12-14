@@ -31,8 +31,9 @@ one ordinary provider is registered.
 
 - Connection searches with full-row selectable place suggestions whose icons distinguish municipalities from
   stations and stops. Suggestion metadata, including foreign country names, follows the app language.
-  The View menu's persistent Place suggestions submenu independently includes or excludes addresses, boroughs,
-  and municipalities; all three types are included by default, while stations and stops always remain available.
+  In **Settings → Appearance → Place suggestions** or **View → Place suggestions**, you can independently
+  include or exclude addresses, boroughs, and municipalities. All three are included by default. Stations and
+  stops always remain available.
   Choosing a suggestion also preserves its exact IDOS identity, so a station is not broadened to a same-named
   municipality. The selected field marks that identity with a subdued localized type such as municipality,
   train, or bus, clipped to the input when space is limited; editing the field removes the marker and returns it
@@ -335,10 +336,10 @@ one ordinary provider is registered.
   error message.
 - Connection summaries show the journey duration and the number of transfers whenever an itinerary is available.
   Walking legs are included in the route without adding transfers of their own.
-- Choose **Kaštan → Settings…** (Command-Comma) and open **Appearance** to change how results look.
-  The five switches for connection badges, item details, delay information, alternating row backgrounds, and
-  replacing symbols with text are also available in the View menu. Changes in either place apply immediately
-  to all windows and persist across launches.
+- Choose **Kaštan → Settings…** (Command-Comma) and open **Appearance**. The **Results** section controls
+  connection badges, item details, delay information, alternating row backgrounds, and replacing symbols with
+  text. **Place suggestions** controls which types of places appear as you type. Both sections share their
+  settings with the View menu. Changes apply immediately to all windows and persist across launches.
 - Show connection badges is off initially. When enabled, connection cards mark direct journeys with a right arrow
   and every connection tied for the shortest displayed duration with a lightning bolt. Complete-connection windows
   follow the same setting. When the localized badge label does not fit on one line, the badge shows only its SF

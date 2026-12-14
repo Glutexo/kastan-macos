@@ -102,7 +102,7 @@ one ordinary provider is registered.
   PID and IDS JMK offer the separate wheelchair-accessible connections filter. Both the additional filters and
   the individual means of transport depend on the selected timetable.
   If the form fails to load, use Retry journey options to load it again.
-  Both group headings use the same non-interactive native treatment as timetable-menu groups, while separators keep
+  Both group headings are non-interactive, while separators keep
   ungrouped Via and the groups visually distinct. Via presents the same timetable-aware IDOS place suggestions and
   application-wide place-type filters as the route endpoints,
   retains the exact selected object, and returns to free-text interpretation after editing or changing the timetable.
@@ -253,8 +253,12 @@ one ordinary provider is registered.
   directly. The same actions remain available from the app menus. Search-mode commands stay in View.
   About Kaštan opens the
   app information window from the Kaštan menu.
-- Timetable menus group the 118 currently published IDOS choices into general rail and bus choices, integrated
+- Timetable pickers group the 118 currently published IDOS choices into general rail and bus choices, integrated
   transport systems, and city networks.
+  In Connections, Departures, and Station Timetables, open **Timetable** and type part of the displayed
+  name to narrow the list. The search ignores case and diacritics and shows each supported match once.
+  Click a row or use the arrow keys and Return to choose it. Dismissing the picker leaves the current
+  timetable unchanged. Clearing the search restores the full list and favorite shortcuts.
   Trains is selected until the user chooses another timetable; the most recent valid choice for each data source
   initializes new workspaces, including after app relaunch. If that choice is no longer in the current catalog, the
   search mode uses its regular default. The deterministic mock catalog is excluded from this preference and always

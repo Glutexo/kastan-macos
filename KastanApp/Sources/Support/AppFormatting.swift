@@ -772,8 +772,24 @@ enum AppTimetableGroup: CaseIterable, Identifiable {
     }
 }
 
-/// Supplies one sectioned timetable menu to search pickers, optionally limited to a supported subset.
-struct AppTimetablePickerOptions: View {
+extension Array where Element == TransitTimetable {
+    /// Searches the same displayed names in Favorites and in every search mode.
+    func matchingTimetableName(_ query: String) -> [TransitTimetable] {
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !term.isEmpty else { return self }
+        return filter {
+            $0.appDisplayName.range(of: term, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+        }
+    }
+}
+
+/// Keeps each search mode's supported catalog and favorite shortcuts in keyboard navigation order.
+struct AppTimetablePickerOptions {
+    struct Row {
+        let heading: LocalizedStringKey?
+        let timetable: TransitTimetable
+    }
+
     let favoriteTimetables: [TransitTimetable]
     let allowedTimetables: [TransitTimetable]
 
@@ -799,39 +815,23 @@ struct AppTimetablePickerOptions: View {
         )
     }
 
-    var body: some View {
-        if !favoriteTimetables.isEmpty {
-            Section {
-                ForEach(favoriteTimetables, id: \.appIdentity) { timetable in
-                    Text(timetable.appDisplayName).tag(timetable.appIdentity)
-                }
-            } header: {
-                Text("Favorites")
+    /// Favorites repeat above the full catalog, but each filtered match appears only once.
+    func rows(matching query: String) -> [Row] {
+        var rows: [Row] = []
+        func append(_ timetables: [TransitTimetable], heading: LocalizedStringKey) {
+            for (index, timetable) in timetables.enumerated() {
+                rows.append(Row(heading: index == 0 ? heading : nil, timetable: timetable))
             }
         }
 
-        ForEach(AppTimetableGroup.allCases) { group in
-            let timetables = catalogTimetables(in: group)
-            if !timetables.isEmpty {
-                Section {
-                    ForEach(timetables, id: \.appIdentity) { timetable in
-                        Text(timetable.appDisplayName).tag(timetable.appIdentity)
-                    }
-                } header: {
-                    Text(group.title)
-                }
-            }
+        if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            append(favoriteTimetables.filter { allowedTimetables.contains($0) }, heading: "Favorites")
         }
-    }
-
-    /// Keeps every allowed timetable in its catalog section, even when favorites also expose it
-    /// for quick access.
-    func catalogTimetables(in group: AppTimetableGroup) -> [TransitTimetable] {
-        group.timetables(in: allowedTimetables)
-    }
-
-    private func isAllowed(_ timetable: TransitTimetable) -> Bool {
-        allowedTimetables.contains(timetable)
+        let matches = allowedTimetables.matchingTimetableName(query)
+        for group in AppTimetableGroup.allCases {
+            append(group.timetables(in: matches), heading: group.title)
+        }
+        return rows
     }
 }
 

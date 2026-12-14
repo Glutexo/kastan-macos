@@ -1,4 +1,3 @@
-import AppKit
 import Kastan
 import SwiftUI
 
@@ -35,7 +34,7 @@ struct FavoriteTimetablesView: View {
     }
 
     var body: some View {
-        let matches = timetables(matching: searchText)
+        let matches = timetables.matchingTimetableName(searchText)
         VStack(spacing: 0) {
             TimetableSearchField(text: $searchText)
                 .fixedSize(horizontal: false, vertical: true)
@@ -48,15 +47,6 @@ struct FavoriteTimetablesView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
-        }
-    }
-
-    /// Searches only the displayed names, keeping the full catalog available when changing a favorite.
-    func timetables(matching query: String) -> [TransitTimetable] {
-        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !term.isEmpty else { return timetables }
-        return timetables.filter {
-            $0.appDisplayName.range(of: term, options: [.caseInsensitive, .diacriticInsensitive]) != nil
         }
     }
 
@@ -118,44 +108,5 @@ struct FavoriteTimetablesView: View {
         var updatedFavorites = favorites
         updatedFavorites.toggle(timetable)
         serializedTimetableFavorites = updatedFavorites.serialized
-    }
-}
-
-/// Keeps the native search field above the scrolling list without adding controls to the Settings toolbar.
-private struct TimetableSearchField: NSViewRepresentable {
-    @Binding var text: String
-
-    func makeCoordinator() -> Coordinator {
-        Coordinator(text: $text)
-    }
-
-    func makeNSView(context: Context) -> NSSearchField {
-        let field = NSSearchField()
-        let prompt = AppLocalization.string("Search timetables by name")
-        field.placeholderString = prompt
-        field.setAccessibilityLabel(prompt)
-        field.sendsSearchStringImmediately = true
-        field.target = context.coordinator
-        field.action = #selector(Coordinator.search(_:))
-        return field
-    }
-
-    func updateNSView(_ field: NSSearchField, context: Context) {
-        if field.stringValue != text {
-            field.stringValue = text
-        }
-    }
-
-    @MainActor
-    final class Coordinator: NSObject {
-        let text: Binding<String>
-
-        init(text: Binding<String>) {
-            self.text = text
-        }
-
-        @objc func search(_ sender: NSSearchField) {
-            text.wrappedValue = sender.stringValue
-        }
     }
 }

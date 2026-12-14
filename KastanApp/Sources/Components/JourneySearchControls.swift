@@ -57,9 +57,9 @@ enum SearchTimetableControlBounds: PreferenceKey {
 
 /// Presents the transport catalog before place-specific input so users choose the search context first.
 struct SearchTimetablePicker: View {
-    /// Keeps the visible native popup aligned with other controls in the timetable column.
+    /// Keeps the visible timetable button aligned with the municipality picker.
     static let controlWidth: CGFloat = 229
-    /// Reserves the SwiftUI picker host width required for the shared native control width.
+    /// Preserves the spacing between the timetable button and the favorite star.
     static let pickerWidth: CGFloat = 236
     /// Keeps the favorite action compact while preserving its complete pointer target.
     static let favoriteButtonWidth: CGFloat = 24
@@ -76,6 +76,7 @@ struct SearchTimetablePicker: View {
 
     @AppStorage(TimetableFavorites.storageKey) private var serializedTimetableFavorites = "[]"
     @Binding private var timetable: TransitTimetable
+    @State private var showsCatalog = false
 
     private let allowedTimetables: [TransitTimetable]
     private let usesCompactLayout: Bool
@@ -96,13 +97,30 @@ struct SearchTimetablePicker: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
             HStack(spacing: Self.favoriteSpacing(usesCompactLayout: usesCompactLayout)) {
-                Picker("Timetable", selection: timetableIdentity) {
-                    AppTimetablePickerOptions(
-                        favoriteTimetables: timetableFavorites.timetables,
-                        allowedTimetables: allowedTimetables
+                Button {
+                    showsCatalog.toggle()
+                } label: {
+                    HStack(spacing: 6) {
+                        Text(timetable.appDisplayName)
+                            .lineLimit(1)
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.up.chevron.down")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    .frame(width: Self.controlWidth - 24)
+                }
+                .accessibilityLabel(Text("Timetable"))
+                .accessibilityValue(Text(timetable.appDisplayName))
+                .popover(isPresented: $showsCatalog, arrowEdge: .bottom) {
+                    TimetablePickerCatalog(
+                        selection: $timetable,
+                        options: AppTimetablePickerOptions(
+                            favoriteTimetables: timetableFavorites.timetables,
+                            allowedTimetables: allowedTimetables
+                        )
                     )
                 }
-                .labelsHidden()
                 .frame(width: Self.pickerWidth, alignment: .leading)
                 .anchorPreference(key: SearchTimetableControlBounds.self, value: .bounds) {
                     [.picker: $0]
@@ -150,16 +168,153 @@ struct SearchTimetablePicker: View {
         favorites.toggle(timetable)
         serializedTimetableFavorites = favorites.serialized
     }
+}
 
-    private var timetableIdentity: Binding<AppTimetableIdentity> {
-        Binding(
-            get: { timetable.appIdentity },
-            set: { identity in
-                if let selected = allowedTimetables.first(where: { $0.appIdentity == identity }) {
-                    timetable = selected
+/// Filters a temporary catalog without changing the search context until a row is chosen.
+private struct TimetablePickerCatalog: View {
+    @Binding var selection: TransitTimetable
+    let options: AppTimetablePickerOptions
+    @Environment(\.dismiss) private var dismiss
+    @State private var query = ""
+    @State private var highlightedIndex: Int?
+
+    var body: some View {
+        let rows = options.rows(matching: query)
+        ScrollViewReader { proxy in
+            VStack(spacing: 0) {
+                TimetableSearchField(text: $query) { command in
+                    switch command {
+                    case #selector(NSResponder.moveDown(_:)), #selector(NSResponder.moveUp(_:)):
+                        guard !rows.isEmpty else { return true }
+                        let down = command == #selector(NSResponder.moveDown(_:))
+                        let index = highlightedIndex ?? (down ? -1 : rows.count)
+                        let next = min(max(index + (down ? 1 : -1), 0), rows.count - 1)
+                        highlightedIndex = next
+                        proxy.scrollTo(next)
+                    case #selector(NSResponder.insertNewline(_:)):
+                        let index = highlightedIndex ?? 0
+                        if rows.indices.contains(index) { choose(rows[index].timetable) }
+                    case #selector(NSResponder.cancelOperation(_:)):
+                        dismiss()
+                    default:
+                        return false
+                    }
+                    return true
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(10)
+                Divider()
+                if rows.isEmpty {
+                    Text("No matching timetables")
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 0) {
+                            ForEach(rows.indices, id: \.self) { index in
+                                let row = rows[index]
+                                if let heading = row.heading {
+                                    Text(heading)
+                                        .font(.caption.bold())
+                                        .foregroundStyle(.secondary)
+                                        .padding(.horizontal, 10)
+                                        .padding(.top, 10)
+                                        .padding(.bottom, 4)
+                                        .accessibilityAddTraits(.isHeader)
+                                }
+                                choice(row.timetable, index: index)
+                                    .id(index)
+                            }
+                        }
+                        .padding(.horizontal, 6)
+                        .padding(.bottom, 6)
+                    }
+                    .id(query)
                 }
             }
-        )
+        }
+        .frame(width: 310, height: 360)
+        .onChange(of: query) { _ in highlightedIndex = nil }
+    }
+
+    private func choice(_ timetable: TransitTimetable, index: Int) -> some View {
+        let selected = selection.appIdentity == timetable.appIdentity
+        let highlighted = highlightedIndex == index
+        return Button {
+            choose(timetable)
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "checkmark")
+                    .font(.caption.bold())
+                    .opacity(selected ? 1 : 0)
+                    .accessibilityHidden(true)
+                Text(timetable.appDisplayName)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .contentShape(Rectangle())
+            .background(highlighted ? Color.accentColor.opacity(0.2) : .clear, in: RoundedRectangle(cornerRadius: 6))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .onHover { inside in
+            if inside { highlightedIndex = index }
+            else if highlighted { highlightedIndex = nil }
+        }
+    }
+
+    private func choose(_ timetable: TransitTimetable) {
+        dismiss()
+        if selection.appIdentity != timetable.appIdentity { selection = timetable }
+    }
+}
+
+/// Keeps the same native live search field above both timetable catalogs.
+struct TimetableSearchField: NSViewRepresentable {
+    @Binding var text: String
+    var handleCommand: ((Selector) -> Bool)? = nil
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(text: $text)
+    }
+
+    func makeNSView(context: Context) -> NSSearchField {
+        let field = NSSearchField()
+        let prompt = AppLocalization.string("Search timetables by name")
+        field.placeholderString = prompt
+        field.setAccessibilityLabel(prompt)
+        field.sendsSearchStringImmediately = true
+        field.delegate = context.coordinator
+        field.target = context.coordinator
+        field.action = #selector(Coordinator.search(_:))
+        return field
+    }
+
+    func updateNSView(_ field: NSSearchField, context: Context) {
+        context.coordinator.handleCommand = handleCommand
+        if field.stringValue != text {
+            field.stringValue = text
+        }
+    }
+
+    @MainActor
+    final class Coordinator: NSObject, NSSearchFieldDelegate {
+        var handleCommand: ((Selector) -> Bool)?
+
+        func control(_ control: NSControl, textView: NSTextView, doCommandBy command: Selector) -> Bool {
+            handleCommand?(command) ?? false
+        }
+
+        let text: Binding<String>
+
+        init(text: Binding<String>) {
+            self.text = text
+        }
+
+        @objc func search(_ sender: NSSearchField) {
+            text.wrappedValue = sender.stringValue
+        }
     }
 }
 

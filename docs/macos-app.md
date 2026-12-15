@@ -270,8 +270,9 @@ one ordinary provider is registered.
   Persistent favorites repeat in their own first section without disappearing from the catalog, and the favorite
   button stays consistently close to its picker across all three search modes without overlapping it, with the
   standard wider separation retained in the wide search layout.
-  Click the star to add or remove the selected timetable. To manage the complete catalog, open
-  **Kaštan → Settings… → Favorites**. Type part of a timetable's displayed name to filter the list as you
+  Click the star to add or remove the selected timetable. Right-click it and choose **Manage favorites…**
+  to open **Kaštan → Settings… → Favorites** without changing the selection or its star.
+  Type part of a timetable's displayed name to filter the list as you
   type. The search ignores case and diacritics. Clear the field to see all groups again. Click a row to
   toggle its star. Changes apply immediately to all search windows and leave hidden favorites untouched.
   Every editable search presents this timetable choice first, above its route or station fields, so the transport

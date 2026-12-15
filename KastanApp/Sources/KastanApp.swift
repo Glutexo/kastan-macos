@@ -1496,6 +1496,13 @@ struct PlaceSuggestionToggles: View {
     }
 }
 
+/// Shares the selected pane between the Settings window and the timetable star in every search.
+enum SettingsTab: String {
+    case results, suggestions, favorites
+
+    static let storageKey = "selectedSettingsTab"
+}
+
 /// Places the preview heading just above the recessed example, below the editable options.
 private struct SettingsPane<Options: View, Preview: View>: View {
     let previewTitle: LocalizedStringKey
@@ -1705,6 +1712,7 @@ struct KastanApp: App {
     /// Opens new main windows directly at the narrowest width supported by the active localization.
     static let defaultMainWindowWidth = minimumMainWindowWidth
 
+    @AppStorage(SettingsTab.storageKey) private var settingsTab = SettingsTab.results
     @AppStorage(ConnectionBadgePreference.storageKey)
     private var showsConnectionBadges = ConnectionBadgePreference.defaultValue
     @AppStorage(ResultItemDetailsPreference.storageKey)
@@ -1802,7 +1810,7 @@ struct KastanApp: App {
         }
 
         Settings {
-            TabView {
+            TabView(selection: $settingsTab) {
                 SettingsPane(previewTitle: "Sample connection", optionsHeight: 230) {
                     appearanceToggles
                 } preview: {
@@ -1818,6 +1826,7 @@ struct KastanApp: App {
                 .tabItem {
                     Label("Results", systemImage: "list.bullet.rectangle")
                 }
+                .tag(SettingsTab.results)
 
                 SettingsPane(previewTitle: "Sample suggestions", optionsHeight: 162) {
                     placeSuggestionToggles
@@ -1828,6 +1837,7 @@ struct KastanApp: App {
                 .tabItem {
                     Label("Suggestions", systemImage: "text.magnifyingglass")
                 }
+                .tag(SettingsTab.suggestions)
 
                 FavoriteTimetablesView(
                     timetables: dataSources.descriptors.flatMap { descriptor in
@@ -1839,6 +1849,7 @@ struct KastanApp: App {
                 .tabItem {
                     Label("Favorites", systemImage: "star")
                 }
+                .tag(SettingsTab.favorites)
             }
             .frame(width: 460)
             .fixedSize(horizontal: false, vertical: true)

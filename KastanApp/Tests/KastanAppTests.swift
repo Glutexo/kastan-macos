@@ -146,6 +146,8 @@ final class KastanAppTests: XCTestCase {
         let command = try XCTUnwrap(settings.first)
         XCTAssertTrue(command.isEnabled)
 
+        let previousTab = UserDefaults.standard.string(forKey: SettingsTab.storageKey)
+        defer { UserDefaults.standard.set(previousTab, forKey: SettingsTab.storageKey) }
         let previousWindows = Set(NSApp.windows.filter(\.isVisible))
         appMenu.performActionForItem(at: appMenu.index(of: command))
         func settingsWindow() -> NSWindow? {
@@ -229,13 +231,19 @@ final class KastanAppTests: XCTestCase {
             XCTAssertEqual(menuItem()?.state, initial, label)
         }
 
-        try selectPane("Favorites")
+        // The star can redirect an already open Settings window from another pane.
+        _ = try await switches(in: "Results", count: results.count)
+        let savedFavorites = UserDefaults.standard.string(forKey: TimetableFavorites.storageKey)
+        UserDefaults.standard.set(SettingsTab.favorites.rawValue, forKey: SettingsTab.storageKey)
         func timetableRowCount() -> Int {
             window.contentView?.layoutSubtreeIfNeeded()
             return window.contentView?.allDescendantViews.compactMap { $0 as? NSTableView }
                 .first { !$0.isHiddenOrHasHiddenAncestor }?.numberOfRows ?? 0
         }
         try await waitUntil { timetableRowCount() > 0 }
+        let favoritesTab = try XCTUnwrap(toolbar.items.first { $0.label == AppLocalization.string("Favorites") })
+        XCTAssertEqual(toolbar.selectedItemIdentifier, favoritesTab.itemIdentifier)
+        XCTAssertEqual(UserDefaults.standard.string(forKey: TimetableFavorites.storageKey), savedFavorites)
         let allRows = timetableRowCount()
         XCTAssertGreaterThan(allRows, 0)
         let search = try XCTUnwrap(window.contentView?.allDescendantViews.compactMap { $0 as? NSSearchField }

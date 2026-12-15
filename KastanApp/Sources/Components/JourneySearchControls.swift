@@ -140,6 +140,9 @@ struct SearchTimetablePicker: View {
                 .buttonStyle(.borderless)
                 .accessibilityLabel(Text(favoriteButtonLabel))
                 .help(Text(favoriteButtonLabel))
+                .contextMenu {
+                    ManageFavoriteTimetablesButton()
+                }
                 .anchorPreference(key: SearchTimetableControlBounds.self, value: .bounds) {
                     [.favorite: $0]
                 }
@@ -167,6 +170,25 @@ struct SearchTimetablePicker: View {
         var favorites = timetableFavorites
         favorites.toggle(timetable)
         serializedTimetableFavorites = favorites.serialized
+    }
+}
+
+/// Opens the shared Favorites pane without toggling the timetable under the pointer.
+private struct ManageFavoriteTimetablesButton: View {
+    @AppStorage(SettingsTab.storageKey) private var settingsTab = SettingsTab.results
+    @Environment(\.self) private var environment
+
+    var body: some View {
+        Button {
+            settingsTab = .favorites
+            if #available(macOS 14.0, *) {
+                environment.openSettings()
+            } else {
+                NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+            }
+        } label: {
+            Label("Manage favorites…", systemImage: "star")
+        }
     }
 }
 

@@ -17,6 +17,7 @@
 		A00000000000000000000217 /* ServiceDetailSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000117 /* ServiceDetailSheet.swift */; };
 		A00000000000000000000218 /* EmptyStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000118 /* EmptyStateView.swift */; };
 		A00000000000000000000219 /* AppFormatting.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000119 /* AppFormatting.swift */; };
+		A00000000000000000000299 /* IDOSTimetableShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000199 /* IDOSTimetableShortcuts.swift */; };
 		A0000000000000000000021A /* CalendarImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000011A /* CalendarImporter.swift */; };
 		A0000000000000000000021B /* AppInformationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000011B /* AppInformationView.swift */; };
 		A0000000000000000000021C /* JourneySearchControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000011C /* JourneySearchControls.swift */; };
@@ -68,6 +69,7 @@
 		A00000000000000000000117 /* ServiceDetailSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceDetailSheet.swift; sourceTree = "<group>"; };
 		A00000000000000000000118 /* EmptyStateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyStateView.swift; sourceTree = "<group>"; };
 		A00000000000000000000119 /* AppFormatting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppFormatting.swift; sourceTree = "<group>"; };
+		A00000000000000000000199 /* IDOSTimetableShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IDOSTimetableShortcuts.swift; sourceTree = "<group>"; };
 		A0000000000000000000011A /* CalendarImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarImporter.swift; sourceTree = "<group>"; };
 		A0000000000000000000011B /* AppInformationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppInformationView.swift; sourceTree = "<group>"; };
 		A0000000000000000000011C /* JourneySearchControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JourneySearchControls.swift; sourceTree = "<group>"; };
@@ -200,6 +202,7 @@
 			isa = PBXGroup;
 			children = (
 				A00000000000000000000119 /* AppFormatting.swift */,
+				A00000000000000000000199 /* IDOSTimetableShortcuts.swift */,
 				A0000000000000000000011A /* CalendarImporter.swift */,
 				A00000000000000000000125 /* CurrentLocationProvider.swift */,
 				A00000000000000000000124 /* ForceClickPreview.swift */,
@@ -388,6 +391,7 @@
 				A00000000000000000000217 /* ServiceDetailSheet.swift in Sources */,
 				A00000000000000000000218 /* EmptyStateView.swift in Sources */,
 				A00000000000000000000219 /* AppFormatting.swift in Sources */,
+				A00000000000000000000299 /* IDOSTimetableShortcuts.swift in Sources */,
 				A0000000000000000000021A /* CalendarImporter.swift in Sources */,
 				A0000000000000000000021B /* AppInformationView.swift in Sources */,
 				A0000000000000000000021C /* JourneySearchControls.swift in Sources */,

@@ -772,8 +772,47 @@ enum AppTimetableGroup: CaseIterable, Identifiable {
     }
 }
 
+/// A shortcut section precedes the usual catalog groups so Return chooses a matching shortcut first.
+struct AppTimetableSection: Identifiable {
+    let id: AppTimetableGroup?
+    let timetables: [TransitTimetable]
+
+    var title: LocalizedStringKey { id?.title ?? "Matching shortcuts" }
+
+    /// The published IDs also work across interface languages, including IDs like "idsjmk"
+    /// that contain spaces in the displayed name. Custom provider IDs remain private.
+    private static let idosCatalogIDs = Set(TransitTimetable.known.map(\.identifier))
+
+    static func shortcutIDs(for query: String) -> [String] {
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if idosCatalogIDs.contains(term) { return [term] }
+        return IDOSTimetableShortcuts.identifiers(for: term)
+    }
+}
+
 extension Array where Element == TransitTimetable {
-    /// Searches the same displayed names in Favorites and in every search mode.
+    /// Keeps partial name matches available even when the query is a complete IDOS shortcut.
+    /// Search only the supplied catalog so filtered modes cannot offer unsupported timetables.
+    func timetableSections(matching query: String) -> [AppTimetableSection] {
+        let identifiers = AppTimetableSection.shortcutIDs(for: query)
+        let shortcuts = identifiers.isEmpty ? [] : filter {
+            $0.dataSourceID == .idos && identifiers.contains($0.identifier)
+        }
+        let names = matchingTimetableName(query).filter { !shortcuts.contains($0) }
+        var sections: [AppTimetableSection] = []
+        if !shortcuts.isEmpty {
+            sections.append(AppTimetableSection(id: nil, timetables: shortcuts))
+        }
+        for group in AppTimetableGroup.allCases {
+            let entries = group.timetables(in: names)
+            if !entries.isEmpty {
+                sections.append(AppTimetableSection(id: group, timetables: entries))
+            }
+        }
+        return sections
+    }
+
+    /// Matches the visible name only, without exposing provider-specific storage identifiers.
     func matchingTimetableName(_ query: String) -> [TransitTimetable] {
         let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !term.isEmpty else { return self }
@@ -827,9 +866,8 @@ struct AppTimetablePickerOptions {
         if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             append(favoriteTimetables.filter { allowedTimetables.contains($0) }, heading: "Favorites")
         }
-        let matches = allowedTimetables.matchingTimetableName(query)
-        for group in AppTimetableGroup.allCases {
-            append(group.timetables(in: matches), heading: group.title)
+        for section in allowedTimetables.timetableSections(matching: query) {
+            append(section.timetables, heading: section.title)
         }
         return rows
     }

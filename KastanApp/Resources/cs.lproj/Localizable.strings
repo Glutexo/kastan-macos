@@ -107,7 +107,8 @@
 "Find departures in new window" = "Vyhledat odjezdy v novém okně";
 "Favorites" = "Oblíbené";
 "Manage favorites…" = "Spravovat oblíbené…";
-"Search timetables by name" = "Hledat jízdní řády podle názvu";
+"Timetable name or shortcut" = "Název nebo zkratka jízdního řádu";
+"Matching shortcuts" = "Shoda se zkratkou";
 "No matching timetables" = "Žádné jízdní řády neodpovídají hledání.";
 "Fill Current" = "Vyplnit aktuální";
 "Finding service…" = "Vyhledávání spoje…";

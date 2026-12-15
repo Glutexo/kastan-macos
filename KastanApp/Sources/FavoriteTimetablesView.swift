@@ -34,7 +34,7 @@ struct FavoriteTimetablesView: View {
     }
 
     var body: some View {
-        let matches = timetables.matchingTimetableName(searchText)
+        let matches = timetables.timetableSections(matching: searchText)
         VStack(spacing: 0) {
             TimetableSearchField(text: $searchText)
                 .fixedSize(horizontal: false, vertical: true)
@@ -50,19 +50,16 @@ struct FavoriteTimetablesView: View {
         }
     }
 
-    private func timetableList(_ matches: [TransitTimetable]) -> some View {
+    private func timetableList(_ matches: [AppTimetableSection]) -> some View {
         let currentFavorites = favorites
         return List {
-            ForEach(AppTimetableGroup.allCases) { group in
-                let groupedTimetables = group.timetables(in: matches)
-                if !groupedTimetables.isEmpty {
-                    Section {
-                        ForEach(groupedTimetables, id: \.appIdentity) { timetable in
-                            timetableRow(timetable, isFavorite: currentFavorites.contains(timetable))
-                        }
-                    } header: {
-                        Text(group.title)
+            ForEach(matches) { section in
+                Section {
+                    ForEach(section.timetables, id: \.appIdentity) { timetable in
+                        timetableRow(timetable, isFavorite: currentFavorites.contains(timetable))
                     }
+                } header: {
+                    Text(section.title)
                 }
             }
         }

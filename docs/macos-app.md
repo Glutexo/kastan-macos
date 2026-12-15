@@ -255,8 +255,13 @@ one ordinary provider is registered.
   app information window from the Kaštan menu.
 - Timetable pickers group the 118 currently published IDOS choices into general rail and bus choices, integrated
   transport systems, and city networks.
-  In Connections, Departures, and Station Timetables, open **Timetable** and type part of the displayed
-  name to narrow the list. The search ignores case and diacritics and shows each supported match once.
+  In Connections, Departures, and Station Timetables, open **Timetable** and type part of a name,
+  a complete IDOS timetable ID, or a [Kaštan CLI shortcut](https://github.com/Glutexo/kastan-cli/blob/main/docs/cli.md#timetables).
+  The search ignores case and diacritics. Exact ID and shortcut matches appear first, above other
+  matches by name. Each supported timetable appears once. For example, type `v` for trains, `a` for buses,
+  `va` for both, `jmk` for IDS JMK, `fm` for Frýdek-Místek or `žr` for Žďár nad Sázavou.
+  Both `únl` and `ul` find Ústí nad Labem. Shared initials show both choices. For `vm`, select
+  Valašské Meziříčí or Velké Meziříčí. For `kno`, select Klášterec nad Ohří or Kostelec nad Orlicí.
   Click a row or use the arrow keys and Return to choose it. Dismissing the picker leaves the current
   timetable unchanged. Clearing the search restores the full list and favorite shortcuts.
   Trains is selected until the user chooses another timetable; the most recent valid choice for each data source
@@ -272,8 +277,8 @@ one ordinary provider is registered.
   standard wider separation retained in the wide search layout.
   Click the star to add or remove the selected timetable. Right-click it and choose **Manage favorites…**
   to open **Kaštan → Settings… → Favorites** without changing the selection or its star.
-  Type part of a timetable's displayed name to filter the list as you
-  type. The search ignores case and diacritics. Clear the field to see all groups again. Click a row to
+  The Favorites pane uses the same live search by name, ID, and shortcut.
+  Clear the field to see all groups again. Click a row to
   toggle its star. Changes apply immediately to all search windows and leave hidden favorites untouched.
   Every editable search presents this timetable choice first, above its route or station fields, so the transport
   context is visible as part of the basic query before any place is entered.

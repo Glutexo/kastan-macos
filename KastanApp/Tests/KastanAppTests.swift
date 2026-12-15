@@ -8433,6 +8433,62 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(stationOptions.rows(matching: "mistek").map(\.timetable.appDisplayName), ["Frýdek-Místek"])
     }
 
+    func testTimetableShortcutsRankFirstInPickersAndFavorites() {
+        let catalog = TransitTimetable.known
+        let picker = AppTimetablePickerOptions(favoriteSlugs: ["vlaky", "ustinadlabem", "zdarnadsazavou"])
+        let examples = [
+            "vlaky": ["v", "T"], "autobusy": ["a", "B"], "vlakyautobusy": ["va", "av", "tb", "bt"],
+            "vlakyautobusymhdvse": ["vše", "vse", "all"], "pid": ["pha", "Praha", "pid"],
+            "idsjmk": ["IDSJMK", "jmk", "bm"], "odis": ["ODIS"], "havirov": ["ha", "hav"],
+            "ustinadlabem": [" ÚnL ", "unl", "úl", "UL"], "zdarnadsazavou": ["ŽR", "zr", "žns", "zns", "žs", "zs"],
+            "karlovyvary": ["kv"], "kolin": ["ko"], "marianskelazne": ["ml"],
+            "zlin": ["zao", "zo"], "novemestonamorave": ["nmnm", "nmm"],
+        ]
+        for (expected, queries) in examples {
+            for query in queries {
+                let sections = catalog.timetableSections(matching: query)
+                XCTAssertEqual(sections.first?.timetables.map(\.identifier), [expected], query)
+                let rows = picker.rows(matching: query).map(\.timetable.identifier)
+                XCTAssertEqual(rows.first, expected, query)
+                XCTAssertEqual(rows, sections.flatMap(\.timetables).map(\.identifier), query)
+                XCTAssertEqual(Set(rows).count, rows.count, query)
+            }
+        }
+        let matches = picker.rows(matching: "ov").map(\.timetable.identifier)
+        XCTAssertEqual(matches.first, "ostrava")
+        XCTAssertTrue(matches.contains("havirov"))
+    }
+
+    func testSharedTimetableShortcutsKeepBothCitiesWithinTheAvailableCatalog() throws {
+        let options = AppTimetablePickerOptions(favoriteSlugs: ["velkemezirici"])
+        XCTAssertEqual(options.rows(matching: "VM").map(\.timetable.slug), ["valasskemezirici", "velkemezirici"])
+        XCTAssertEqual(options.rows(matching: "kno").map(\.timetable.slug), ["klasterecnadohri", "kostelecnadorlici"])
+
+        let city = try XCTUnwrap(TransitTimetable.known.first { $0.slug == "velkemezirici" })
+        let other = TransitTimetable(dataSourceID: "regional", identifier: city.slug, displayName: "Regional")
+        let limited = AppTimetablePickerOptions(allowedTimetables: [other, city])
+        XCTAssertEqual(limited.rows(matching: "vm").map(\.timetable), [city])
+        XCTAssertTrue(limited.rows(matching: "val").isEmpty)
+        XCTAssertEqual(limited.rows(matching: "reg").map(\.timetable), [other])
+
+        let station = AppTimetablePickerOptions(allowedTimetables: AppTimetableGroup.stationTimetables)
+        XCTAssertEqual(station.rows(matching: "fm").first?.timetable.slug, "frydekmistek")
+        XCTAssertFalse(station.rows(matching: "va").contains { $0.timetable.slug == "vlakyautobusy" })
+        XCTAssertFalse(station.rows(matching: "a").contains { $0.timetable.slug == "autobusy" })
+    }
+
+    func testIDOSShortcutCatalogMatchesTheAvailableCityNetworks() {
+        let ids = Set(TransitTimetable.known.map(\.identifier))
+        let shortcuts = IDOSTimetableShortcuts.byIdentifier
+        XCTAssertTrue(Set(shortcuts.keys).isSubset(of: ids))
+        for city in AppTimetableGroup.cityTransport.timetables {
+            let aliases = shortcuts[city.identifier] ?? []
+            XCTAssertTrue(([city.identifier] + aliases).contains {
+                $0.count <= 3 && AppTimetableSection.shortcutIDs(for: $0) == [city.identifier]
+            }, city.identifier)
+        }
+    }
+
     func testFavoritesSearchMatchesDisplayedNamesWithoutCaseOrDiacritics() {
         let city = TransitTimetable(dataSourceID: .idos, identifier: "city", displayName: "Urban Public Transport Děčín")
         let second = TransitTimetable(dataSourceID: "regional", identifier: "city", displayName: "Děčín a okolí")

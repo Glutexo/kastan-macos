@@ -303,7 +303,7 @@ struct TimetableSearchField: NSViewRepresentable {
 
     func makeNSView(context: Context) -> NSSearchField {
         let field = NSSearchField()
-        let prompt = AppLocalization.string("Search timetables by name")
+        let prompt = AppLocalization.string("Timetable name or shortcut")
         field.placeholderString = prompt
         field.setAccessibilityLabel(prompt)
         field.sendsSearchStringImmediately = true

@@ -119,22 +119,23 @@ enum IDOSTimetableShortcuts {
         "zdarnadsazavou": ["žr", "žns", "žs"],
     ]
 
-    /// Keep every match for shared initials so the CLI can offer a stable choice of cities.
+    /// Keep both cities in the results when their initials match.
     private static let byShortcut: [String: [String]] = {
         var index: [String: [String]] = [:]
         for (identifier, shortcuts) in byIdentifier.sorted(by: { $0.key < $1.key }) {
             for shortcut in shortcuts {
-                index[key(shortcut), default: []].append(identifier)
+                index[searchKey(shortcut), default: []].append(identifier)
             }
         }
         return index
     }()
 
-    static func identifiers(for value: String) -> [String] {
-        byShortcut[key(value)] ?? []
+    static func identifiers(forSearchKey key: String) -> [String] {
+        byShortcut[key] ?? []
     }
 
-    private static func key(_ value: String) -> String {
+    /// Compare timetable IDs and their shortcuts without case or diacritics.
+    static func searchKey(_ value: String) -> String {
         value.trimmingCharacters(in: .whitespacesAndNewlines)
             .folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "cs_CZ"))
     }

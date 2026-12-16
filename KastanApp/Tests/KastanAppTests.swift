@@ -8486,6 +8486,32 @@ final class KastanAppTests: XCTestCase {
         XCTAssertTrue(matches.contains("havirov"))
     }
 
+    func testTimetableIDsStaySearchableWhileTypingInPickersAndFavorites() throws {
+        let catalog = TransitTimetable.known
+        let id = "vlakyautobusymhdvse"
+        let all = try XCTUnwrap(catalog.first { $0.identifier == id })
+        let picker = AppTimetablePickerOptions(favoriteTimetables: [all])
+
+        for length in 1...id.count {
+            let query = String(id.prefix(length))
+            let rows = picker.rows(matching: query).map(\.timetable)
+            XCTAssertEqual(rows.filter { $0 == all }, [all], query)
+            XCTAssertEqual(rows, catalog.timetableSections(matching: query).flatMap(\.timetables), query)
+        }
+        for query in [id, " VLAKYAUTOBUSYMHDVŠE ", "mhdvse", "autobusymhd"] {
+            XCTAssertEqual(picker.rows(matching: query).map(\.timetable), [all], query)
+        }
+        let trainMatches = picker.rows(matching: "vlaky").map(\.timetable.identifier)
+        XCTAssertEqual(trainMatches.first, "vlaky")
+        XCTAssertTrue(trainMatches.contains(id))
+
+        let other = TransitTimetable(dataSourceID: "regional", identifier: id, displayName: "Regional")
+        let limited = AppTimetableGroup.stationTimetables + [other]
+        for query in [id, "vlakyauto", "mhdvse"] {
+            XCTAssertTrue(limited.timetableSections(matching: query).isEmpty, query)
+        }
+    }
+
     func testSharedTimetableShortcutsKeepBothCitiesWithinTheAvailableCatalog() throws {
         let options = AppTimetablePickerOptions(favoriteSlugs: ["velkemezirici"])
         XCTAssertEqual(options.rows(matching: "VM").map(\.timetable.slug), ["valasskemezirici", "velkemezirici"])
@@ -8522,13 +8548,13 @@ final class KastanAppTests: XCTestCase {
         let trains = TransitTimetable(dataSourceID: .idos, identifier: "vlaky", displayName: "Trains")
         let catalog = [city, second, trains]
 
-        XCTAssertEqual(catalog.matchingTimetableName("  eCiN "), [city, second])
-        XCTAssertEqual(catalog.matchingTimetableName("Děčín a"), [second])
-        XCTAssertEqual(catalog.matchingTimetableName(trains.appDisplayName), [trains])
-        XCTAssertTrue(catalog.matchingTimetableName("Urban Public Transport").isEmpty)
-        XCTAssertTrue(catalog.matchingTimetableName("city").isEmpty)
-        XCTAssertEqual(catalog.matchingTimetableName(" \n "), catalog)
-        XCTAssertEqual(catalog.matchingTimetableName(""), catalog)
+        XCTAssertEqual(catalog.matchingTimetableNameOrID("  eCiN "), [city, second])
+        XCTAssertEqual(catalog.matchingTimetableNameOrID("Děčín a"), [second])
+        XCTAssertEqual(catalog.matchingTimetableNameOrID(trains.appDisplayName), [trains])
+        XCTAssertTrue(catalog.matchingTimetableNameOrID("Urban Public Transport").isEmpty)
+        XCTAssertTrue(catalog.matchingTimetableNameOrID("city").isEmpty)
+        XCTAssertEqual(catalog.matchingTimetableNameOrID(" \n "), catalog)
+        XCTAssertEqual(catalog.matchingTimetableNameOrID(""), catalog)
     }
 
     func testFavoriteManagerKeepsEveryTimetableInItsCatalogGroup() {

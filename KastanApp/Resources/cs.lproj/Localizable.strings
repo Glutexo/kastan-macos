@@ -107,8 +107,8 @@
 "Find departures in new window" = "Vyhledat odjezdy v novém okně";
 "Favorites" = "Oblíbené";
 "Manage favorites…" = "Spravovat oblíbené…";
-"Timetable name or shortcut" = "Název nebo zkratka jízdního řádu";
-"Matching shortcuts" = "Shoda se zkratkou";
+"Timetable name, ID, or shortcut" = "Název, ID nebo zkratka jízdního řádu";
+"Matching IDs and shortcuts" = "Shoda s ID nebo zkratkou";
 "No matching timetables" = "Žádné jízdní řády neodpovídají hledání.";
 "Fill Current" = "Vyplnit aktuální";
 "Finding service…" = "Vyhledávání spoje…";

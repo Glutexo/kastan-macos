@@ -107,8 +107,8 @@
 "Find departures in new window" = "Find departures in new window";
 "Favorites" = "Favorites";
 "Manage favorites…" = "Manage favorites…";
-"Timetable name or shortcut" = "Timetable name or shortcut";
-"Matching shortcuts" = "Matching shortcuts";
+"Timetable name, ID, or shortcut" = "Timetable name, ID, or shortcut";
+"Matching IDs and shortcuts" = "Matching IDs and shortcuts";
 "No matching timetables" = "No matching timetables";
 "Fill Current" = "Fill Current";
 "Finding service…" = "Finding service…";

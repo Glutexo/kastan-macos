@@ -1118,9 +1118,11 @@ enum FareTariffPresentation {
     }
 
     static func text(_ tariff: String, showsSymbolsAsText: Bool) -> String {
-        guard !showsSymbolsAsText else { return tariff }
+        // Only spaced separators are dashes. Keep hyphens in names, ticket types and zone numbers.
+        let text = tariff.replacingOccurrences(of: #"(?<=\h)-(?=\h)"#, with: "–", options: .regularExpression)
+        guard !showsSymbolsAsText else { return text }
 
-        return symbols.reduce(tariff) { text, rule in
+        return symbols.reduce(text) { text, rule in
             rule.pattern.stringByReplacingMatches(
                 in: text,
                 range: NSRange(text.startIndex..., in: text),

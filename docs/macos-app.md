@@ -479,7 +479,8 @@ one ordinary provider is registered.
   Retry loading fare.
   Fare descriptions mark paper tickets, cash, payment cards, transit cards, electronic and mobile tickets,
   and SMS tickets with emoji beside the matching words. Replace symbols with text in the View menu displays
-  the original tariff wording on its own.
+  the tariff wording on its own. Both modes use en dashes between parts of a fare description
+  and preserve hyphens within names and zone numbers.
 - Long service routes in independent windows and Force Click previews initially bring the departure stop from the
   originating search toward the top. The window leaves a safe clearance below its toolbar, while the preview leaves
   slightly more against its rounded edge. The scroll position is limited by the route's real end: a departure near
@@ -512,6 +513,8 @@ one ordinary provider is registered.
   Replace symbols with text displays the original country codes.
   Warning headings such as `UPOZORNĚNÍ:` use ⚠️, and notes requiring passengers to book stops marked with a phone
   symbol use 📞. Both markers also appear in station timetable notes.
+  Tariff measures use 🎫. Zone descriptions between stops use 🗺️ and appear indented under the heading,
+  including when you share the service as plain text.
   When a structured data source supplies those categories directly, the app retains them unchanged instead of
   applying IDOS text rules; unstructured service and stop notes continue to use the shared text classifier.
   Carrier contact rows use their `name; address[; phone]`

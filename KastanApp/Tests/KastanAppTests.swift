@@ -1615,6 +1615,28 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(ServiceNotesView.informationLineSpacing, 8)
     }
 
+    func testTariffZoneNotesIndentWrappedLinesAndPreserveRuleLinksAndSharedText() throws {
+        let heading = "TARIFNÍ OPATŘENÍ:"
+        let zones = "Mezi zastávkami Ostrava,Hrabůvka,Benzina a Frýdek-Místek,Místek,Anenská se nacházejí tarifní zóny 1-2 (5 km), tarifní zóny 2-18-51 (2 km), tarifní zóna 51 (3 km), tarifní zóny 50-51 (2 km) a tarifní zóna 50 (1 km)."
+        let next = "linka 985 [ODIS]"
+        let service = TransitServiceDetail(
+            id: "odis:15-1993-14.12.2026 12:29:00", name: "Bus 985", stops: [], information: [heading, zones, next]
+        )
+        let view = ServiceNotesView(notes: service.information, serviceInformation: service.serviceInformation)
+        let content = try XCTUnwrap(ServiceNotesView.nativeContent(view.renderedNotes))
+        XCTAssertEqual(content.string, "🎫 \(heading)\n🗺️ \(zones)\n🛤️ \(next)")
+        for (index, symbol) in ["🎫", "🗺️", "🛤️"].enumerated() {
+            let offset = (content.string as NSString).range(of: symbol).location
+            let link = content.attribute(.link, at: offset, effectiveRange: nil) as? URL
+            XCTAssertEqual(link, ServiceInformationRuleLink.destination(for: index))
+            let style = try XCTUnwrap(content.attribute(.paragraphStyle, at: offset, effectiveRange: nil) as? NSParagraphStyle)
+            XCTAssertEqual(style.firstLineHeadIndent, index == 1 ? 20 : 0)
+            XCTAssertEqual(style.headIndent, style.firstLineHeadIndent)
+        }
+        let shared = CLIPlainTextPresentation().service(service)
+        XCTAssertTrue(shared.hasSuffix("   🎫 \(heading)\n      🗺️ \(zones)\n   🛤️ \(next)"))
+    }
+
     func testServiceNotesRetainAnExactStructuredProviderCategory() {
         let information = TransitServiceInformation(
             text: "Bistro car",
@@ -2962,15 +2984,27 @@ final class KastanAppTests: XCTestCase {
         XCTAssertGreaterThan(height(isExpanded: true), height(isExpanded: false))
     }
 
+    func testFareTariffsUseEnDashesWithAndWithoutTicketSymbols() {
+        let tariff = "60 Kč, Tarif ODIS - jízdné REGION - papírové jízdenky (tar. vzd. 20 km)"
+        XCTAssertEqual(
+            FareTariffPresentation.text(tariff, showsSymbolsAsText: false),
+            "60 Kč, Tarif ODIS – jízdné REGION – 🎫\u{00A0}papírové jízdenky (tar. vzd. 20 km)"
+        )
+        XCTAssertEqual(
+            FareTariffPresentation.text(tariff, showsSymbolsAsText: true),
+            "60 Kč, Tarif ODIS – jízdné REGION – papírové jízdenky (tar. vzd. 20 km)"
+        )
+        XCTAssertEqual(
+            FareTariffPresentation.text("Frýdek-Místek\u{00A0}-\u{00A0}zóny 2-18-51 – e-jízdenka", showsSymbolsAsText: true),
+            "Frýdek-Místek\u{00A0}–\u{00A0}zóny 2-18-51 – e-jízdenka"
+        )
+    }
+
     func testFareTariffsKeepTheirWordingAndMarkTicketAndPaymentPhrases() {
         let examples = [
             (
                 "20 Kč, Tarif MHD Frýdek-Místek (hotovost nebo platební karta)",
                 "20 Kč, Tarif MHD Frýdek-Místek (💵\u{00A0}hotovost nebo 💳\u{00A0}platební karta)"
-            ),
-            (
-                "41 Kč, Tarif ODIS - jízdné REGION - papírové jízdenky (tar. vzd. 14 km)",
-                "41 Kč, Tarif ODIS - jízdné REGION - 🎫\u{00A0}papírové jízdenky (tar. vzd. 14 km)"
             ),
             (
                 "Nákup papírových jízdenek hotovostí, platební kartou nebo ODISkou",

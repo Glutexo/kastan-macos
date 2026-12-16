@@ -958,6 +958,8 @@ final class KastanAppTests: XCTestCase {
                     XCTAssertTrue(html.contains("⌥"))
                     XCTAssertTrue(html.contains(language == "cs" ? "Nastavení → Oblíbené" : "Settings → Favorites"))
                     XCTAssertTrue(html.contains("<kbd>žr</kbd>"))
+                    XCTAssertTrue(html.contains("<kbd>vla aut</kbd>"))
+                    XCTAssertTrue(html.contains("<kbd>ž n s</kbd>"))
                 }
                 let sidebarRange = try XCTUnwrap(html.range(of: #"<aside class="help-sidebar">[\s\S]+?</aside>"#, options: .regularExpression))
                 let sidebar = html[sidebarRange]
@@ -8497,6 +8499,33 @@ final class KastanAppTests: XCTestCase {
         let matches = picker.rows(matching: "ov").map(\.timetable.identifier)
         XCTAssertEqual(matches.first, "ostrava")
         XCTAssertTrue(matches.contains("havirov"))
+    }
+
+    func testTimetableWordPrefixesInPickersAndFavorites() {
+        let catalog = TransitTimetable.known
+        let picker = AppTimetablePickerOptions(favoriteSlugs: ["vlakyautobusy", "zdarnadsazavou", "velkemezirici"])
+        let examples = [
+            "vla aut": ["vlakyautobusy"], "TRA  bu": ["vlakyautobusy"],
+            "ž n s": ["zdarnadsazavou"], " Z N S ": ["zdarnadsazavou"], "ž sá": ["zdarnadsazavou"],
+            "mhd žď n sá": ["zdarnadsazavou"], "úst n lab": ["ustinadlabem"],
+            "frý mís": ["frydekmistek"], "zl otr": ["zlin"], "id jm": ["idsjmk"],
+            "v mez": ["valasskemezirici", "velkemezirici"], "aut vla": [],
+        ]
+        for (query, expected) in examples {
+            let favorites = catalog.timetableSections(matching: query).flatMap(\.timetables)
+            XCTAssertEqual(favorites.map(\.identifier), expected, query)
+            XCTAssertEqual(picker.rows(matching: query).map(\.timetable), favorites, query)
+        }
+        XCTAssertEqual(picker.rows(matching: "vla").first?.timetable.identifier, "vlasim")
+    }
+
+    func testTimetableWordPrefixesRespectTheAvailableCatalog() {
+        let station = AppTimetablePickerOptions(allowedTimetables: AppTimetableGroup.stationTimetables)
+        XCTAssertTrue(station.rows(matching: "vla aut").isEmpty)
+        XCTAssertEqual(station.rows(matching: "z n s").map(\.timetable.identifier), ["zdarnadsazavou"])
+        let other = TransitTimetable(dataSourceID: "regional", identifier: "vlakyautobusy", displayName: "Local network")
+        XCTAssertTrue([other].timetableSections(matching: "vla aut").isEmpty)
+        XCTAssertEqual([other].matchingTimetableNameOrID("loc net"), [other])
     }
 
     func testTimetableIDsStaySearchableWhileTypingInPickersAndFavorites() throws {

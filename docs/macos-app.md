@@ -261,7 +261,10 @@ one ordinary provider is registered.
   Hold Option (⌥) in the picker or in **Settings → Favorites** to see each timetable’s ID followed by its
   shortcuts in smaller, muted text beside the name. For example, IDS JMK / Brno shows
   `idsjmk, jmk, brno, bm` and ODIS shows `odis`. Release Option to hide the hints.
-  You can search by ID or shortcut at any time.
+  You can search by ID or shortcut at any time. In the picker and Favorites you can also type
+  the beginnings of words in order. Both `vla aut` and `tra bu` find **Trains + Buses** in either
+  interface language. Enter `ž n s`, `z n s` or `ž sá` for Žďár nad Sázavou. You can omit
+  connecting words such as `nad`, `na` and `a`. For `v mez`, both Meziříčí networks appear.
   The search ignores case and diacritics. Exact ID and shortcut matches appear first. When there is
   an exact match, other results match by name or by the start of an ID. Each supported timetable
   appears once. For example, type `v` for trains, `a` for buses,

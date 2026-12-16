@@ -790,6 +790,47 @@ struct AppTimetableSection: Identifiable {
     }
 }
 
+/// Search consecutive word beginnings in the same order as in the timetable name.
+/// Keep the Czech and English names available regardless of the interface language.
+private struct TimetableWordPrefixes {
+    private static let czech = Bundle.main.url(forResource: "cs", withExtension: "lproj").flatMap(Bundle.init(url:))
+    private let terms: [Substring]
+
+    init(searchKey: String) {
+        terms = Self.words(in: searchKey)
+    }
+
+    private static func words(in text: String) -> [Substring] {
+        text.split { $0.isWhitespace || "+/-.".contains($0) }
+    }
+
+    func matches(_ timetable: TransitTimetable, displayedName: String) -> Bool {
+        guard !terms.isEmpty else { return false }
+        if timetable.dataSourceID == .idos, timetable.displayName.hasPrefix("Urban Public Transport ") {
+            // The picker already searches substrings of the bare city name.
+            guard terms.count > 1 else { return false }
+            let prefixLength = terms.starts(with: ["urban", "public", "transport"]) ? 3 : (terms.first == "mhd" ? 1 : 0)
+            let cityTerms = terms.dropFirst(prefixLength)
+            return !cityTerms.isEmpty && matches(displayedName, prefixes: cityTerms)
+        }
+        if matches(displayedName, prefixes: terms[...]) { return true }
+        guard timetable.searchableID != nil else { return false }
+        let english = timetable.displayName
+        if english != displayedName, matches(english, prefixes: terms[...]) { return true }
+        guard let czech = Self.czech?.localizedString(forKey: english, value: nil, table: nil),
+              czech != displayedName, czech != english else { return false }
+        return matches(czech, prefixes: terms[...])
+    }
+
+    private func matches(_ name: String, prefixes: ArraySlice<Substring>) -> Bool {
+        let words = Self.words(in: IDOSTimetableShortcuts.searchKey(name))
+        func startsWithPrefixes(_ words: [Substring]) -> Bool {
+            words.starts(with: prefixes) { word, prefix in word.hasPrefix(prefix) }
+        }
+        return startsWithPrefixes(words) || startsWithPrefixes(words.filter { !["nad", "na", "n", "a"].contains($0) })
+    }
+}
+
 extension Array where Element == TransitTimetable {
     /// Keep matching names and ID prefixes visible as the user types a longer timetable ID.
     /// Search only the supplied catalog so filtered modes cannot offer unsupported timetables.
@@ -818,8 +859,11 @@ extension Array where Element == TransitTimetable {
     func matchingTimetableNameOrID(_ query: String, hasExactMatch: Bool = false) -> [TransitTimetable] {
         let term = IDOSTimetableShortcuts.searchKey(query)
         guard !term.isEmpty else { return self }
+        let prefixes = TimetableWordPrefixes(searchKey: term)
         return filter { timetable in
-            if timetable.appDisplayName.range(of: term, options: [.caseInsensitive, .diacriticInsensitive]) != nil {
+            let name = timetable.appDisplayName
+            if name.range(of: term, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+                || prefixes.matches(timetable, displayedName: name) {
                 return true
             }
             guard let id = timetable.searchableID else { return false }

@@ -8464,14 +8464,25 @@ final class KastanAppTests: XCTestCase {
         }
     }
 
-    func testTimetableNamesFitBesideTheirIDsAndShortcuts() {
+    func testCompactTimetablePickerFitsEveryNameAndHint() {
+        let width = SearchTimetablePicker.catalogWidth
+        XCTAssertLessThanOrEqual(width, 290)
+        // Allow for the checkmark, margins, and a visible scroll bar.
+        let available = width - 66
         for timetable in TransitTimetable.known {
+            let name = NSHostingView(rootView: Text(timetable.appDisplayName)).fittingSize
             let hint = TimetableShortcutHint(timetable: timetable, optionIsPressed: true)
             XCTAssertNotNil(hint.text, timetable.identifier)
-            let nameWidth = NSHostingView(rootView: Text(timetable.appDisplayName)).fittingSize.width
-            let hintWidth = NSHostingView(rootView: hint).fittingSize.width
-            // Reserve space for the checkmark, gaps, margins, and a visible scroll bar.
-            XCTAssertLessThanOrEqual(nameWidth + hintWidth + 78, SearchTimetablePicker.catalogWidth, timetable.identifier)
+            let hintSize = NSHostingView(rootView: hint).fittingSize
+            XCTAssertLessThanOrEqual(max(name.width, hintSize.width), available, timetable.identifier)
+
+            let label = TimetablePickerLabel(timetable: timetable, optionIsPressed: true)
+            let height = NSHostingView(rootView: label.frame(width: available)).fittingSize.height
+            if name.width + hintSize.width + 8 > available {
+                XCTAssertGreaterThanOrEqual(height, name.height + hintSize.height, timetable.identifier)
+            } else {
+                XCTAssertEqual(height, name.height, accuracy: 1, timetable.identifier)
+            }
         }
     }
 

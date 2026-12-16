@@ -61,8 +61,8 @@ struct SearchTimetablePicker: View {
     static let controlWidth: CGFloat = 229
     /// Preserves the spacing between the timetable button and the favorite star.
     static let pickerWidth: CGFloat = 236
-    /// Leave room for the name and the full ID and shortcuts without resizing on Option.
-    static let catalogWidth: CGFloat = 392
+    /// Fit the search prompt and timetable names without reserving space for hidden shortcuts.
+    static let catalogWidth: CGFloat = 288
     /// Keeps the favorite action compact while preserving its complete pointer target.
     static let favoriteButtonWidth: CGFloat = 24
 
@@ -272,15 +272,14 @@ private struct TimetablePickerCatalog: View {
         return Button {
             choose(timetable)
         } label: {
-            HStack(spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Image(systemName: "checkmark")
                     .font(.caption.bold())
                     .opacity(selected ? 1 : 0)
                     .accessibilityHidden(true)
-                Text(timetable.appDisplayName)
-                Spacer(minLength: 0)
-                TimetableShortcutHint(timetable: timetable, optionIsPressed: optionIsPressed)
+                TimetablePickerLabel(timetable: timetable, optionIsPressed: optionIsPressed)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
             .contentShape(Rectangle())
@@ -297,6 +296,32 @@ private struct TimetablePickerCatalog: View {
     private func choose(_ timetable: TransitTimetable) {
         dismiss()
         if selection.appIdentity != timetable.appIdentity { selection = timetable }
+    }
+}
+
+/// Keep short hints next to the name and place longer ones below it without widening the picker.
+struct TimetablePickerLabel: View {
+    let timetable: TransitTimetable
+    let optionIsPressed: Bool
+
+    var body: some View {
+        let name = Text(timetable.appDisplayName)
+        let hint = TimetableShortcutHint(timetable: timetable, optionIsPressed: optionIsPressed)
+        if hint.text == nil {
+            name
+        } else {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    name
+                    hint
+                }
+                .fixedSize(horizontal: true, vertical: false)
+                VStack(alignment: .leading, spacing: 2) {
+                    name
+                    hint
+                }
+            }
+        }
     }
 }
 

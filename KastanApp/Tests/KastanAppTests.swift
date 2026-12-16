@@ -956,6 +956,8 @@ final class KastanAppTests: XCTestCase {
                     }
                     XCTAssertTrue(html.contains("\(version) (\(build))</p>"))
                     XCTAssertTrue(html.contains("⌥"))
+                    XCTAssertTrue(html.contains(language == "cs" ? "Nastavení → Oblíbené" : "Settings → Favorites"))
+                    XCTAssertTrue(html.contains("<kbd>žr</kbd>"))
                 }
                 let sidebarRange = try XCTUnwrap(html.range(of: #"<aside class="help-sidebar">[\s\S]+?</aside>"#, options: .regularExpression))
                 let sidebar = html[sidebarRange]

@@ -548,7 +548,8 @@ one ordinary provider is registered.
   The sidebar lists the introduction, Advanced search options, About the service position, Train position by SMS,
   and Source of delay data, with the current page highlighted.
   The introduction shows the installed version, describes the data source, and explains how holding Option reveals
-  additional actions. It includes the same links to IDOS, its terms, and the Kaštan repository as the Help menu.
+  timetable shortcuts in the picker and Favorites, as well as additional actions elsewhere.
+  It includes the same links to IDOS, its terms, and the Kaštan repository as the Help menu.
 
 ## Run from Xcode
 

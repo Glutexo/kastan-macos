@@ -87,6 +87,7 @@ struct FavoriteTimetablesView: View {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(timetable.appDisplayName)
+                    shortcutHint
                     if let sourceName = sourcePresentation.sourceName(for: timetable) {
                         Text(sourceName)
                             .font(.caption)
@@ -94,7 +95,6 @@ struct FavoriteTimetablesView: View {
                     }
                 }
                 Spacer(minLength: 8)
-                shortcutHint
                 Image(systemName: isFavorite ? "star.fill" : "star")
                     .foregroundStyle(isFavorite ? Color.accentColor : Color.secondary)
                     .frame(width: 24, height: 24)

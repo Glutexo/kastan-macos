@@ -299,28 +299,15 @@ private struct TimetablePickerCatalog: View {
     }
 }
 
-/// Keep short hints next to the name and place longer ones below it without widening the picker.
+/// Holding Option adds a second line below each timetable name.
 struct TimetablePickerLabel: View {
     let timetable: TransitTimetable
     let optionIsPressed: Bool
 
     var body: some View {
-        let name = Text(timetable.appDisplayName)
-        let hint = TimetableShortcutHint(timetable: timetable, optionIsPressed: optionIsPressed)
-        if hint.text == nil {
-            name
-        } else {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    name
-                    hint
-                }
-                .fixedSize(horizontal: true, vertical: false)
-                VStack(alignment: .leading, spacing: 2) {
-                    name
-                    hint
-                }
-            }
+        VStack(alignment: .leading, spacing: 2) {
+            Text(timetable.appDisplayName)
+            TimetableShortcutHint(timetable: timetable, optionIsPressed: optionIsPressed)
         }
     }
 }

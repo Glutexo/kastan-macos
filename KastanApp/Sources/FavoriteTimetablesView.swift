@@ -20,6 +20,7 @@ struct FavoriteTimetableSourcePresentation {
 struct FavoriteTimetablesView: View {
     @AppStorage(TimetableFavorites.storageKey) private var serializedTimetableFavorites = "[]"
     @State private var searchText = ""
+    @State private var optionIsPressed = NSEvent.modifierFlags.contains(.option)
     let timetables: [TransitTimetable]
     let sourcePresentation: FavoriteTimetableSourcePresentation
 
@@ -48,6 +49,10 @@ struct FavoriteTimetablesView: View {
                     }
                 }
         }
+        .background {
+            OptionModifierMonitor(isPressed: $optionIsPressed)
+                .frame(width: 0, height: 0)
+        }
     }
 
     private func timetableList(_ matches: [AppTimetableSection]) -> some View {
@@ -71,6 +76,7 @@ struct FavoriteTimetablesView: View {
     }
 
     private func timetableRow(_ timetable: TransitTimetable, isFavorite: Bool) -> some View {
+        let shortcutHint = TimetableShortcutHint(timetable: timetable, optionIsPressed: optionIsPressed)
         let actionLabel: LocalizedStringKey = isFavorite
             ? "Remove timetable from favorites"
             : "Add timetable to favorites"
@@ -88,6 +94,7 @@ struct FavoriteTimetablesView: View {
                     }
                 }
                 Spacer(minLength: 8)
+                shortcutHint
                 Image(systemName: isFavorite ? "star.fill" : "star")
                     .foregroundStyle(isFavorite ? Color.accentColor : Color.secondary)
                     .frame(width: 24, height: 24)
@@ -96,6 +103,7 @@ struct FavoriteTimetablesView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(timetable.appDisplayName))
+        .accessibilityValue(Text(shortcutHint.text ?? ""))
         .accessibilityAddTraits(isFavorite ? .isSelected : [])
         .accessibilityHint(Text(actionLabel))
         .help(Text(actionLabel))

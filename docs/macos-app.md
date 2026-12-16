@@ -257,6 +257,8 @@ one ordinary provider is registered.
   transport systems, and city networks.
   In Connections, Departures, and Station Timetables, open **Timetable** and type part of a name,
   a complete IDOS timetable ID, or a [Kaštan CLI shortcut](https://github.com/Glutexo/kastan-cli/blob/main/docs/cli.md#timetables).
+  Hold Option (⌥) in the picker or in **Settings → Favorites** to see shortcuts in smaller, muted
+  text beside each name. Release Option to hide them. You can search by shortcut at any time.
   The search ignores case and diacritics. Exact ID and shortcut matches appear first, above other
   matches by name. Each supported timetable appears once. For example, type `v` for trains, `a` for buses,
   `va` for both, `jmk` for IDS JMK, `fm` for Frýdek-Místek or `žr` for Žďár nad Sázavou.

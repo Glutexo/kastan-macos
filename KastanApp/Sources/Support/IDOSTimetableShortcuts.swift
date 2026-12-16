@@ -11,7 +11,7 @@ enum IDOSTimetableShortcuts {
         "vlakyautobusy": ["va", "av", "tb", "bt"],
         "vlakyautobusymhdvse": ["vše", "all"],
         "pid": ["praha", "pha"],
-        "idsjmk": ["brno", "bm", "jmk"],
+        "idsjmk": ["jmk", "brno", "bm"],
 
         // Aš already has the two-letter identifier "as".
         "adamov": ["ad"],

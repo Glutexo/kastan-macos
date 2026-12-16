@@ -8433,6 +8433,31 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(stationOptions.rows(matching: "mistek").map(\.timetable.appDisplayName), ["Frýdek-Místek"])
     }
 
+    func testTimetableShortcutHintsOnlyAppearWhileHoldingOption() throws {
+        let examples = [
+            "vlaky": "v, t",
+            "vlakyautobusy": "va, av, tb, bt",
+            "idsjmk": "jmk, brno, bm",
+            "zdarnadsazavou": "žr, žns, žs",
+        ]
+        for (id, shortcuts) in examples {
+            let timetable = try XCTUnwrap(TransitTimetable.known.first { $0.identifier == id })
+            let hidden = TimetableShortcutHint(timetable: timetable, optionIsPressed: false)
+            let visible = TimetableShortcutHint(timetable: timetable, optionIsPressed: true)
+            XCTAssertNil(hidden.text)
+            XCTAssertEqual(visible.text, shortcuts)
+            let hintSize = NSHostingView(rootView: visible).fittingSize
+            XCTAssertGreaterThan(hintSize.width, 0)
+            XCTAssertLessThan(hintSize.height, NSHostingView(rootView: Text(shortcuts)).fittingSize.height)
+        }
+
+        let odis = try XCTUnwrap(TransitTimetable.known.first { $0.identifier == "odis" })
+        let regional = TransitTimetable(dataSourceID: "regional", identifier: "vlaky", displayName: "Regional")
+        for timetable in [odis, regional] {
+            XCTAssertNil(TimetableShortcutHint(timetable: timetable, optionIsPressed: true).text)
+        }
+    }
+
     func testTimetableShortcutsRankFirstInPickersAndFavorites() {
         let catalog = TransitTimetable.known
         let picker = AppTimetablePickerOptions(favoriteSlugs: ["vlaky", "ustinadlabem", "zdarnadsazavou"])

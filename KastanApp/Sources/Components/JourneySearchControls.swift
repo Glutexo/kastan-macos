@@ -199,6 +199,7 @@ private struct TimetablePickerCatalog: View {
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
     @State private var highlightedIndex: Int?
+    @State private var optionIsPressed = NSEvent.modifierFlags.contains(.option)
 
     var body: some View {
         let rows = options.rows(matching: query)
@@ -256,6 +257,10 @@ private struct TimetablePickerCatalog: View {
             }
         }
         .frame(width: 310, height: 360)
+        .background {
+            OptionModifierMonitor(isPressed: $optionIsPressed)
+                .frame(width: 0, height: 0)
+        }
         .onChange(of: query) { _ in highlightedIndex = nil }
     }
 
@@ -272,6 +277,7 @@ private struct TimetablePickerCatalog: View {
                     .accessibilityHidden(true)
                 Text(timetable.appDisplayName)
                 Spacer(minLength: 0)
+                TimetableShortcutHint(timetable: timetable, optionIsPressed: optionIsPressed)
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
@@ -289,6 +295,26 @@ private struct TimetablePickerCatalog: View {
     private func choose(_ timetable: TransitTimetable) {
         dismiss()
         if selection.appIdentity != timetable.appIdentity { selection = timetable }
+    }
+}
+
+/// Shows searchable shortcuts beside the timetable name while Option is held in either catalog.
+struct TimetableShortcutHint: View {
+    let timetable: TransitTimetable
+    let optionIsPressed: Bool
+
+    var text: String? {
+        guard optionIsPressed, timetable.dataSourceID == .idos else { return nil }
+        return IDOSTimetableShortcuts.byIdentifier[timetable.identifier]?.joined(separator: ", ")
+    }
+
+    var body: some View {
+        if let text {
+            Text(verbatim: text)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize()
+        }
     }
 }
 

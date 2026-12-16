@@ -8435,28 +8435,41 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(stationOptions.rows(matching: "mistek").map(\.timetable.appDisplayName), ["Frýdek-Místek"])
     }
 
-    func testTimetableShortcutHintsOnlyAppearWhileHoldingOption() throws {
+    func testTimetableIDsAndShortcutsOnlyAppearWhileHoldingOption() throws {
         let examples = [
-            "vlaky": "v, t",
-            "vlakyautobusy": "va, av, tb, bt",
-            "idsjmk": "jmk, brno, bm",
-            "zdarnadsazavou": "žr, žns, žs",
+            "vlaky": "vlaky, v, t",
+            "vlakyautobusy": "vlakyautobusy, va, av, tb, bt",
+            "vlakyautobusymhdvse": "vlakyautobusymhdvse, vše, all",
+            "idsjmk": "idsjmk, jmk, brno, bm",
+            "zdarnadsazavou": "zdarnadsazavou, žr, žns, žs",
+            "odis": "odis",
         ]
-        for (id, shortcuts) in examples {
+        for (id, expected) in examples {
             let timetable = try XCTUnwrap(TransitTimetable.known.first { $0.identifier == id })
             let hidden = TimetableShortcutHint(timetable: timetable, optionIsPressed: false)
             let visible = TimetableShortcutHint(timetable: timetable, optionIsPressed: true)
             XCTAssertNil(hidden.text)
-            XCTAssertEqual(visible.text, shortcuts)
+            XCTAssertEqual(visible.text, expected)
             let hintSize = NSHostingView(rootView: visible).fittingSize
             XCTAssertGreaterThan(hintSize.width, 0)
-            XCTAssertLessThan(hintSize.height, NSHostingView(rootView: Text(shortcuts)).fittingSize.height)
+            XCTAssertLessThan(hintSize.height, NSHostingView(rootView: Text(expected)).fittingSize.height)
         }
 
-        let odis = try XCTUnwrap(TransitTimetable.known.first { $0.identifier == "odis" })
+        let custom = TransitTimetable(dataSourceID: .idos, identifier: "custom", displayName: "Custom")
         let regional = TransitTimetable(dataSourceID: "regional", identifier: "vlaky", displayName: "Regional")
-        for timetable in [odis, regional] {
+        for timetable in [custom, regional] {
             XCTAssertNil(TimetableShortcutHint(timetable: timetable, optionIsPressed: true).text)
+        }
+    }
+
+    func testTimetableNamesFitBesideTheirIDsAndShortcuts() {
+        for timetable in TransitTimetable.known {
+            let hint = TimetableShortcutHint(timetable: timetable, optionIsPressed: true)
+            XCTAssertNotNil(hint.text, timetable.identifier)
+            let nameWidth = NSHostingView(rootView: Text(timetable.appDisplayName)).fittingSize.width
+            let hintWidth = NSHostingView(rootView: hint).fittingSize.width
+            // Reserve space for the checkmark, gaps, margins, and a visible scroll bar.
+            XCTAssertLessThanOrEqual(nameWidth + hintWidth + 78, SearchTimetablePicker.catalogWidth, timetable.identifier)
         }
     }
 

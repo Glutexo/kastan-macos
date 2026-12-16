@@ -822,9 +822,8 @@ extension Array where Element == TransitTimetable {
             if timetable.appDisplayName.range(of: term, options: [.caseInsensitive, .diacriticInsensitive]) != nil {
                 return true
             }
-            guard timetable.dataSourceID == .idos,
-                  AppTimetableSection.idosCatalogIDs.contains(timetable.identifier) else { return false }
-            return hasExactMatch ? timetable.identifier.hasPrefix(term) : timetable.identifier.contains(term)
+            guard let id = timetable.searchableID else { return false }
+            return hasExactMatch ? id.hasPrefix(term) : id.contains(term)
         }
     }
 }
@@ -894,6 +893,12 @@ struct AppTransitValueIdentity: Hashable {
 }
 
 extension TransitTimetable {
+    /// The catalog only shows IDs that users can type to find a published IDOS timetable.
+    var searchableID: String? {
+        guard dataSourceID == .idos, AppTimetableSection.idosCatalogIDs.contains(identifier) else { return nil }
+        return identifier
+    }
+
     /// Keeps SwiftUI identity stable even when two providers reuse the same timetable identifier.
     var appIdentity: AppTimetableIdentity {
         AppTimetableIdentity(dataSourceID: dataSourceID, timetableIdentifier: identifier)

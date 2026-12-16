@@ -61,6 +61,8 @@ struct SearchTimetablePicker: View {
     static let controlWidth: CGFloat = 229
     /// Preserves the spacing between the timetable button and the favorite star.
     static let pickerWidth: CGFloat = 236
+    /// Leave room for the name and the full ID and shortcuts without resizing on Option.
+    static let catalogWidth: CGFloat = 392
     /// Keeps the favorite action compact while preserving its complete pointer target.
     static let favoriteButtonWidth: CGFloat = 24
 
@@ -256,7 +258,7 @@ private struct TimetablePickerCatalog: View {
                 }
             }
         }
-        .frame(width: 310, height: 360)
+        .frame(width: SearchTimetablePicker.catalogWidth, height: 360)
         .background {
             OptionModifierMonitor(isPressed: $optionIsPressed)
                 .frame(width: 0, height: 0)
@@ -298,14 +300,15 @@ private struct TimetablePickerCatalog: View {
     }
 }
 
-/// Shows searchable shortcuts beside the timetable name while Option is held in either catalog.
+/// Shows the searchable ID followed by its shortcuts while Option is held in either catalog.
 struct TimetableShortcutHint: View {
     let timetable: TransitTimetable
     let optionIsPressed: Bool
 
     var text: String? {
-        guard optionIsPressed, timetable.dataSourceID == .idos else { return nil }
-        return IDOSTimetableShortcuts.byIdentifier[timetable.identifier]?.joined(separator: ", ")
+        guard optionIsPressed, let id = timetable.searchableID else { return nil }
+        let shortcuts = IDOSTimetableShortcuts.byIdentifier[id] ?? []
+        return ([id] + shortcuts).joined(separator: ", ")
     }
 
     var body: some View {

@@ -258,8 +258,10 @@ one ordinary provider is registered.
   In Connections, Departures, and Station Timetables, open **Timetable** and type all or part of a name
   or IDOS timetable ID, or a [Kaštan CLI shortcut](https://github.com/Glutexo/kastan-cli/blob/main/docs/cli.md#timetables).
   For example, both `vlakyautobusymhdvse` and `mhdvse` find **All timetables** where available.
-  Hold Option (⌥) in the picker or in **Settings → Favorites** to see shortcuts in smaller, muted
-  text beside each name. Release Option to hide them. You can search by shortcut at any time.
+  Hold Option (⌥) in the picker or in **Settings → Favorites** to see each timetable’s ID followed by its
+  shortcuts in smaller, muted text beside the name. For example, IDS JMK / Brno shows
+  `idsjmk, jmk, brno, bm` and ODIS shows `odis`. Release Option to hide the hints.
+  You can search by ID or shortcut at any time.
   The search ignores case and diacritics. Exact ID and shortcut matches appear first. When there is
   an exact match, other results match by name or by the start of an ID. Each supported timetable
   appears once. For example, type `v` for trains, `a` for buses,
@@ -550,7 +552,7 @@ one ordinary provider is registered.
   The sidebar lists the introduction, Advanced search options, About the service position, Train position by SMS,
   and Source of delay data, with the current page highlighted.
   The introduction shows the installed version, describes the data source, and explains how holding Option reveals
-  timetable shortcuts in the picker and Favorites, as well as additional actions elsewhere.
+  timetable IDs and shortcuts in the picker and Favorites, as well as additional actions elsewhere.
   It includes the same links to IDOS, its terms, and the Kaštan repository as the Help menu.
 
 ## Run from Xcode

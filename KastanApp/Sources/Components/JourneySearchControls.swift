@@ -281,7 +281,7 @@ private struct TimetablePickerCatalog: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 10)
-            .padding(.vertical, 5)
+            .padding(.vertical, 1)
             .contentShape(Rectangle())
             .background(highlighted ? Color.accentColor.opacity(0.2) : .clear, in: RoundedRectangle(cornerRadius: 6))
         }
@@ -299,16 +299,21 @@ private struct TimetablePickerCatalog: View {
     }
 }
 
-/// Holding Option adds a second line below each timetable name.
+/// Both catalogs keep the same rows under the pointer when Option reveals the second line.
 struct TimetablePickerLabel: View {
     let timetable: TransitTimetable
     let optionIsPressed: Bool
 
+    var shortcutHint: TimetableShortcutHint {
+        TimetableShortcutHint(timetable: timetable, optionIsPressed: optionIsPressed)
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 1) {
             Text(timetable.appDisplayName)
-            TimetableShortcutHint(timetable: timetable, optionIsPressed: optionIsPressed)
+            shortcutHint
         }
+        .frame(minHeight: 32, alignment: .leading)
     }
 }
 

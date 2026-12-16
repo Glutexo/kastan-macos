@@ -76,7 +76,7 @@ struct FavoriteTimetablesView: View {
     }
 
     private func timetableRow(_ timetable: TransitTimetable, isFavorite: Bool) -> some View {
-        let shortcutHint = TimetableShortcutHint(timetable: timetable, optionIsPressed: optionIsPressed)
+        let label = TimetablePickerLabel(timetable: timetable, optionIsPressed: optionIsPressed)
         let actionLabel: LocalizedStringKey = isFavorite
             ? "Remove timetable from favorites"
             : "Add timetable to favorites"
@@ -86,8 +86,7 @@ struct FavoriteTimetablesView: View {
         } label: {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(timetable.appDisplayName)
-                    shortcutHint
+                    label
                     if let sourceName = sourcePresentation.sourceName(for: timetable) {
                         Text(sourceName)
                             .font(.caption)
@@ -103,7 +102,7 @@ struct FavoriteTimetablesView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(timetable.appDisplayName))
-        .accessibilityValue(Text(shortcutHint.text ?? ""))
+        .accessibilityValue(Text(label.shortcutHint.text ?? ""))
         .accessibilityAddTraits(isFavorite ? .isSelected : [])
         .accessibilityHint(Text(actionLabel))
         .help(Text(actionLabel))

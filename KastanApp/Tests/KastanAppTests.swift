@@ -8464,7 +8464,7 @@ final class KastanAppTests: XCTestCase {
         }
     }
 
-    func testCompactTimetablePickerShowsEveryHintBelowItsNameOnlyWhileHoldingOption() {
+    func testTimetableRowsKeepTheirHeightWhenOptionShowsHintsBelowNames() {
         let width = SearchTimetablePicker.catalogWidth
         XCTAssertLessThanOrEqual(width, 290)
         // Allow for the checkmark, margins, and a visible scroll bar.
@@ -8477,12 +8477,15 @@ final class KastanAppTests: XCTestCase {
             XCTAssertLessThanOrEqual(max(name.width, hintSize.width), available, timetable.identifier)
 
             let label = TimetablePickerLabel(timetable: timetable, optionIsPressed: true)
+            let size = NSHostingView(rootView: label).fittingSize
+            XCTAssertEqual(size.width, max(name.width, hintSize.width), accuracy: 1, timetable.identifier)
             let height = NSHostingView(rootView: label.frame(width: available)).fittingSize.height
             XCTAssertGreaterThanOrEqual(height, name.height + hintSize.height, timetable.identifier)
 
             let plain = TimetablePickerLabel(timetable: timetable, optionIsPressed: false)
             let plainHeight = NSHostingView(rootView: plain.frame(width: available)).fittingSize.height
-            XCTAssertEqual(plainHeight, name.height, accuracy: 1, timetable.identifier)
+            XCTAssertEqual(plainHeight, height, timetable.identifier)
+            XCTAssertLessThanOrEqual(height, 34, timetable.identifier)
         }
     }
 

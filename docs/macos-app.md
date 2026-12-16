@@ -259,7 +259,8 @@ one ordinary provider is registered.
   or IDOS timetable ID, or a [Kaštan CLI shortcut](https://github.com/Glutexo/kastan-cli/blob/main/docs/cli.md#timetables).
   For example, both `vlakyautobusymhdvse` and `mhdvse` find **All timetables** where available.
   Hold Option (⌥) in the picker or in **Settings → Favorites** to see each timetable’s ID followed by its
-  shortcuts in smaller, muted text on a separate line below the name. The picker keeps its compact
+  shortcuts in smaller, muted text on a separate line below the name. Rows keep their height in both
+  lists, so pressing or releasing Option preserves the scroll position. The picker keeps its compact
   width. For example, IDS JMK / Brno shows
   `idsjmk, jmk, brno, bm` and ODIS shows `odis`. Release Option to hide the hints.
   You can search by ID or shortcut at any time. In the picker and Favorites you can also type

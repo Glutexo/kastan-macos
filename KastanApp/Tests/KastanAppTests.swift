@@ -5557,9 +5557,10 @@ final class KastanAppTests: XCTestCase {
         )
     }
 
-    func testTimeModeHeadsContentSizedDateTimePopoverWithoutActions() throws {
+    func testDateTimePopoverOffersNowWithoutChangingTheSelectedMode() throws {
         let fixedDate = Date(timeIntervalSinceReferenceDate: 0)
         var isArrival = false
+        var didSelectNow = false
         let editor = JourneyDateTimeEditor(
             date: .constant(fixedDate),
             time: .constant(fixedDate),
@@ -5569,7 +5570,8 @@ final class KastanAppTests: XCTestCase {
             ),
             modeLabel: "Time means",
             departureLabel: "Departure",
-            arrivalLabel: "Arrival"
+            arrivalLabel: "Arrival",
+            selectCurrentDateAndTime: { didSelectNow = true }
         )
         let hostingView = NSHostingView(rootView: editor)
         hostingView.frame = NSRect(x: 0, y: 0, width: 360, height: 240)
@@ -5592,9 +5594,8 @@ final class KastanAppTests: XCTestCase {
         XCTAssertFalse(visibleLabels.contains(AppLocalization.string("Time means")))
         XCTAssertFalse(visibleLabels.contains(AppLocalization.string("Now")))
         XCTAssertFalse(visibleLabels.contains(AppLocalization.string("Done")))
-        let buttonTitles = descendants.compactMap { $0 as? NSButton }.map(\.title)
-        XCTAssertFalse(buttonTitles.contains(AppLocalization.string("Now")))
-        XCTAssertFalse(buttonTitles.contains(AppLocalization.string("Done")))
+        let nowButton = try XCTUnwrap(descendants.compactMap { $0 as? NSButton }.first)
+        XCTAssertTrue(nowButton.title.isEmpty)
 
         let mode = try XCTUnwrap(descendants.compactMap { $0 as? NSSegmentedControl }.first)
         let contentWidth = hostingView.fittingSize.width - 2 * 16
@@ -5605,6 +5606,15 @@ final class KastanAppTests: XCTestCase {
 
         mode.selectedSegment = 1
         mode.sendAction(mode.action, to: mode.target)
+        XCTAssertTrue(isArrival)
+
+        let modeFrame = hostingView.convert(mode.bounds, from: mode)
+        let nowFrame = hostingView.convert(nowButton.bounds, from: nowButton)
+        XCTAssertEqual(nowFrame.maxX, modeFrame.maxX, accuracy: 1)
+        XCTAssertGreaterThan(nowFrame.minY, modeFrame.maxY)
+        XCTAssertFalse(didSelectNow)
+        nowButton.performClick(nil)
+        XCTAssertTrue(didSelectNow)
         XCTAssertTrue(isArrival)
     }
 

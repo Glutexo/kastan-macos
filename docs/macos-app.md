@@ -47,9 +47,10 @@ one ordinary provider is registered.
   interpret the same words as ordinary free text. A single compact journey-time
   control replaces the separate date, time, and Departure/Arrival controls. It sits beneath a Date and time heading at
   the trailing edge of the timetable row and shows the selected mode followed by one space and either lowercase now or
-  the localized date and time, with the weekday and month written in full. Holding Option reveals a compact Now action
-  beside that heading. The full-width mode selector sits above the native date and time editors. The popover closes
-  when focus moves outside it. Until either value is edited or a search is submitted, the launch default follows the current
+  the localized date and time, with the weekday and month written in full. The full-width mode selector sits above the
+  native date and time editors. Click the clock in the lower-right corner of the popover to set both fields to Now
+  while keeping the selected mode. Holding Option also reveals Now beside the Date and time heading. The popover
+  closes when focus moves outside it. Until either value is edited or a search is submitted, the default follows the current
   moment when the form appears, the app becomes active, and immediately before searching, so an app left open overnight
   does not silently query yesterday. Station-board searches use the same current-moment behavior and compact editor,
   with their Departures/Arrivals mode visible when the popover is closed. The Edit menu contains a Fill Current submenu

@@ -749,7 +749,8 @@ struct JourneyDateTimePicker: View {
             isArrival: $isArrival,
             modeLabel: modeLabel,
             departureLabel: departureLabel,
-            arrivalLabel: arrivalLabel
+            arrivalLabel: arrivalLabel,
+            selectCurrentDateAndTime: selectCurrentDateAndTime
         )
     }
 }
@@ -763,6 +764,7 @@ struct JourneyDateTimeEditor: View {
     let modeLabel: String
     let departureLabel: String
     let arrivalLabel: String
+    let selectCurrentDateAndTime: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -790,10 +792,22 @@ struct JourneyDateTimeEditor: View {
 
                 GridRow {
                     Text("Time")
-                    DatePicker("Time", selection: $time, displayedComponents: .hourAndMinute)
-                        .labelsHidden()
-                        .datePickerStyle(.stepperField)
-                        .fixedSize(horizontal: true, vertical: false)
+                    HStack(spacing: 0) {
+                        DatePicker("Time", selection: $time, displayedComponents: .hourAndMinute)
+                            .labelsHidden()
+                            .datePickerStyle(.stepperField)
+                            .fixedSize(horizontal: true, vertical: false)
+
+                        Spacer(minLength: 6)
+
+                        Button(action: selectCurrentDateAndTime) {
+                            Label("Now", systemImage: "clock")
+                                .labelStyle(.iconOnly)
+                                .frame(width: 22, height: 22)
+                        }
+                        .buttonStyle(.borderless)
+                        .help("Now")
+                    }
                 }
             }
         }

@@ -618,6 +618,7 @@ private struct CurrentLocationMenu: NSViewRepresentable {
                 keyEquivalent: "",
                 at: 0
             )
+            item.image = NSImage(systemSymbolName: "location", accessibilityDescription: item.title)
             item.target = self
             item.isEnabled = action != nil
         }

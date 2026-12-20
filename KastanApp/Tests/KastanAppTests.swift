@@ -8892,6 +8892,7 @@ final class KastanAppTests: XCTestCase {
                 continue
             }
             let location = try XCTUnwrap(menu.item(withTitle: title))
+            XCTAssertEqual(location.image?.accessibilityDescription, title)
             XCTAssertEqual(location.isEnabled, index != 3)
             if location.isEnabled {
                 XCTAssertEqual(requests.count, index)
@@ -8929,6 +8930,7 @@ final class KastanAppTests: XCTestCase {
         NotificationCenter.default.post(name: NSMenu.didBeginTrackingNotification, object: menu)
         let title = AppLocalization.string("Current location")
         let item = try XCTUnwrap(menu.item(withTitle: title))
+        XCTAssertEqual(item.image?.accessibilityDescription, title)
         XCTAssertTrue(item.isEnabled)
         XCTAssertEqual(provider.requestCount, 0)
         menu.performActionForItem(at: menu.index(of: item))

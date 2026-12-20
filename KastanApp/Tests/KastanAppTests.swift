@@ -4608,6 +4608,51 @@ final class KastanAppTests: XCTestCase {
         )
     }
 
+    func testDateTimeHeadingAndButtonOfferNowWithoutOpeningTheEditor() throws {
+        let model = ConnectionsViewModel(client: MockIDOSClient())
+        model.isArrival = true
+        let now = serviceDate(2026, 8, 2).addingTimeInterval(10 * 60 * 60)
+        let host = NSHostingView(rootView: JourneySearchHeader(
+            timetable: .constant(model.timetable),
+            date: Binding(get: { model.date }, set: { model.date = $0 }),
+            time: Binding(get: { model.time }, set: { model.time = $0 }),
+            isArrival: Binding(get: { model.isArrival }, set: { model.isArrival = $0 }),
+            modeLabel: "Time means", departureLabel: "Departure", arrivalLabel: "Arrival",
+            usesCurrentDateAndTime: false,
+            selectCurrentDateAndTime: { model.selectCurrentDateAndTime(now: now) },
+            showsCurrentDateAndTimeShortcut: false,
+            usesCompactLayout: true
+        ))
+        let window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: host.fittingSize),
+            styleMask: .borderless, backing: .buffered, defer: false
+        )
+        window.contentView = host
+        window.makeKeyAndOrderFront(nil)
+        defer { window.orderOut(nil) }
+        host.layoutSubtreeIfNeeded()
+
+        for y in [SearchFieldHeader.contentHeight / 2, host.bounds.maxY - 12] {
+            model.date = serviceDate(2026, 8, 1)
+            model.time = model.date
+            let point = NSPoint(x: host.bounds.maxX - SearchDatePickerLayout.buttonWidth + 24, y: y)
+            let event = try XCTUnwrap(NSEvent.mouseEvent(
+                with: .rightMouseDown, location: host.convert(point, to: nil), modifierFlags: [],
+                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                context: nil, eventNumber: 0, clickCount: 1, pressure: 1
+            ))
+            let menu = try XCTUnwrap(host.menu(for: event))
+            menu.update()
+            let item = try XCTUnwrap(menu.item(withTitle: AppLocalization.string("Now")))
+            XCTAssertFalse(model.usesCurrentDateAndTime)
+            menu.performActionForItem(at: menu.index(of: item))
+            XCTAssertTrue(model.usesCurrentDateAndTime)
+            XCTAssertEqual(model.date, now)
+            XCTAssertEqual(model.time, now)
+            XCTAssertTrue(model.isArrival)
+        }
+    }
+
     func testTimetablePickerAppearsAbovePrimaryInputInEverySearchMode() throws {
         let width = KastanApp.minimumMainWindowWidth
         func assertTimetablePrecedesInput<Content: View>(

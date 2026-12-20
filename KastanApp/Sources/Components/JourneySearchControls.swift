@@ -476,6 +476,12 @@ struct JourneySearchHeader: View {
                 )
             }
             .fixedSize(horizontal: true, vertical: false)
+            .contentShape(Rectangle())
+            .contextMenu {
+                Button(action: selectCurrentDateAndTime) {
+                    Label("Now", systemImage: "clock")
+                }
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

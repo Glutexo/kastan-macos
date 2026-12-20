@@ -5673,7 +5673,6 @@ final class KastanAppTests: XCTestCase {
         hostingView.layoutSubtreeIfNeeded()
         defer { window.orderOut(nil) }
 
-        XCTAssertLessThanOrEqual(hostingView.fittingSize.width, 200)
         let descendants = hostingView.allDescendantViews
         XCTAssertEqual(descendants.compactMap { $0 as? NSDatePicker }.count, 2)
         let visibleLabels = descendants.compactMap { $0 as? NSTextField }.map(\.stringValue)
@@ -5685,7 +5684,9 @@ final class KastanAppTests: XCTestCase {
         XCTAssertTrue(nowButton.title.isEmpty)
 
         let mode = try XCTUnwrap(descendants.compactMap { $0 as? NSSegmentedControl }.first)
+        // Compare usable widths since the popover and its closed button have different padding.
         let contentWidth = hostingView.fittingSize.width - 2 * 16
+        XCTAssertLessThanOrEqual(contentWidth, SearchDatePickerLayout.buttonContentWidth)
         XCTAssertEqual(mode.alignmentRect(forFrame: mode.frame).width, contentWidth, accuracy: 1)
         XCTAssertEqual(mode.segmentCount, 2)
         XCTAssertEqual(mode.label(forSegment: 0), AppLocalization.string(departure))

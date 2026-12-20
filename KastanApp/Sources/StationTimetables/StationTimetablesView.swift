@@ -1933,12 +1933,15 @@ struct StationTimetableMunicipalityPopUpButton: NSViewRepresentable {
 struct StationTimetableDatePicker: View {
     @Binding var date: Date
     @Binding var wholeWeek: Bool
+    // Refresh the relative label across midnight without changing the selected service day.
+    @State private var referenceDate = Date.now
 
     var body: some View {
         SearchDatePickerButton(
             title: StationTimetableDatePresentation.title(
                 date: date,
-                wholeWeek: wholeWeek
+                wholeWeek: wholeWeek,
+                now: referenceDate
             ),
             accessibilityLabel: "Date"
         ) {
@@ -1946,6 +1949,12 @@ struct StationTimetableDatePicker: View {
                 date: $date,
                 wholeWeek: $wholeWeek
             )
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+            referenceDate = .now
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            referenceDate = .now
         }
     }
 }
@@ -1955,11 +1964,13 @@ enum StationTimetableDatePresentation {
     static func title(
         date: Date,
         wholeWeek: Bool,
+        now: Date,
         locale: Locale = AppDatePresentation.locale,
         calendar: Calendar = .autoupdatingCurrent
     ) -> String {
-        let formatter = AppDatePresentation.formatter(locale: locale, calendar: calendar)
-        let dateTitle = formatter.string(from: date)
+        let dateTitle = calendar.isDate(date, inSameDayAs: now)
+            ? AppLocalization.string("Today")
+            : AppDatePresentation.formatter(locale: locale, calendar: calendar).string(from: date)
         guard wholeWeek else { return dateTitle }
         let wholeWeekTitle = AppLocalization.string("Whole week")
         guard let firstCharacter = wholeWeekTitle.first else { return dateTitle }

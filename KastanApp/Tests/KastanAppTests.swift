@@ -5311,9 +5311,12 @@ final class KastanAppTests: XCTestCase {
             hour: 16,
             minute: 45
         )))
+        let midnight = calendar.startOfDay(for: date)
+        let nextMidnight = try XCTUnwrap(calendar.date(byAdding: .day, value: 1, to: midnight))
         let title = StationTimetableDatePresentation.title(
             date: date,
             wholeWeek: false,
+            now: nextMidnight,
             locale: Locale(identifier: "en_GB"),
             calendar: calendar
         )
@@ -5323,6 +5326,7 @@ final class KastanAppTests: XCTestCase {
             StationTimetableDatePresentation.title(
                 date: date,
                 wholeWeek: false,
+                now: midnight.addingTimeInterval(-1),
                 locale: Locale(identifier: "cs_CZ"),
                 calendar: calendar
             ),
@@ -5331,6 +5335,7 @@ final class KastanAppTests: XCTestCase {
         let wholeWeekTitle = StationTimetableDatePresentation.title(
             date: date,
             wholeWeek: true,
+            now: nextMidnight,
             locale: Locale(identifier: "en_GB"),
             calendar: calendar
         )
@@ -5340,6 +5345,18 @@ final class KastanAppTests: XCTestCase {
             .lowercased(with: Locale(identifier: "en_GB")) + String(localizedWholeWeek.dropFirst())
         XCTAssertEqual(wholeWeekTitle, "\(title) \(inlineWholeWeek)")
         XCTAssertFalse(wholeWeekTitle.contains("·"))
+
+        let today = AppLocalization.string("Today")
+        for now in [midnight, nextMidnight.addingTimeInterval(-1)] {
+            XCTAssertEqual(
+                StationTimetableDatePresentation.title(date: date, wholeWeek: false, now: now, calendar: calendar),
+                today
+            )
+            XCTAssertEqual(
+                StationTimetableDatePresentation.title(date: date, wholeWeek: true, now: now, calendar: calendar),
+                "\(today) \(inlineWholeWeek)"
+            )
+        }
 
         let closedPicker = NSHostingView(rootView: StationTimetableDatePicker(
             date: .constant(date),

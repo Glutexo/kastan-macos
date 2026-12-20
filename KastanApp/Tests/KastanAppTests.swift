@@ -4609,6 +4609,7 @@ final class KastanAppTests: XCTestCase {
     }
 
     func testDateTimeHeadingAndButtonOfferNowWithoutOpeningTheEditor() throws {
+        XCTAssertEqual(SearchDateShortcut.now.systemImage, "clock")
         let model = ConnectionsViewModel(client: MockIDOSClient())
         model.isArrival = true
         let now = serviceDate(2026, 8, 2).addingTimeInterval(10 * 60 * 60)
@@ -4635,7 +4636,8 @@ final class KastanAppTests: XCTestCase {
         }
     }
 
-    func testStationTimetableTodayMenuAndClockSelectTodayAndKeepWeekScope() throws {
+    func testStationTimetableTodayMenuAndCalendarButtonKeepWeekScope() throws {
+        XCTAssertEqual(SearchDateShortcut.today.systemImage, "calendar")
         let model = StationTimetablesViewModel(client: MockIDOSClient())
         let date = Binding(get: { model.date }, set: { model.date = $0 })
         let week = Binding(get: { model.wholeWeek }, set: { model.wholeWeek = $0 })
@@ -4644,11 +4646,11 @@ final class KastanAppTests: XCTestCase {
         editor.frame.size = editor.fittingSize
         editor.layoutSubtreeIfNeeded()
         let buttons = editor.allDescendantViews.compactMap { $0 as? NSButton }
-        let clock = try XCTUnwrap(buttons.first { $0.title.isEmpty })
+        let calendarButton = try XCTUnwrap(buttons.first { $0.title.isEmpty })
         let picker = try XCTUnwrap(editor.allDescendantViews.compactMap { $0 as? NSDatePicker }.first)
-        let clockFrame = editor.convert(clock.bounds, from: clock)
-        XCTAssertGreaterThan(clockFrame.minY, editor.convert(picker.bounds, from: picker).maxY)
-        XCTAssertEqual(clockFrame.maxX, editor.bounds.maxX - 16, accuracy: 1)
+        let buttonFrame = editor.convert(calendarButton.bounds, from: calendarButton)
+        XCTAssertGreaterThan(buttonFrame.minY, editor.convert(picker.bounds, from: picker).maxY)
+        XCTAssertEqual(buttonFrame.maxX, editor.bounds.maxX - 16, accuracy: 1)
 
         for wholeWeek in [true, false] {
             model.wholeWeek = wholeWeek
@@ -4659,7 +4661,7 @@ final class KastanAppTests: XCTestCase {
                 XCTAssertEqual(model.wholeWeek, wholeWeek)
             }
             try checkDateMenuOnHeadingAndButton(field, title: "Today", check: checkToday)
-            checkToday { clock.performClick(nil) }
+            checkToday { calendarButton.performClick(nil) }
         }
     }
 
@@ -4687,6 +4689,7 @@ final class KastanAppTests: XCTestCase {
             let menu = try XCTUnwrap(host.menu(for: event))
             menu.update()
             let item = try XCTUnwrap(menu.item(withTitle: AppLocalization.string(title)))
+            XCTAssertNotNil(item.image)
             check { menu.performActionForItem(at: menu.index(of: item)) }
         }
     }

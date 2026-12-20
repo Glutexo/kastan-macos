@@ -458,7 +458,7 @@ struct JourneySearchHeader: View {
 
             SearchDateField(
                 title: "Date and time",
-                shortcutTitle: "Now",
+                shortcut: .now,
                 showsShortcut: showsCurrentDateAndTimeShortcut,
                 selectCurrent: selectCurrentDateAndTime
             ) {
@@ -478,10 +478,20 @@ struct JourneySearchHeader: View {
     }
 }
 
+/// Keeps each shortcut's title and symbol consistent across the date menu and popover.
+@MainActor
+struct SearchDateShortcut {
+    static let today = SearchDateShortcut(title: "Today", systemImage: "calendar")
+    static let now = SearchDateShortcut(title: "Now", systemImage: "clock")
+
+    let title: LocalizedStringKey
+    let systemImage: String
+}
+
 /// Offers Today for a service day and Now for a date and time on both the heading and the closed picker.
 struct SearchDateField<PickerContent: View>: View {
     let title: LocalizedStringKey
-    let shortcutTitle: LocalizedStringKey
+    let shortcut: SearchDateShortcut
     let showsShortcut: Bool
     let selectCurrent: () -> Void
     @ViewBuilder let picker: PickerContent
@@ -489,7 +499,7 @@ struct SearchDateField<PickerContent: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             SearchFieldHeader(
-                title: title, shortcutTitle: shortcutTitle, showsShortcut: showsShortcut, action: selectCurrent
+                title: title, shortcutTitle: shortcut.title, showsShortcut: showsShortcut, action: selectCurrent
             )
             picker
         }
@@ -497,7 +507,7 @@ struct SearchDateField<PickerContent: View>: View {
         .contentShape(Rectangle())
         .contextMenu {
             Button(action: selectCurrent) {
-                Label(shortcutTitle, systemImage: "clock")
+                Label(shortcut.title, systemImage: shortcut.systemImage)
             }
         }
     }
@@ -505,17 +515,17 @@ struct SearchDateField<PickerContent: View>: View {
 
 /// Returns the open date editor to the current day or instant without changing the search mode.
 struct SearchCurrentDateButton: View {
-    let title: LocalizedStringKey
+    let shortcut: SearchDateShortcut
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Label(title, systemImage: "clock")
+            Label(shortcut.title, systemImage: shortcut.systemImage)
                 .labelStyle(.iconOnly)
                 .frame(width: 22, height: 22)
         }
         .buttonStyle(.borderless)
-        .help(title)
+        .help(shortcut.title)
     }
 }
 
@@ -838,7 +848,7 @@ struct JourneyDateTimeEditor: View {
 
                         Spacer(minLength: 6)
 
-                        SearchCurrentDateButton(title: "Now", action: selectCurrentDateAndTime)
+                        SearchCurrentDateButton(shortcut: .now, action: selectCurrentDateAndTime)
                     }
                 }
             }

@@ -1805,7 +1805,7 @@ struct StationTimetableDateSearchControl: View {
     var body: some View {
         SearchDateField(
             title: "Date",
-            shortcutTitle: "Today",
+            shortcut: .today,
             showsShortcut: showsShortcut,
             selectCurrent: { date = .now }
         ) {
@@ -1990,7 +1990,7 @@ struct StationTimetableDateEditor: View {
                 Toggle("Whole week", isOn: $wholeWeek)
                     .fixedSize()
                 Spacer(minLength: 6)
-                SearchCurrentDateButton(title: "Today") { date = .now }
+                SearchCurrentDateButton(shortcut: .today) { date = .now }
             }
         }
         .padding(16)

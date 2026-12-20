@@ -456,14 +456,11 @@ struct JourneySearchHeader: View {
 
             Spacer(minLength: JourneySearchHeaderLayout.spacing(usesCompactLayout: usesCompactLayout))
 
-            VStack(alignment: .leading, spacing: 6) {
-                SearchFieldHeader(
-                    title: "Date and time",
-                    shortcutTitle: "Now",
-                    showsShortcut: showsCurrentDateAndTimeShortcut,
-                    action: selectCurrentDateAndTime
-                )
-
+            SearchDateField(
+                title: "Date and time",
+                showsShortcut: showsCurrentDateAndTimeShortcut,
+                selectNow: selectCurrentDateAndTime
+            ) {
                 JourneyDateTimePicker(
                     date: $date,
                     time: $time,
@@ -475,15 +472,47 @@ struct JourneySearchHeader: View {
                     selectCurrentDateAndTime: selectCurrentDateAndTime
                 )
             }
-            .fixedSize(horizontal: true, vertical: false)
-            .contentShape(Rectangle())
-            .contextMenu {
-                Button(action: selectCurrentDateAndTime) {
-                    Label("Now", systemImage: "clock")
-                }
-            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Offers Now on both the heading and the closed picker in every search mode.
+struct SearchDateField<PickerContent: View>: View {
+    let title: LocalizedStringKey
+    let showsShortcut: Bool
+    let selectNow: () -> Void
+    @ViewBuilder let picker: PickerContent
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            SearchFieldHeader(
+                title: title, shortcutTitle: "Now", showsShortcut: showsShortcut, action: selectNow
+            )
+            picker
+        }
+        .fixedSize(horizontal: true, vertical: false)
+        .contentShape(Rectangle())
+        .contextMenu {
+            Button(action: selectNow) {
+                Label("Now", systemImage: "clock")
+            }
+        }
+    }
+}
+
+/// Returns the open date editor to the current day or instant without changing the search mode.
+struct SearchNowButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Label("Now", systemImage: "clock")
+                .labelStyle(.iconOnly)
+                .frame(width: 22, height: 22)
+        }
+        .buttonStyle(.borderless)
+        .help("Now")
     }
 }
 
@@ -806,13 +835,7 @@ struct JourneyDateTimeEditor: View {
 
                         Spacer(minLength: 6)
 
-                        Button(action: selectCurrentDateAndTime) {
-                            Label("Now", systemImage: "clock")
-                                .labelStyle(.iconOnly)
-                                .frame(width: 22, height: 22)
-                        }
-                        .buttonStyle(.borderless)
-                        .help("Now")
+                        SearchNowButton(action: selectCurrentDateAndTime)
                     }
                 }
             }

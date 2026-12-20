@@ -228,10 +228,10 @@ one ordinary provider is registered.
   properties appear directly after the stop name as semantic emoji: request
   stops use 🔔, wheelchair accessibility uses ♿, rail stations use 🚉, Metro transfers use 🚇, and traffic
   restrictions use 🚧. Hovering a symbol reveals the original IDOS note, VoiceOver reads that note, and unrecognized
-  operational notes retain their complete text. Their service date uses the same compact popover treatment as the
-  other search modes while
-  exposing only the date supported by IDOS; its fixed caption height keeps the search header's top inset aligned with
-  the other modes. Whole week lives in that popover and remains visible in the closed control.
+  operational notes retain their complete text. The compact **Date** control edits the service day.
+  Right-click the heading or button and choose **Now** to select today. You can also hold Option to reveal **Now**
+  beside the heading or click the clock in the lower-right corner of the popover. All three actions preserve the
+  **Whole week** setting, which remains visible in the closed control when enabled.
   In Station Timetables, dated service notes such as a connection that runs or does not run on listed dates, or
   runs through a named date such as `3.XII.`, open an interpreted operating calendar. Working-day rules compose with
   dated exceptions and exclude weekends and Czech public holidays, while numbered weekday rules such as `v 6,7`

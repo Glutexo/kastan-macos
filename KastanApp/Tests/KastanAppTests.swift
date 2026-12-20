@@ -4623,6 +4623,50 @@ final class KastanAppTests: XCTestCase {
             showsCurrentDateAndTimeShortcut: false,
             usesCompactLayout: true
         ))
+        try checkNowMenuOnHeadingAndButton(host) { selectNow in
+            model.date = serviceDate(2026, 8, 1)
+            model.time = model.date
+            XCTAssertFalse(model.usesCurrentDateAndTime)
+            selectNow()
+            XCTAssertTrue(model.usesCurrentDateAndTime)
+            XCTAssertEqual(model.date, now)
+            XCTAssertEqual(model.time, now)
+            XCTAssertTrue(model.isArrival)
+        }
+    }
+
+    func testStationTimetableNowMenuAndClockSelectTodayAndKeepWeekScope() throws {
+        let model = StationTimetablesViewModel(client: MockIDOSClient())
+        let date = Binding(get: { model.date }, set: { model.date = $0 })
+        let week = Binding(get: { model.wholeWeek }, set: { model.wholeWeek = $0 })
+        let field = NSHostingView(rootView: StationTimetableDateSearchControl(date: date, wholeWeek: week))
+        let editor = NSHostingView(rootView: StationTimetableDateEditor(date: date, wholeWeek: week))
+        editor.frame.size = editor.fittingSize
+        editor.layoutSubtreeIfNeeded()
+        let buttons = editor.allDescendantViews.compactMap { $0 as? NSButton }
+        let clock = try XCTUnwrap(buttons.first { $0.title.isEmpty })
+        let picker = try XCTUnwrap(editor.allDescendantViews.compactMap { $0 as? NSDatePicker }.first)
+        let clockFrame = editor.convert(clock.bounds, from: clock)
+        XCTAssertGreaterThan(clockFrame.minY, editor.convert(picker.bounds, from: picker).maxY)
+        XCTAssertEqual(clockFrame.maxX, editor.bounds.maxX - 16, accuracy: 1)
+
+        for wholeWeek in [true, false] {
+            model.wholeWeek = wholeWeek
+            func checkToday(_ selectNow: () -> Void) {
+                model.date = .distantPast
+                selectNow()
+                XCTAssertTrue(Calendar.current.isDateInToday(model.date))
+                XCTAssertEqual(model.wholeWeek, wholeWeek)
+            }
+            try checkNowMenuOnHeadingAndButton(field, check: checkToday)
+            checkToday { clock.performClick(nil) }
+        }
+    }
+
+    private func checkNowMenuOnHeadingAndButton<Content: View>(
+        _ host: NSHostingView<Content>,
+        check: (() -> Void) -> Void
+    ) throws {
         let window = NSWindow(
             contentRect: NSRect(origin: .zero, size: host.fittingSize),
             styleMask: .borderless, backing: .buffered, defer: false
@@ -4633,8 +4677,6 @@ final class KastanAppTests: XCTestCase {
         host.layoutSubtreeIfNeeded()
 
         for y in [SearchFieldHeader.contentHeight / 2, host.bounds.maxY - 12] {
-            model.date = serviceDate(2026, 8, 1)
-            model.time = model.date
             let point = NSPoint(x: host.bounds.maxX - SearchDatePickerLayout.buttonWidth + 24, y: y)
             let event = try XCTUnwrap(NSEvent.mouseEvent(
                 with: .rightMouseDown, location: host.convert(point, to: nil), modifierFlags: [],
@@ -4644,12 +4686,7 @@ final class KastanAppTests: XCTestCase {
             let menu = try XCTUnwrap(host.menu(for: event))
             menu.update()
             let item = try XCTUnwrap(menu.item(withTitle: AppLocalization.string("Now")))
-            XCTAssertFalse(model.usesCurrentDateAndTime)
-            menu.performActionForItem(at: menu.index(of: item))
-            XCTAssertTrue(model.usesCurrentDateAndTime)
-            XCTAssertEqual(model.date, now)
-            XCTAssertEqual(model.time, now)
-            XCTAssertTrue(model.isArrival)
+            check { menu.performActionForItem(at: menu.index(of: item)) }
         }
     }
 
@@ -5603,6 +5640,11 @@ final class KastanAppTests: XCTestCase {
     }
 
     func testDateTimePopoverOffersNowWithoutChangingTheSelectedMode() throws {
+        try checkDateTimePopover(mode: "Time means", departure: "Departure", arrival: "Arrival")
+        try checkDateTimePopover(mode: "Board type", departure: "Departures", arrival: "Arrivals")
+    }
+
+    private func checkDateTimePopover(mode modeLabel: String, departure: String, arrival: String) throws {
         let fixedDate = Date(timeIntervalSinceReferenceDate: 0)
         var isArrival = false
         var didSelectNow = false
@@ -5613,9 +5655,9 @@ final class KastanAppTests: XCTestCase {
                 get: { isArrival },
                 set: { isArrival = $0 }
             ),
-            modeLabel: "Time means",
-            departureLabel: "Departure",
-            arrivalLabel: "Arrival",
+            modeLabel: modeLabel,
+            departureLabel: departure,
+            arrivalLabel: arrival,
             selectCurrentDateAndTime: { didSelectNow = true }
         )
         let hostingView = NSHostingView(rootView: editor)
@@ -5636,7 +5678,7 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(descendants.compactMap { $0 as? NSDatePicker }.count, 2)
         let visibleLabels = descendants.compactMap { $0 as? NSTextField }.map(\.stringValue)
         XCTAssertFalse(visibleLabels.contains(AppLocalization.string("Date and time")))
-        XCTAssertFalse(visibleLabels.contains(AppLocalization.string("Time means")))
+        XCTAssertFalse(visibleLabels.contains(AppLocalization.string(modeLabel)))
         XCTAssertFalse(visibleLabels.contains(AppLocalization.string("Now")))
         XCTAssertFalse(visibleLabels.contains(AppLocalization.string("Done")))
         let nowButton = try XCTUnwrap(descendants.compactMap { $0 as? NSButton }.first)
@@ -5646,8 +5688,8 @@ final class KastanAppTests: XCTestCase {
         let contentWidth = hostingView.fittingSize.width - 2 * 16
         XCTAssertEqual(mode.alignmentRect(forFrame: mode.frame).width, contentWidth, accuracy: 1)
         XCTAssertEqual(mode.segmentCount, 2)
-        XCTAssertEqual(mode.label(forSegment: 0), AppLocalization.string("Departure"))
-        XCTAssertEqual(mode.label(forSegment: 1), AppLocalization.string("Arrival"))
+        XCTAssertEqual(mode.label(forSegment: 0), AppLocalization.string(departure))
+        XCTAssertEqual(mode.label(forSegment: 1), AppLocalization.string(arrival))
 
         mode.selectedSegment = 1
         mode.sendAction(mode.action, to: mode.target)

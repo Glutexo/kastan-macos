@@ -1800,17 +1800,16 @@ struct StationTimetableSearchHeader: View {
 struct StationTimetableDateSearchControl: View {
     @Binding var date: Date
     @Binding var wholeWeek: Bool
+    @State private var showsShortcut = SearchShortcutPresentation.isVisible(for: NSEvent.modifierFlags)
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Date")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .frame(height: SearchFieldHeader.contentHeight, alignment: .leading)
-
+        SearchDateField(title: "Date", showsShortcut: showsShortcut, selectNow: { date = .now }) {
             StationTimetableDatePicker(date: $date, wholeWeek: $wholeWeek)
         }
-        .fixedSize(horizontal: true, vertical: false)
+        .background {
+            OptionModifierMonitor(isPressed: $showsShortcut)
+                .frame(width: 0, height: 0)
+        }
     }
 }
 
@@ -1982,8 +1981,12 @@ struct StationTimetableDateEditor: View {
                 }
             }
 
-            Toggle("Whole week", isOn: $wholeWeek)
-                .fixedSize()
+            HStack(spacing: 0) {
+                Toggle("Whole week", isOn: $wholeWeek)
+                    .fixedSize()
+                Spacer(minLength: 6)
+                SearchNowButton { date = .now }
+            }
         }
         .padding(16)
         .fixedSize(horizontal: true, vertical: true)

@@ -7,7 +7,7 @@ struct CurrentLocationCoordinate: Equatable, Sendable {
     let longitude: Double
 }
 
-/// Describes actionable reasons why Kaštan could not fill a journey endpoint from the Mac's location.
+/// Describes actionable reasons why Kaštan could not fill a search field from the Mac's location.
 enum CurrentLocationError: Error, Equatable {
     case servicesDisabled
     case permissionDenied
@@ -118,7 +118,7 @@ enum CurrentLocationErrorPresentation {
         switch error as? CurrentLocationError {
         case .servicesDisabled:
             AppLocalization.string(
-                "Location Services are turned off. Enable them in System Settings to use My location."
+                "Location Services are turned off. Enable them in System Settings to use Current location."
             )
         case .permissionDenied:
             AppLocalization.string(

@@ -8901,6 +8901,95 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(requests, [.from, .to])
     }
 
+    func testStationMenuFillsCurrentLocationForDeparturesAndArrivals() async throws {
+        let provider = StubCurrentLocationProvider(result: .success(CurrentLocationCoordinate(
+            latitude: 49.8213, longitude: 18.2095
+        )))
+        let client = MockIDOSClient()
+        let model = DeparturesViewModel(client: client, currentLocationProvider: provider)
+        model.timetable = IDOSTimetable(slug: "odis", displayName: "ODIS")
+        let host = NSHostingView(rootView: DeparturesView(
+            model: model, client: client, showsItemDetails: false,
+            showsServiceInformationText: false, showsStopNoteText: false
+        ))
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 720, height: 480),
+            styleMask: .titled, backing: .buffered, defer: false
+        )
+        window.contentView = host
+        window.makeKeyAndOrderFront(nil)
+        defer { window.orderOut(nil) }
+        host.layoutSubtreeIfNeeded()
+        let station = try XCTUnwrap(host.allDescendantViews.compactMap { $0 as? NSTextField }.first {
+            $0.placeholderString == AppLocalization.string("Station or stop")
+        })
+        XCTAssertTrue(window.makeFirstResponder(station))
+        let menu = NSMenu()
+        menu.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "")
+        NotificationCenter.default.post(name: NSMenu.didBeginTrackingNotification, object: menu)
+        let title = AppLocalization.string("Current location")
+        let item = try XCTUnwrap(menu.item(withTitle: title))
+        XCTAssertTrue(item.isEnabled)
+        XCTAssertEqual(provider.requestCount, 0)
+        menu.performActionForItem(at: menu.index(of: item))
+        for _ in 0..<100 where model.stationSelection == nil {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertEqual(model.station, title)
+        let selection = try XCTUnwrap(model.stationSelection)
+        XCTAssertTrue(selection.isCurrentLocation)
+        XCTAssertEqual(selection.text, title)
+        let idosName = AppLanguagePreference.transitLanguage == .czech ? "Moje poloha" : "My location"
+        XCTAssertEqual(selection.placeSelection.text, idosName)
+        XCTAssertTrue(PlaceFieldSelection.matchesCurrentLocation(idosName))
+        for arrival in [false, true] {
+            model.isArrival = arrival
+            await model.search()
+            let request = await client.lastDeparturesRequest
+            XCTAssertEqual(request?.station, selection.placeSelection.text)
+            XCTAssertEqual(request?.stationSelection, selection.placeSelection)
+            XCTAssertEqual(request?.isArrival, arrival)
+        }
+        XCTAssertEqual(provider.requestCount, 1)
+
+        model.timetable = IDOSTimetable(slug: "pid", displayName: "Prague + PID")
+        XCTAssertNil(model.stationSelection)
+        await model.search()
+        let newRequest = await client.lastDeparturesRequest
+        XCTAssertEqual(newRequest?.stationSelection?.timetableIdentifier, "pid")
+        XCTAssertEqual(provider.requestCount, 2)
+    }
+
+    func testEditingStationCancelsLocationAndIgnoresLateResult() async {
+        let started = expectation(description: "Station lookup started")
+        let provider = PendingCurrentLocationProvider { started.fulfill() }
+        let model = DeparturesViewModel(client: MockIDOSClient(), currentLocationProvider: provider)
+        model.station = "Ostrava"
+        let lookup = Task { await model.fillCurrentLocation() }
+        await fulfillment(of: [started], timeout: 2)
+        XCTAssertFalse(model.canSearch)
+        model.station = "Brno"
+        XCTAssertTrue(model.canSearch)
+        XCTAssertEqual(provider.cancellationCount, 1)
+        provider.finish(CurrentLocationCoordinate(latitude: 49, longitude: 16))
+        _ = await lookup.value
+        XCTAssertEqual(model.station, "Brno")
+        XCTAssertNil(model.stationSelection)
+        XCTAssertNil(model.errorMessage)
+    }
+
+    func testDeniedStationLocationDoesNotSubmitTheLabelAsFreeText() async {
+        let provider = StubCurrentLocationProvider(result: .failure(.permissionDenied))
+        let client = MockIDOSClient()
+        let model = DeparturesViewModel(client: client, currentLocationProvider: provider)
+        model.station = AppLocalization.string("Current location")
+        await model.search()
+        let request = await client.lastDeparturesRequest
+        XCTAssertNil(request)
+        XCTAssertFalse(model.isLocatingStation)
+        XCTAssertEqual(model.errorMessage, CurrentLocationErrorPresentation.message(for: CurrentLocationError.permissionDenied))
+    }
+
     func testCurrentLocationFillsEitherConnectionEndpointAndClearsItsOpaqueValueAcrossTimetables() async {
         let provider = StubCurrentLocationProvider(result: .success(CurrentLocationCoordinate(
             latitude: 49.197391,
@@ -8912,7 +9001,7 @@ final class KastanAppTests: XCTestCase {
             calendarImporter: RecordingCalendarImporter(),
             currentLocationProvider: provider
         )
-        let locationText = AppLocalization.string("My location")
+        let locationText = AppLocalization.string("Current location")
 
         await model.fillCurrentLocation(in: .from)
 
@@ -8932,6 +9021,7 @@ final class KastanAppTests: XCTestCase {
         let request = await client.lastConnectionRequest
         XCTAssertEqual(model.to, locationText)
         XCTAssertTrue(model.toSelection?.isCurrentLocation == true)
+        XCTAssertEqual(request?.to, model.toSelection?.placeSelection.text)
         XCTAssertEqual(request?.toSelection, model.toSelection?.idosSelection)
         XCTAssertEqual(provider.requestCount, 2)
     }
@@ -8979,7 +9069,7 @@ final class KastanAppTests: XCTestCase {
             calendarImporter: RecordingCalendarImporter(),
             currentLocationProvider: provider
         )
-        let locationText = AppLocalization.string("My location")
+        let locationText = AppLocalization.string("Current location")
 
         await model.fillCurrentLocation(in: .from)
         model.to = "Brno"
@@ -9006,7 +9096,7 @@ final class KastanAppTests: XCTestCase {
             calendarImporter: RecordingCalendarImporter(),
             currentLocationProvider: provider
         )
-        let locationText = AppLocalization.string("My location")
+        let locationText = AppLocalization.string("Current location")
         model.from = "  \(locationText.uppercased())  "
         model.to = "Brno"
 
@@ -9031,7 +9121,7 @@ final class KastanAppTests: XCTestCase {
             calendarImporter: RecordingCalendarImporter(),
             currentLocationProvider: provider
         )
-        model.from = AppLocalization.string("My location")
+        model.from = AppLocalization.string("Current location")
         model.to = "Brno"
 
         await model.search()
@@ -9091,6 +9181,10 @@ final class KastanAppTests: XCTestCase {
 
         XCTAssertFalse(model.canFillCurrentLocation)
         await model.fillCurrentLocation(in: .from)
+        let board = DeparturesViewModel(client: LimitedSource(), currentLocationProvider: provider)
+        XCTAssertFalse(board.canFillCurrentLocation)
+        await board.fillCurrentLocation()
+        XCTAssertNil(board.stationSelection)
         XCTAssertEqual(provider.requestCount, 0)
         XCTAssertNil(model.fromSelection)
     }

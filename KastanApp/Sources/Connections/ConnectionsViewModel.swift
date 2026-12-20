@@ -1541,12 +1541,14 @@ final class ConnectionsViewModel: ObservableObject {
             : nil
         let requestsOnlyDirect = supportsOnlyDirect && onlyDirect
         let requestHasNoTransfers = requestsOnlyDirect || requestedMaximumTransfers == 0
+        let selectedDeparture = fromSelection?.text == departure ? fromSelection?.placeSelection : nil
+        let selectedArrival = toSelection?.text == arrival ? toSelection?.placeSelection : nil
         let request = TransitConnectionRequest(
             timetable: timetable,
-            from: departure,
-            to: arrival,
-            fromSelection: fromSelection?.text == departure ? fromSelection?.placeSelection : nil,
-            toSelection: toSelection?.text == arrival ? toSelection?.placeSelection : nil,
+            from: selectedDeparture?.text ?? departure,
+            to: selectedArrival?.text ?? arrival,
+            fromSelection: selectedDeparture,
+            toSelection: selectedArrival,
             serviceDate: TransitRequestFormatting.serviceDate(from: date),
             serviceTime: TransitRequestFormatting.serviceTime(from: time),
             isArrival: isArrival,
@@ -1852,24 +1854,18 @@ final class ConnectionsViewModel: ObservableObject {
         return departure.localizedCaseInsensitiveCompare(arrival) == .orderedSame
     }
 
-    /// Treats the exact localized `My location` phrase as an explicit location request when searching.
+    /// Treats a typed location command as an explicit request when searching.
     private var manuallyEnteredCurrentLocationEndpoints: [ConnectionEndpoint] {
         guard canFillCurrentLocation else { return [] }
-        let locationText = AppLocalization.string("My location")
         var endpoints: [ConnectionEndpoint] = []
 
-        if fromSelection == nil, matchesCurrentLocationText(from, localizedText: locationText) {
+        if fromSelection == nil, PlaceFieldSelection.matchesCurrentLocation(from) {
             endpoints.append(.from)
         }
-        if toSelection == nil, matchesCurrentLocationText(to, localizedText: locationText) {
+        if toSelection == nil, PlaceFieldSelection.matchesCurrentLocation(to) {
             endpoints.append(.to)
         }
         return endpoints
-    }
-
-    private func matchesCurrentLocationText(_ value: String, localizedText: String) -> Bool {
-        value.trimmingCharacters(in: .whitespacesAndNewlines)
-            .localizedCaseInsensitiveCompare(localizedText) == .orderedSame
     }
 
     /// Frees the form immediately when manual input supersedes a pending location.
@@ -1897,19 +1893,10 @@ final class ConnectionsViewModel: ObservableObject {
         errorMessage = nil
 
         let result: Result<PlaceFieldSelection, Error>
-        let text = AppLocalization.string("My location")
         do {
             let coordinate = try await currentLocationProvider.currentLocation()
             guard pendingLocation?.id == requestID else { return false }
-            result = .success(PlaceFieldSelection(
-                placeSelection: try client.coordinatePlaceSelection(
-                    text: text,
-                    latitude: coordinate.latitude,
-                    longitude: coordinate.longitude,
-                    timetable: timetable
-                ),
-                kind: nil
-            ))
+            result = .success(try .currentLocation(coordinate, client: client, timetable: timetable))
         } catch {
             result = .failure(error)
         }
@@ -1921,10 +1908,10 @@ final class ConnectionsViewModel: ObservableObject {
             for endpoint in endpoints {
                 switch endpoint {
                 case .from:
-                    from = text
+                    from = selection.text
                     fromSelection = selection
                 case .to:
-                    to = text
+                    to = selection.text
                     toSelection = selection
                 }
             }

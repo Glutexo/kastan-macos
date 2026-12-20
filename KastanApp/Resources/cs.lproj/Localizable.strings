@@ -176,7 +176,7 @@
 "Loading station board…" = "Načítání odjezdové tabule…";
 "Loading station timetable…" = "Načítání zastávkového jízdního řádu…";
 "Location access was denied. Allow Kaštan to use your location in System Settings." = "Přístup k poloze byl zamítnut. Povolte Kaštanu používat polohu v Nastavení systému.";
-"Location Services are turned off. Enable them in System Settings to use My location." = "Polohové služby jsou vypnuté. Zapněte je v Nastavení systému, chcete-li použít volbu Moje poloha.";
+"Location Services are turned off. Enable them in System Settings to use Current location." = "Polohové služby jsou vypnuté. Zapněte je v Nastavení systému, chcete-li použít volbu Současná poloha.";
 "Lockout timetable" = "Výlukový jízdní řád";
 "Low-floor lines only" = "Nízkopodlažní";
 "New Mock Tab" = "Nový mockový panel";
@@ -188,7 +188,6 @@
 "Municipality" = "Obec";
 "Municipalities" = "Obce";
 "name@example.com" = "jmeno@priklad.cz";
-"My location" = "Moje poloha";
 "No" = "Ne";
 "No application could open the attachment." = "Přílohu se nepodařilo otevřít v žádné aplikaci.";
 "No application could open the calendar event." = "Událost kalendáře se nepodařilo otevřít v žádné aplikaci.";

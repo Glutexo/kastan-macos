@@ -38,11 +38,11 @@ one ordinary provider is registered.
   Choosing a suggestion also preserves its exact IDOS identity, so a station is not broadened to a same-named
   municipality. The selected field marks that identity with a subdued localized type such as municipality,
   train, or bus, clipped to the input when space is limited; editing the field removes the marker and returns it
-  to a free-text search. In Connections, right-click From or To and choose **Current location**, or hold Option and
-  click **Here** beside the field. Both actions request the Mac's location for that field and ask the active source
-  for its exact place object. IDOS maps it to My location. Typing the exact localized My location phrase into either
-  field does the same when the search starts. Editing the endpoint that is waiting for a location cancels that lookup
-  and lets the user search with the manually entered place. A lookup that receives no location result ends after
+  to a free-text search. Right-click **From** or **To** in Connections, or **Station** in Departures, and choose
+  **Current location**. You can also hold Option and click **Here** beside the field. The station board uses
+  the location for either departures or arrivals. Typing the exact localized **Current location** label into one
+  of these fields requests the location when the search starts. Editing the field cancels a pending lookup and
+  keeps the place you entered. Changing timetables requires a new lookup. A lookup that receives no result ends after
   20 seconds. The menu command is disabled during a lookup. Sources that cannot use coordinates disable location
   actions and interpret the same words as ordinary free text. A single compact journey-time
   control replaces the separate date, time, and Departure/Arrival controls. It sits beneath a Date and time heading at
@@ -645,7 +645,7 @@ To keep the two downloads aligned, `make dist` requires a clean Git worktree bef
 The individual `make dmg` target can still package an app with local changes during development.
 
 The app target is sandboxed and permits outgoing network connections for IDOS. Location access is requested only
-after the user clicks a Here shortcut or searches with the exact localized My location phrase. The first request
+when the user chooses Current location or Here, or searches with the localized location label. The first request
 opens the localized macOS permission prompt, and the decision can later be changed in System Settings. Calendar files
 and PDF attachments opened from an email draft are written to a temporary app directory before macOS opens them;
 downloaded PDF and ICS files and downloaded email attachments can be written only to a location explicitly selected

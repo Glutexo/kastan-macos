@@ -355,8 +355,39 @@ struct PlaceFieldSelection: Equatable {
         )
     }
 
+    /// IDOS needs its own localized location name alongside the coordinates in the submitted form.
+    /// All search fields display the same label as the context menu.
+    static func currentLocation(
+        _ coordinate: CurrentLocationCoordinate,
+        client: any TransitDataSource,
+        timetable: TransitTimetable
+    ) throws -> Self {
+        let name = client.descriptor.id == .idos ? idosLocationName : AppLocalization.string("Current location")
+        return Self(
+            placeSelection: try client.coordinatePlaceSelection(
+                text: name,
+                latitude: coordinate.latitude,
+                longitude: coordinate.longitude,
+                timetable: timetable
+            ),
+            kind: nil
+        )
+    }
+
+    private static var idosLocationName: String {
+        AppLanguagePreference.transitLanguage == .czech ? "Moje poloha" : "My location"
+    }
+
+    /// Accepts the previous localized field value as well as the current command name.
+    static func matchesCurrentLocation(_ value: String) -> Bool {
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        return [AppLocalization.string("Current location"), idosLocationName].contains {
+            trimmed.localizedCaseInsensitiveCompare($0) == .orderedSame
+        }
+    }
+
     var text: String {
-        placeSelection.text
+        isCurrentLocation ? AppLocalization.string("Current location") : placeSelection.text
     }
 
     var isCurrentLocation: Bool {
@@ -540,7 +571,7 @@ struct PlaceSuggestionButton: View {
     }
 }
 
-/// Adds Current location to the endpoint's native editing menu, alongside the standard paste commands.
+/// Adds Current location to the native editing menu of a journey endpoint or station.
 private struct CurrentLocationMenu: NSViewRepresentable {
     let action: (() -> Void)?
 
@@ -559,7 +590,7 @@ private struct CurrentLocationMenu: NSViewRepresentable {
         anchor.action = action
     }
 
-    /// The window shares one field editor. Only the endpoint underneath it owns this menu.
+    /// The window shares one field editor. Only the input underneath it owns this menu.
     final class Anchor: NSView, NSMenuItemValidation {
         var action: (() -> Void)?
 
@@ -688,6 +719,10 @@ struct PlaceAutocompleteField: View {
                     if let selectedPlace = selection?.wrappedValue,
                        selectedPlace.text != value {
                         selection?.wrappedValue = nil
+                    }
+                    if selection?.wrappedValue?.isCurrentLocation == true {
+                        model.selectedSuggestion()
+                        return
                     }
                     model.update(
                         query: value,

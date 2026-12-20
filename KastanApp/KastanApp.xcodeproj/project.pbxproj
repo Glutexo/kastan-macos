@@ -515,7 +515,7 @@
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Kastan;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.travel";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Kaštan uses your location only when you choose My location for a journey endpoint.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Kaštan uses your location only when you request it for a connection or a station board.";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				MARKETING_VERSION = 0.11.18;
 				PRODUCT_BUNDLE_IDENTIFIER = cz.glutexo.kastan;
@@ -541,7 +541,7 @@
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Kastan;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.travel";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Kaštan uses your location only when you choose My location for a journey endpoint.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Kaštan uses your location only when you request it for a connection or a station board.";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				MARKETING_VERSION = 0.11.18;
 				PRODUCT_BUNDLE_IDENTIFIER = cz.glutexo.kastan;

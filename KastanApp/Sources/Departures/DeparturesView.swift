@@ -127,8 +127,14 @@ struct DeparturesView: View {
                 selection: $model.stationSelection,
                 timetable: model.timetable,
                 scope: .stations,
-                client: client
-            )
+                client: client,
+                headerShortcutTitle: "Here",
+                showsHeaderShortcut: model.isLocatingStation || (showsSearchShortcuts && model.canFillCurrentLocation),
+                isPerformingHeaderShortcut: model.isLocatingStation,
+                isHeaderShortcutDisabled: !model.canFillCurrentLocation || model.isLocatingStation
+            ) {
+                Task { await model.fillCurrentLocation() }
+            }
             .frame(maxWidth: .infinity)
 
             searchControls

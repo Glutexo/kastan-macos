@@ -337,16 +337,22 @@ final class ResolvedDepartureSearchTransferStore {
 final class DeparturesViewModel: ObservableObject {
     @Published var station = "" {
         didSet {
+            if station != oldValue { cancelPendingLocation() }
             if let stationSelection, stationSelection.text != station {
                 self.stationSelection = nil
             }
         }
     }
     /// The provider-owned station or stop, retained only while its visible text is unchanged.
-    @Published var stationSelection: PlaceFieldSelection?
+    @Published var stationSelection: PlaceFieldSelection? {
+        didSet {
+            if stationSelection != oldValue { cancelPendingLocation() }
+        }
+    }
     @Published var timetable: TransitTimetable {
         didSet {
             guard timetable != oldValue else { return }
+            cancelPendingLocation()
             stationSelection = nil
             rememberTimetable(timetable)
         }
@@ -369,6 +375,8 @@ final class DeparturesViewModel: ObservableObject {
     @Published var errorMessage: String?
 
     let client: any TransitDataSource
+    private let currentLocationProvider: any CurrentLocationProviding
+    @Published private var pendingLocation: UUID?
     private let rememberTimetable: (TransitTimetable) -> Void
     private var resultPage: TransitDeparturePage?
     private(set) var submittedRequest: TransitDeparturesRequest?
@@ -379,9 +387,11 @@ final class DeparturesViewModel: ObservableObject {
         client: any TransitDataSource,
         initialSelection: DepartureSearchSelection? = nil,
         preferredTimetable: TransitTimetable? = nil,
+        currentLocationProvider: any CurrentLocationProviding = SystemCurrentLocationProvider(),
         rememberTimetable: @escaping (TransitTimetable) -> Void = { _ in }
     ) {
         self.client = client
+        self.currentLocationProvider = currentLocationProvider
         self.rememberTimetable = rememberTimetable
         timetable = AppTimetableDefaults.search(
             in: client.timetables,
@@ -400,7 +410,43 @@ final class DeparturesViewModel: ObservableObject {
 
     var canSearch: Bool {
         !station.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
-            !isSearching && !isLoadingEarlier && !isLoadingLater
+            !isLocatingStation && !isSearching && !isLoadingEarlier && !isLoadingLater
+    }
+
+    var canFillCurrentLocation: Bool {
+        client.descriptor.supports(.coordinatePlaceSelection)
+    }
+
+    var isLocatingStation: Bool { pendingLocation != nil }
+
+    /// Replaces the station only after the source accepts the coordinates for the active timetable.
+    @discardableResult
+    func fillCurrentLocation() async -> Bool {
+        guard canFillCurrentLocation, !isLocatingStation else { return false }
+        let requestID = UUID()
+        pendingLocation = requestID
+        errorMessage = nil
+        do {
+            let coordinate = try await currentLocationProvider.currentLocation()
+            guard pendingLocation == requestID else { return false }
+            let selection = try PlaceFieldSelection.currentLocation(coordinate, client: client, timetable: timetable)
+            pendingLocation = nil
+            station = selection.text
+            stationSelection = selection
+            return true
+        } catch {
+            guard pendingLocation == requestID else { return false }
+            pendingLocation = nil
+            errorMessage = CurrentLocationErrorPresentation.message(for: error)
+            return false
+        }
+    }
+
+    /// A later edit or transferred board takes precedence over an outstanding location request.
+    private func cancelPendingLocation() {
+        guard isLocatingStation else { return }
+        pendingLocation = nil
+        currentLocationProvider.cancelCurrentLocation()
     }
 
     var canLoadEarlier: Bool {
@@ -506,6 +552,7 @@ final class DeparturesViewModel: ObservableObject {
             return false
         }
 
+        cancelPendingLocation()
         timetable = selectedTimetable
         station = selection.station
         stationSelection = nil
@@ -527,6 +574,7 @@ final class DeparturesViewModel: ObservableObject {
 
     /// Presents a concrete departure lookup handed off by another search mode.
     func present(_ search: ResolvedDepartureSearch) {
+        cancelPendingLocation()
         timetable = search.request.timetable
         station = search.request.station
         stationSelection = nil
@@ -568,8 +616,14 @@ final class DeparturesViewModel: ObservableObject {
     }
 
     func search() async {
-        guard !isSearching, !isLoadingEarlier, !isLoadingLater else { return }
+        guard !isSearching, !isLoadingEarlier, !isLoadingLater, !isLocatingStation else { return }
         hasPendingInitialSelection = false
+        if canFillCurrentLocation, stationSelection == nil, PlaceFieldSelection.matchesCurrentLocation(station) {
+            guard await fillCurrentLocation() else {
+                if errorMessage != nil { revealSearchForm() }
+                return
+            }
+        }
         let station = station.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !station.isEmpty else {
             errorMessage = AppLocalization.string("Enter a station or stop.")
@@ -582,10 +636,11 @@ final class DeparturesViewModel: ObservableObject {
         resultPage = nil
         defer { isSearching = false }
 
+        let selectedStation = stationSelection?.text == station ? stationSelection?.placeSelection : nil
         let request = TransitDeparturesRequest(
             timetable: timetable,
-            station: station,
-            stationSelection: stationSelection?.text == station ? stationSelection?.placeSelection : nil,
+            station: selectedStation?.text ?? station,
+            stationSelection: selectedStation,
             serviceDate: TransitRequestFormatting.serviceDate(from: date),
             serviceTime: TransitRequestFormatting.serviceTime(from: time),
             isArrival: isArrival

@@ -38,6 +38,7 @@
 "Close Window" = "Zavřít okno";
 "Compose in Mail" = "Napsat v Mailu";
 "Could not build the IDOS URL." = "Adresu URL pro IDOS se nepodařilo sestavit.";
+"Current location" = "Současná poloha";
 "Currently no delay" = "Aktuálně bez zpoždění";
 "Estimated time %@" = "Odhadovaný čas %@";
 "Connection %lld" = "Spojení %lld";

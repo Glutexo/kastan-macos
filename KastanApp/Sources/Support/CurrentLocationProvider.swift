@@ -22,7 +22,7 @@ protocol CurrentLocationProviding {
     func cancelCurrentLocation()
 }
 
-/// Requests Core Location only for an explicit `Here` button action and stops after one result.
+/// Requests Core Location only when the user asks for their location and stops after one result.
 @MainActor
 final class SystemCurrentLocationProvider: NSObject, CurrentLocationProviding, @preconcurrency CLLocationManagerDelegate {
     private var manager: CLLocationManager?

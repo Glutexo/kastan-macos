@@ -1,3 +1,4 @@
+import AppKit
 import Kastan
 import SwiftUI
 
@@ -539,6 +540,67 @@ struct PlaceSuggestionButton: View {
     }
 }
 
+/// Adds Current location to the endpoint's native editing menu, alongside the standard paste commands.
+private struct CurrentLocationMenu: NSViewRepresentable {
+    let action: (() -> Void)?
+
+    func makeNSView(context: Context) -> Anchor {
+        let anchor = Anchor()
+        NotificationCenter.default.addObserver(
+            anchor,
+            selector: #selector(Anchor.menuDidBeginTracking(_:)),
+            name: NSMenu.didBeginTrackingNotification,
+            object: nil
+        )
+        return anchor
+    }
+
+    func updateNSView(_ anchor: Anchor, context: Context) {
+        anchor.action = action
+    }
+
+    /// The window shares one field editor. Only the endpoint underneath it owns this menu.
+    final class Anchor: NSView, NSMenuItemValidation {
+        var action: (() -> Void)?
+
+        @objc func menuDidBeginTracking(_ notification: Notification) {
+            guard let window, !isHiddenOrHasHiddenAncestor,
+                  let editor = window.firstResponder as? NSTextView, editor.isFieldEditor,
+                  let field = editor.delegate as? NSTextField,
+                  bounds.intersects(convert(field.bounds, from: field)),
+                  let menu = notification.object as? NSMenu, menu.supermenu == nil,
+                  menu.items.contains(where: { $0.action == #selector(NSText.paste(_:)) }),
+                  !menu.items.contains(where: { $0.action == #selector(selectCurrentLocation) })
+            else { return }
+
+            // A secondary click can open the menu before the window becomes key.
+            if let event = NSApp.currentEvent, [.rightMouseDown, .leftMouseDown].contains(event.type) {
+                guard event.window === window, bounds.contains(convert(event.locationInWindow, from: nil)) else { return }
+            } else if let keyWindow = NSApp.keyWindow, keyWindow !== window {
+                return
+            }
+
+            menu.insertItem(.separator(), at: 0)
+            let item = menu.insertItem(
+                withTitle: AppLocalization.string("Current location"),
+                action: #selector(selectCurrentLocation),
+                keyEquivalent: "",
+                at: 0
+            )
+            item.target = self
+            item.isEnabled = action != nil
+        }
+
+        func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+            action != nil
+        }
+
+        @objc private func selectCurrentLocation() {
+            action?()
+        }
+    }
+}
+
 /// Presents a native text field with IDOS suggestions directly below the current input.
 /// A title can be omitted when the field is embedded in a separately labeled row editor.
 struct PlaceAutocompleteField: View {
@@ -557,7 +619,7 @@ struct PlaceAutocompleteField: View {
     let showsHeaderShortcut: Bool
     let isPerformingHeaderShortcut: Bool
     let isHeaderShortcutDisabled: Bool
-    let headerShortcutAction: (() -> Void)?
+    let currentLocationAction: (() -> Void)?
     let focusRequest: Binding<Bool>?
 
     @StateObject private var model: PlaceSuggestionsModel
@@ -579,7 +641,7 @@ struct PlaceAutocompleteField: View {
         showsHeaderShortcut: Bool = false,
         isPerformingHeaderShortcut: Bool = false,
         isHeaderShortcutDisabled: Bool = false,
-        headerShortcutAction: (() -> Void)? = nil,
+        currentLocationAction: (() -> Void)? = nil,
         focusRequest: Binding<Bool>? = nil
     ) {
         self.title = title
@@ -595,7 +657,7 @@ struct PlaceAutocompleteField: View {
         self.showsHeaderShortcut = showsHeaderShortcut
         self.isPerformingHeaderShortcut = isPerformingHeaderShortcut
         self.isHeaderShortcutDisabled = isHeaderShortcutDisabled
-        self.headerShortcutAction = headerShortcutAction
+        self.currentLocationAction = currentLocationAction
         self.focusRequest = focusRequest
         _model = StateObject(wrappedValue: PlaceSuggestionsModel(client: client, scope: scope))
     }
@@ -607,6 +669,15 @@ struct PlaceAutocompleteField: View {
             TextField(prompt, text: $text)
                 .textFieldStyle(.roundedBorder)
                 .focused($isFocused)
+                .background {
+                    if let currentLocationAction {
+                        CurrentLocationMenu(action: isHeaderShortcutDisabled ? nil : {
+                            model.selectedSuggestion()
+                            isFocused = false
+                            currentLocationAction()
+                        })
+                    }
+                }
                 .task(id: focusRequest?.wrappedValue == true) {
                     guard focusRequest?.wrappedValue == true else { return }
                     await Task.yield()
@@ -709,14 +780,14 @@ struct PlaceAutocompleteField: View {
     @ViewBuilder
     private var fieldHeader: some View {
         if let title {
-            if let headerShortcutTitle, let headerShortcutAction {
+            if let headerShortcutTitle, let currentLocationAction {
                 SearchFieldHeader(
                     title: title,
                     shortcutTitle: headerShortcutTitle,
                     showsShortcut: showsHeaderShortcut,
                     isPerformingShortcut: isPerformingHeaderShortcut,
                     isShortcutDisabled: isHeaderShortcutDisabled,
-                    action: headerShortcutAction
+                    action: currentLocationAction
                 )
             } else {
                 Text(title)

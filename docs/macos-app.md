@@ -38,13 +38,13 @@ one ordinary provider is registered.
   Choosing a suggestion also preserves its exact IDOS identity, so a station is not broadened to a same-named
   municipality. The selected field marks that identity with a subdued localized type such as municipality,
   train, or bus, clipped to the input when space is limited; editing the field removes the marker and returns it
-  to a free-text search. When the active source advertises coordinate place selection, holding Option reveals compact
-  field shortcuts: Here beside From and To requests the Mac's current location only when clicked and asks that source
+  to a free-text search. In Connections, right-click From or To and choose **Current location**, or hold Option and
+  click **Here** beside the field. Both actions request the Mac's location for that field and ask the active source
   for its exact place object. IDOS maps it to My location. Typing the exact localized My location phrase into either
   field does the same when the search starts. Editing the endpoint that is waiting for a location cancels that lookup
   and lets the user search with the manually entered place. A lookup that receives no location result ends after
-  20 seconds. Sources without that capability keep the location actions disabled and
-  interpret the same words as ordinary free text. A single compact journey-time
+  20 seconds. The menu command is disabled during a lookup. Sources that cannot use coordinates disable location
+  actions and interpret the same words as ordinary free text. A single compact journey-time
   control replaces the separate date, time, and Departure/Arrival controls. It sits beneath a Date and time heading at
   the trailing edge of the timetable row and shows the selected mode followed by one space and either lowercase now or
   the localized date and time, with the weekday and month written in full. The full-width mode selector sits above the

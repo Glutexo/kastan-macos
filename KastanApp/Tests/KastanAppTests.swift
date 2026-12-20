@@ -8808,6 +8808,54 @@ final class KastanAppTests: XCTestCase {
         )
     }
 
+    func testCurrentLocationMenuTargetsOnlyTheEditedConnectionEndpoint() throws {
+        var requests: [ConnectionEndpoint] = []
+        func field(_ prompt: LocalizedStringKey, disabled: Bool = false, action: (() -> Void)? = nil) -> some View {
+            PlaceAutocompleteField(
+                prompt: prompt, text: .constant(""), timetable: .defaultTimetable,
+                scope: .places, client: MockIDOSClient(),
+                isHeaderShortcutDisabled: disabled, currentLocationAction: action
+            )
+        }
+        let host = NSHostingView(rootView: VStack {
+            field("Departure place") { requests.append(.from) }
+            field("Arrival place") { requests.append(.to) }
+            field("Via place")
+            field("Departure place", disabled: true) { XCTFail("Location is unavailable") }
+        })
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 320, height: 200),
+            styleMask: .titled, backing: .buffered, defer: false
+        )
+        window.contentView = host
+        window.makeKeyAndOrderFront(nil)
+        defer { window.orderOut(nil) }
+        host.layoutSubtreeIfNeeded()
+
+        let fields = host.allDescendantViews.compactMap { $0 as? NSTextField }.filter(\.isEditable)
+            .sorted { host.convert($0.bounds, from: $0).minY < host.convert($1.bounds, from: $1).minY }
+        XCTAssertEqual(fields.count, 4)
+        let title = AppLocalization.string("Current location")
+        for (index, field) in fields.enumerated() {
+            XCTAssertTrue(window.makeFirstResponder(field))
+            let menu = NSMenu()
+            let paste = menu.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "")
+            NotificationCenter.default.post(name: NSMenu.didBeginTrackingNotification, object: menu)
+            XCTAssertTrue(menu.items.contains(paste))
+            if index == 2 {
+                XCTAssertNil(menu.item(withTitle: title))
+                continue
+            }
+            let location = try XCTUnwrap(menu.item(withTitle: title))
+            XCTAssertEqual(location.isEnabled, index != 3)
+            if location.isEnabled {
+                XCTAssertEqual(requests.count, index)
+                menu.performActionForItem(at: menu.index(of: location))
+            }
+        }
+        XCTAssertEqual(requests, [.from, .to])
+    }
+
     func testCurrentLocationFillsEitherConnectionEndpointAndClearsItsOpaqueValueAcrossTimetables() async {
         let provider = StubCurrentLocationProvider(result: .success(CurrentLocationCoordinate(
             latitude: 49.197391,

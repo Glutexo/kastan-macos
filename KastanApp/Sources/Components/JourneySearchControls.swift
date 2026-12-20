@@ -766,13 +766,18 @@ struct JourneyDateTimeEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Picker(AppLocalization.string(modeLabel), selection: $isArrival) {
+            let modePicker = Picker(AppLocalization.string(modeLabel), selection: $isArrival) {
                 Text(AppLocalization.string(departureLabel)).tag(false)
                 Text(AppLocalization.string(arrivalLabel)).tag(true)
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .fixedSize(horizontal: true, vertical: false)
+
+            if #available(macOS 26.0, *) {
+                modePicker.buttonSizing(.flexible)
+            } else {
+                modePicker.frame(maxWidth: .infinity)
+            }
 
             Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 10) {
                 GridRow {

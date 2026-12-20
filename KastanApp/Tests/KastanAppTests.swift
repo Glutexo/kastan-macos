@@ -5597,6 +5597,8 @@ final class KastanAppTests: XCTestCase {
         XCTAssertFalse(buttonTitles.contains(AppLocalization.string("Done")))
 
         let mode = try XCTUnwrap(descendants.compactMap { $0 as? NSSegmentedControl }.first)
+        let contentWidth = hostingView.fittingSize.width - 2 * 16
+        XCTAssertEqual(mode.alignmentRect(forFrame: mode.frame).width, contentWidth, accuracy: 1)
         XCTAssertEqual(mode.segmentCount, 2)
         XCTAssertEqual(mode.label(forSegment: 0), AppLocalization.string("Departure"))
         XCTAssertEqual(mode.label(forSegment: 1), AppLocalization.string("Arrival"))

@@ -229,7 +229,7 @@ one ordinary provider is registered.
   stops use 🔔, wheelchair accessibility uses ♿, rail stations use 🚉, Metro transfers use 🚇, and traffic
   restrictions use 🚧. Hovering a symbol reveals the original IDOS note, VoiceOver reads that note, and unrecognized
   operational notes retain their complete text. The compact **Date** control edits the service day.
-  Right-click the heading or button and choose **Now** to select today. You can also hold Option to reveal **Now**
+  Right-click the heading or button and choose **Today**. You can also hold Option to reveal **Today**
   beside the heading or click the clock in the lower-right corner of the popover. All three actions preserve the
   **Whole week** setting, which remains visible in the closed control when enabled.
   In Station Timetables, dated service notes such as a connection that runs or does not run on listed dates, or

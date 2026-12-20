@@ -1803,7 +1803,12 @@ struct StationTimetableDateSearchControl: View {
     @State private var showsShortcut = SearchShortcutPresentation.isVisible(for: NSEvent.modifierFlags)
 
     var body: some View {
-        SearchDateField(title: "Date", showsShortcut: showsShortcut, selectNow: { date = .now }) {
+        SearchDateField(
+            title: "Date",
+            shortcutTitle: "Today",
+            showsShortcut: showsShortcut,
+            selectCurrent: { date = .now }
+        ) {
             StationTimetableDatePicker(date: $date, wholeWeek: $wholeWeek)
         }
         .background {
@@ -1985,7 +1990,7 @@ struct StationTimetableDateEditor: View {
                 Toggle("Whole week", isOn: $wholeWeek)
                     .fixedSize()
                 Spacer(minLength: 6)
-                SearchNowButton { date = .now }
+                SearchCurrentDateButton(title: "Today") { date = .now }
             }
         }
         .padding(16)

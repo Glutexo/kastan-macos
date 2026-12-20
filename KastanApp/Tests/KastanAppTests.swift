@@ -4623,7 +4623,7 @@ final class KastanAppTests: XCTestCase {
             showsCurrentDateAndTimeShortcut: false,
             usesCompactLayout: true
         ))
-        try checkNowMenuOnHeadingAndButton(host) { selectNow in
+        try checkDateMenuOnHeadingAndButton(host, title: "Now") { selectNow in
             model.date = serviceDate(2026, 8, 1)
             model.time = model.date
             XCTAssertFalse(model.usesCurrentDateAndTime)
@@ -4635,7 +4635,7 @@ final class KastanAppTests: XCTestCase {
         }
     }
 
-    func testStationTimetableNowMenuAndClockSelectTodayAndKeepWeekScope() throws {
+    func testStationTimetableTodayMenuAndClockSelectTodayAndKeepWeekScope() throws {
         let model = StationTimetablesViewModel(client: MockIDOSClient())
         let date = Binding(get: { model.date }, set: { model.date = $0 })
         let week = Binding(get: { model.wholeWeek }, set: { model.wholeWeek = $0 })
@@ -4652,19 +4652,20 @@ final class KastanAppTests: XCTestCase {
 
         for wholeWeek in [true, false] {
             model.wholeWeek = wholeWeek
-            func checkToday(_ selectNow: () -> Void) {
+            func checkToday(_ selectToday: () -> Void) {
                 model.date = .distantPast
-                selectNow()
+                selectToday()
                 XCTAssertTrue(Calendar.current.isDateInToday(model.date))
                 XCTAssertEqual(model.wholeWeek, wholeWeek)
             }
-            try checkNowMenuOnHeadingAndButton(field, check: checkToday)
+            try checkDateMenuOnHeadingAndButton(field, title: "Today", check: checkToday)
             checkToday { clock.performClick(nil) }
         }
     }
 
-    private func checkNowMenuOnHeadingAndButton<Content: View>(
+    private func checkDateMenuOnHeadingAndButton<Content: View>(
         _ host: NSHostingView<Content>,
+        title: String,
         check: (() -> Void) -> Void
     ) throws {
         let window = NSWindow(
@@ -4685,7 +4686,7 @@ final class KastanAppTests: XCTestCase {
             ))
             let menu = try XCTUnwrap(host.menu(for: event))
             menu.update()
-            let item = try XCTUnwrap(menu.item(withTitle: AppLocalization.string("Now")))
+            let item = try XCTUnwrap(menu.item(withTitle: AppLocalization.string(title)))
             check { menu.performActionForItem(at: menu.index(of: item)) }
         }
     }

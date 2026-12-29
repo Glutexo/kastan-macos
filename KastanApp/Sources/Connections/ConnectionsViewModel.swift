@@ -1473,7 +1473,7 @@ final class ConnectionsViewModel: ObservableObject {
         rememberedTransferValues.maximumTransfers = clampedValue
     }
 
-    func search() async {
+    func search(visibility: PlaceSuggestionVisibility = .defaultValue) async {
         guard !isSearching, !isLoadingEarlier, !isLoadingLater else { return }
         hasPendingInitialSelection = false
         let enteredDeparture = from.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1530,9 +1530,33 @@ final class ConnectionsViewModel: ObservableObject {
                 : nil
             return (place, selection)
         }
-        let requestedViaSelections = requestedViaEntries.isEmpty
-            ? nil
-            : requestedViaEntries.map(\.selection)
+        let selectedDeparture: TransitPlaceSelection?
+        let selectedArrival: TransitPlaceSelection?
+        let requestedViaSelections: [TransitPlaceSelection?]?
+        do {
+            selectedDeparture = try await visibility.resolve(
+                departure, existing: fromSelection?.text == departure ? fromSelection?.placeSelection : nil,
+                client: client, timetable: searchTimetable
+            )
+            selectedArrival = try await visibility.resolve(
+                arrival, existing: toSelection?.text == arrival ? toSelection?.placeSelection : nil,
+                client: client, timetable: searchTimetable
+            )
+            var resolvedVia: [TransitPlaceSelection?] = []
+            for entry in requestedViaEntries {
+                resolvedVia.append(try await visibility.resolve(
+                    entry.place, existing: entry.selection, client: client, timetable: searchTimetable
+                ))
+            }
+            requestedViaSelections = resolvedVia.isEmpty ? nil : resolvedVia
+        } catch {
+            connections = []
+            submittedRequest = nil
+            errorMessage = AppErrorPresentation.message(for: error)
+            revealSearchForm()
+            return
+        }
+        guard timetable == searchTimetable else { return }
         let requestedTransportModeFilter = supportsConnectionOption(.transportModeFilters)
             ? transportModeFilter
             : nil
@@ -1541,8 +1565,6 @@ final class ConnectionsViewModel: ObservableObject {
             : nil
         let requestsOnlyDirect = supportsOnlyDirect && onlyDirect
         let requestHasNoTransfers = requestsOnlyDirect || requestedMaximumTransfers == 0
-        let selectedDeparture = fromSelection?.text == departure ? fromSelection?.placeSelection : nil
-        let selectedArrival = toSelection?.text == arrival ? toSelection?.placeSelection : nil
         let request = TransitConnectionRequest(
             timetable: timetable,
             from: selectedDeparture?.text ?? departure,
@@ -1553,7 +1575,9 @@ final class ConnectionsViewModel: ObservableObject {
             serviceTime: TransitRequestFormatting.serviceTime(from: time),
             isArrival: isArrival,
             onlyDirect: requestsOnlyDirect,
-            via: requestedViaEntries.map(\.place),
+            via: zip(requestedViaEntries, requestedViaSelections ?? []).map { entry, selection in
+                selection?.text ?? entry.place
+            },
             viaSelections: requestedViaSelections,
             transportModeFilter: requestedTransportModeFilter,
             carrierFilter: supportsConnectionOption(.carrierFilter) ? nameFilter(for: .carriers) : nil,

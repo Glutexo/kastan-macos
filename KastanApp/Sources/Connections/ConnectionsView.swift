@@ -321,6 +321,7 @@ enum JourneyOptionRowLayout {
 /// Combines a compact macOS search workspace with expandable journey results.
 struct ConnectionsView: View {
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.placeSuggestionVisibility) private var placeSuggestionVisibility
     @ObservedObject var model: ConnectionsViewModel
     let client: any TransitDataSource
     let showsConnectionBadges: Bool
@@ -750,7 +751,7 @@ struct ConnectionsView: View {
         withAnimation(.easeInOut(duration: 0.18)) {
             model.collapseSearchForm()
         }
-        Task { await model.search() }
+        Task { await model.search(visibility: placeSuggestionVisibility) }
     }
 
     private func editSearch() {

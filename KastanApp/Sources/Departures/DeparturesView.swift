@@ -5,6 +5,7 @@ import SwiftUI
 /// Presents a compact macOS station-board search workspace and its returned services.
 struct DeparturesView: View {
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.placeSuggestionVisibility) private var placeSuggestionVisibility
     @ObservedObject var model: DeparturesViewModel
     let client: any TransitDataSource
     let showsItemDetails: Bool
@@ -248,7 +249,7 @@ struct DeparturesView: View {
         withAnimation(.easeInOut(duration: 0.18)) {
             model.collapseSearchForm()
         }
-        Task { await model.search() }
+        Task { await model.search(visibility: placeSuggestionVisibility) }
     }
 
     private func editSearch() {

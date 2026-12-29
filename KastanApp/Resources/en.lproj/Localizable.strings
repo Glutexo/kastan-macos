@@ -389,3 +389,14 @@
 "Replacement tram" = "replacement tram";
 "Regional night bus" = "regional night bus";
 "Demand-responsive transport" = "demand-responsive transport";
+
+"Place type filter" = "Place type filter";
+"All types" = "All types";
+"Only selected types" = "Only selected types";
+"Exclude selected types" = "Exclude selected types";
+"Railway stations" = "Railway stations";
+"Accessible entrances" = "Accessible entrances";
+"access for disabled" = "access for disabled";
+"No matching place types" = "No matching place types";
+"No place matching the selected types: %@." = "No place matching the selected types: %@.";
+"Select a matching place from the suggestions for %@." = "Select a matching place from the suggestions for %@.";

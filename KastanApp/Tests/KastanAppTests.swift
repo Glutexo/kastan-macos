@@ -429,20 +429,45 @@ final class KastanAppTests: XCTestCase {
         defer { defaults.removePersistentDomain(forName: suiteName) }
         let modeKey = PlaceSuggestionVisibilityPreference.modeStorageKey
         let maskKey = PlaceSuggestionVisibilityPreference.selectedTypesStorageKey
-        PlaceSuggestionVisibilityPreference.migrateLegacyValues(defaults: defaults)
-        XCTAssertEqual(defaults.string(forKey: modeKey), PlaceSuggestionFilterMode.all.rawValue)
-        XCTAssertEqual(defaults.integer(forKey: maskKey), 0)
-        defaults.removeObject(forKey: modeKey)
+        defaults.register(defaults: [modeKey: PlaceSuggestionFilterMode.all.rawValue, maskKey: 0])
         defaults.set(false, forKey: "showsMunicipalitySuggestions")
         defaults.set(false, forKey: "showsAddressSuggestions")
-        PlaceSuggestionVisibilityPreference.migrateLegacyValues(defaults: defaults)
-        XCTAssertEqual(defaults.string(forKey: modeKey), PlaceSuggestionFilterMode.exclude.rawValue)
-        XCTAssertEqual(defaults.integer(forKey: maskKey), IDOSPlaceType.municipality.bit | IDOSPlaceType.address.bit)
+        defaults.set(true, forKey: "showsBoroughSuggestions")
+
+        // The registration domain supplies a value even though the new preference is not saved.
+        XCTAssertEqual(defaults.string(forKey: modeKey), PlaceSuggestionFilterMode.all.rawValue)
+        XCTAssertNil(defaults.persistentDomain(forName: suiteName)?[modeKey])
+        PlaceSuggestionVisibilityPreference.migrateLegacyValues(defaults: defaults, domainName: suiteName)
+        let mode = AppStorage(wrappedValue: PlaceSuggestionFilterMode.all, modeKey, store: defaults)
+        let mask = AppStorage(wrappedValue: 0, maskKey, store: defaults)
+        XCTAssertEqual(mode.wrappedValue, .exclude)
+        XCTAssertEqual(mask.wrappedValue, IDOSPlaceType.municipality.bit | IDOSPlaceType.address.bit)
+
+        // Even explicitly choosing the default mode must take precedence over the old exclusions.
+        defaults.set(PlaceSuggestionFilterMode.all.rawValue, forKey: modeKey)
+        defaults.set(0, forKey: maskKey)
+        PlaceSuggestionVisibilityPreference.migrateLegacyValues(defaults: defaults, domainName: suiteName)
+        XCTAssertEqual(defaults.string(forKey: modeKey), PlaceSuggestionFilterMode.all.rawValue)
+        XCTAssertEqual(defaults.integer(forKey: maskKey), 0)
+
         defaults.set(PlaceSuggestionFilterMode.only.rawValue, forKey: modeKey)
         defaults.set(IDOSPlaceType.station.bit, forKey: maskKey)
-        PlaceSuggestionVisibilityPreference.migrateLegacyValues(defaults: defaults)
+        PlaceSuggestionVisibilityPreference.migrateLegacyValues(defaults: defaults, domainName: suiteName)
         XCTAssertEqual(defaults.string(forKey: modeKey), PlaceSuggestionFilterMode.only.rawValue)
         XCTAssertEqual(defaults.integer(forKey: maskKey), IDOSPlaceType.station.bit)
+    }
+
+    func testPlaceTypeFilterMigrationDefaultsToAllTypesWithoutLegacyExclusions() throws {
+        let suiteName = "KastanAppTests.PlaceTypeFilter.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let modeKey = PlaceSuggestionVisibilityPreference.modeStorageKey
+        let maskKey = PlaceSuggestionVisibilityPreference.selectedTypesStorageKey
+        defaults.register(defaults: [modeKey: PlaceSuggestionFilterMode.all.rawValue, maskKey: 0])
+        PlaceSuggestionVisibilityPreference.migrateLegacyValues(defaults: defaults, domainName: suiteName)
+        XCTAssertEqual(defaults.persistentDomain(forName: suiteName)?[modeKey] as? String,
+                       PlaceSuggestionFilterMode.all.rawValue)
+        XCTAssertEqual(defaults.integer(forKey: maskKey), 0)
     }
 
     func testSymbolTextPreferenceMigratesEitherLegacyChoiceWithoutOverwritingTheNewValue() throws {

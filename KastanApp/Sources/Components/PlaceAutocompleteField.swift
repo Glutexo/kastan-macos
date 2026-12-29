@@ -257,15 +257,20 @@ enum PlaceSuggestionVisibilityPreference {
     static let modeStorageKey = "placeSuggestionFilterMode"
     static let selectedTypesStorageKey = "placeSuggestionSelectedTypes"
 
-    static func migrateLegacyValues(defaults: UserDefaults = .standard) {
-        guard defaults.object(forKey: modeStorageKey) == nil else { return }
+    static func migrateLegacyValues(
+        defaults: UserDefaults = .standard,
+        domainName: String = Bundle.main.bundleIdentifier ?? ProcessInfo.processInfo.processName
+    ) {
+        // Registered AppStorage defaults are not saved user preferences.
+        let persisted = defaults.persistentDomain(forName: domainName) ?? [:]
+        guard persisted[modeStorageKey] == nil else { return }
         let legacy: [(String, IDOSPlaceType)] = [
             ("showsAddressSuggestions", .address),
             ("showsBoroughSuggestions", .borough),
             ("showsMunicipalitySuggestions", .municipality),
         ]
         let mask = legacy.reduce(0) { mask, pair in
-            defaults.object(forKey: pair.0) as? Bool == false ? mask | pair.1.bit : mask
+            persisted[pair.0] as? Bool == false ? mask | pair.1.bit : mask
         }
         defaults.set(mask, forKey: selectedTypesStorageKey)
         defaults.set((mask == 0 ? PlaceSuggestionFilterMode.all : .exclude).rawValue, forKey: modeStorageKey)

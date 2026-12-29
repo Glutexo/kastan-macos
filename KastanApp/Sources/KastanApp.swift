@@ -1739,10 +1739,8 @@ struct KastanApp: App {
     private var showsAlternatingRowBackgrounds = AlternatingRowBackgroundPreference.defaultValue
     @AppStorage(SymbolTextPreference.storageKey)
     private var showsSymbolsAsText = SymbolTextPreference.defaultValue
-    @AppStorage(PlaceSuggestionVisibilityPreference.modeStorageKey)
-    private var placeFilterMode = PlaceSuggestionFilterMode.all
-    @AppStorage(PlaceSuggestionVisibilityPreference.selectedTypesStorageKey)
-    private var selectedPlaceTypesMask = 0
+    @AppStorage private var placeFilterMode: PlaceSuggestionFilterMode
+    @AppStorage private var selectedPlaceTypesMask: Int
     /// Registers concrete providers once and routes restorable results back to the source that issued them.
     private let dataSources = TransitDataSourceRegistry.builtIn
     @StateObject private var lastClosedDataSource = LastClosedMainWindowDataSource()
@@ -1751,6 +1749,15 @@ struct KastanApp: App {
     init() {
         SymbolTextPreference.migrateLegacyValues()
         PlaceSuggestionVisibilityPreference.migrateLegacyValues()
+        // Initialize both bindings from the migrated preferences, not their fallback values.
+        _placeFilterMode = AppStorage(
+            wrappedValue: PlaceSuggestionFilterMode.all,
+            PlaceSuggestionVisibilityPreference.modeStorageKey
+        )
+        _selectedPlaceTypesMask = AppStorage(
+            wrappedValue: 0,
+            PlaceSuggestionVisibilityPreference.selectedTypesStorageKey
+        )
         ApplicationMainMenu.shared.install(
             mockDataSourceDisplayName: dataSources.explicitDataSourceDescriptors
                 .first { $0.id == .mock }?

@@ -37,11 +37,13 @@ one ordinary provider is registered.
   descriptions, not its transport-mode labels. For example, a stop served by trains is still a stop.
   The filter applies before the visible autocomplete limit in connection and departure/arrival station fields,
   including Via. In a restricted mode, submitting an unselected name resolves it against the filtered catalog
-  before requesting a journey or board. Choose a suggestion explicitly if several places match; if no
-  allowed place matches, the app asks you to revise the input rather than searching an excluded place.
-  Exact selections and current locations retain their identity; other providers and station-timetable line
-  and direction catalogs are unaffected. Previously hidden addresses, boroughs, or municipalities migrate
-  to the corresponding exclusions.
+  before requesting a journey or board. The same filter applies to name-based queries transferred from
+  another search mode, including those opened in another window or tab. Choose a suggestion explicitly
+  if several places match; if no allowed place matches, the app asks you to revise the input rather than
+  searching an excluded place.
+  Exact selections, current locations and already resolved departure boards retain their identity;
+  other providers and station-timetable line and direction catalogs are unaffected. Previously hidden
+  addresses, boroughs, or municipalities migrate to the corresponding exclusions.
   Choosing a suggestion also preserves its exact IDOS identity, so a station is not broadened to a same-named
   municipality. The selected field marks that identity with a subdued localized type such as municipality,
   train, or bus, clipped to the input when space is limited; editing the field removes the marker and returns it

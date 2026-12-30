@@ -594,10 +594,10 @@ final class DeparturesViewModel: ObservableObject {
     }
 
     /// Starts a complete query carried by a connection result exactly once.
-    func loadInitialSelectionIfNeeded() async {
+    func loadInitialSelectionIfNeeded(visibility: PlaceSuggestionVisibility) async {
         guard hasPendingInitialSelection else { return }
         hasPendingInitialSelection = false
-        await search()
+        await search(visibility: visibility)
     }
 
     /// Indicates whether a complete transferred query is still waiting for its one automatic search.

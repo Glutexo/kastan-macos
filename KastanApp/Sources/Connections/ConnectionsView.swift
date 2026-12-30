@@ -418,7 +418,7 @@ struct ConnectionsView: View {
             model.refreshCurrentDateAndTime()
         }
         .task {
-            await model.loadInitialSelectionIfNeeded()
+            await model.loadInitialSelectionIfNeeded(visibility: placeSuggestionVisibility)
         }
         .task(id: model.timetable) {
             await model.loadConnectionSearchOptions()

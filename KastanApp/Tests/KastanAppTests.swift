@@ -9013,6 +9013,98 @@ final class KastanAppTests: XCTestCase {
         XCTAssertEqual(request?.toSelection, TransitPlaceSelection(suggestion: arrival))
     }
 
+    func testTransferredStationBoardSearchUsesActivePlaceFilter() async throws {
+        let client = MockIDOSClient()
+        let station = IDOSSuggestion(text: "Frýdek-Místek", description: "station, trains", value: "100003", value2: "10357")
+        let stop = IDOSSuggestion(text: "Frýdek-Místek", description: "stop, buses", value: "100004", value2: "999")
+        await client.configureSuggestions([stop, station])
+        let filter = PlaceSuggestionVisibility(mode: .only, selectedTypes: [.station])
+
+        for isArrival in [false, true] {
+            let workspace = AppDataSourceWorkspace(
+                client: client,
+                initialDepartureSelection: DepartureSearchSelection(
+                    timetable: .defaultTimetable,
+                    station: "Frýdek-Místek",
+                    serviceDate: TransitDate(year: 2026, month: 9, day: 13),
+                    serviceTime: TransitTime(hour: 17, minute: 30),
+                    isArrival: isArrival
+                )
+            )
+            let model = workspace.departuresModel
+            XCTAssertTrue(model.startsWithInitialSelection)
+            await model.loadInitialSelectionIfNeeded(visibility: filter)
+            let request = await client.lastDeparturesRequest
+            XCTAssertEqual(request?.stationSelection, TransitPlaceSelection(suggestion: station))
+            XCTAssertEqual(request?.isArrival, isArrival)
+            XCTAssertFalse(model.startsWithInitialSelection)
+
+            let count = await client.departureRequests.count
+            await model.loadInitialSelectionIfNeeded(visibility: .defaultValue)
+            let finalCount = await client.departureRequests.count
+            XCTAssertEqual(count, finalCount)
+        }
+    }
+
+    func testTransferredConnectionSearchUsesActivePlaceFilter() async throws {
+        let client = MockIDOSClient()
+        let departure = IDOSSuggestion(text: "Frýdek-Místek", description: "station, trains", value: "100003", value2: "10357")
+        let arrival = IDOSSuggestion(text: "Ostrava", description: "station, trains", value: "100003", value2: "123")
+        let municipality = IDOSSuggestion(text: "Frýdek-Místek", description: "municipality", value: "100004", value2: "999")
+        await client.configureSuggestions([municipality, departure, arrival])
+        let selection = ConnectionSearchSelection(
+            timetable: .defaultTimetable,
+            from: "Frýdek-Místek",
+            to: "Ostrava",
+            serviceDate: TransitDate(year: 2026, month: 9, day: 13),
+            serviceTime: TransitTime(hour: 17, minute: 30)
+        )
+        let workspace = AppDataSourceWorkspace(client: client, initialConnectionSelection: selection)
+        let model = workspace.connectionsModel
+        XCTAssertTrue(model.startsWithInitialSelection)
+        await model.loadInitialSelectionIfNeeded(
+            visibility: PlaceSuggestionVisibility(mode: .only, selectedTypes: [.station])
+        )
+        let request = await client.lastConnectionRequest
+        XCTAssertEqual(request?.fromSelection, TransitPlaceSelection(suggestion: departure))
+        XCTAssertEqual(request?.toSelection, TransitPlaceSelection(suggestion: arrival))
+        XCTAssertFalse(model.startsWithInitialSelection)
+        XCTAssertNil(model.errorMessage)
+    }
+
+    func testTransferredSearchesDoNotSubmitExcludedNames() async throws {
+        let client = MockIDOSClient()
+        let municipality = IDOSSuggestion(text: "Frýdek-Místek", description: "municipality", value: "100004", value2: "999")
+        await client.configureSuggestions([municipality])
+        let filter = PlaceSuggestionVisibility(mode: .only, selectedTypes: [.station])
+        let date = TransitDate(year: 2026, month: 9, day: 13)
+        let time = TransitTime(hour: 17, minute: 30)
+        let connections = AppDataSourceWorkspace(
+            client: client,
+            initialConnectionSelection: ConnectionSearchSelection(
+                timetable: .defaultTimetable, from: "Frýdek-Místek", to: "Ostrava",
+                serviceDate: date, serviceTime: time
+            )
+        ).connectionsModel
+        let departures = AppDataSourceWorkspace(
+            client: client,
+            initialDepartureSelection: DepartureSearchSelection(
+                timetable: .defaultTimetable, station: "Frýdek-Místek", serviceDate: date, serviceTime: time
+            )
+        ).departuresModel
+
+        await connections.loadInitialSelectionIfNeeded(visibility: filter)
+        await departures.loadInitialSelectionIfNeeded(visibility: filter)
+        let connectionRequest = await client.lastConnectionRequest
+        let departureRequest = await client.lastDeparturesRequest
+        XCTAssertNil(connectionRequest)
+        XCTAssertNil(departureRequest)
+        XCTAssertNotNil(connections.errorMessage)
+        XCTAssertNotNil(departures.errorMessage)
+        XCTAssertFalse(connections.isSearchFormCollapsed)
+        XCTAssertFalse(departures.isSearchFormCollapsed)
+    }
+
     func testFilteredLookupDoesNotFallBackToExcludedOrAmbiguousNames() async throws {
         let client = MockIDOSClient()
         let filter = PlaceSuggestionVisibility(mode: .only, selectedTypes: [.station])
@@ -13064,7 +13156,7 @@ final class KastanAppTests: XCTestCase {
         XCTAssertTrue(independentWorkspace.departuresModel.startsWithInitialSelection)
         XCTAssertTrue(independentWorkspace.departuresModel.isSearchFormCollapsed)
 
-        await independentWorkspace.departuresModel.loadInitialSelectionIfNeeded()
+        await independentWorkspace.departuresModel.loadInitialSelectionIfNeeded(visibility: .defaultValue)
 
         let capturedRequest = await client.lastDeparturesRequest
         let request = try XCTUnwrap(capturedRequest)
@@ -13082,7 +13174,7 @@ final class KastanAppTests: XCTestCase {
             initialDepartureSelection: serviceArrivalSelection
         )
         XCTAssertTrue(arrivalWorkspace.departuresModel.isArrival)
-        await arrivalWorkspace.departuresModel.loadInitialSelectionIfNeeded()
+        await arrivalWorkspace.departuresModel.loadInitialSelectionIfNeeded(visibility: .defaultValue)
 
         let capturedArrivalRequest = await client.lastDeparturesRequest
         let arrivalRequest = try XCTUnwrap(capturedArrivalRequest)
@@ -13404,7 +13496,7 @@ final class KastanAppTests: XCTestCase {
         XCTAssertTrue(independentWorkspace.connectionsModel.startsWithInitialSelection)
         XCTAssertTrue(independentWorkspace.connectionsModel.isSearchFormCollapsed)
 
-        await independentWorkspace.connectionsModel.loadInitialSelectionIfNeeded()
+        await independentWorkspace.connectionsModel.loadInitialSelectionIfNeeded(visibility: .defaultValue)
 
         let request = await client.lastConnectionRequest
         XCTAssertEqual(request?.timetable.identifier, "pid")

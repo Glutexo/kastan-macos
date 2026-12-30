@@ -78,7 +78,7 @@ struct DeparturesView: View {
         }
         .focusedSceneValue(\.searchEditCommandContext, searchEditCommandContext)
         .task {
-            await model.loadInitialSelectionIfNeeded()
+            await model.loadInitialSelectionIfNeeded(visibility: placeSuggestionVisibility)
         }
         .navigationTitle(
             MainWindowTitlePresentation.departures(

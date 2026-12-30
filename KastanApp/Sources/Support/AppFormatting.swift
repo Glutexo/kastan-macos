@@ -271,12 +271,16 @@ struct SearchSummaryPresentation: Equatable {
 
 /// Selects the provider text variant that matches the app's current system language.
 enum AppLanguagePreference {
-    private static let countryCodeByEnglishName: [String: String] = {
-        let english = Locale(identifier: "en_US")
-        var result = ["great britain": "GB", "czech republic": "CZ"]
-        for region in Locale.Region.isoRegions {
-            if let name = english.localizedString(forRegionCode: region.identifier) {
-                result[normalizedCountryName(name)] = region.identifier
+    private static let countryCodeByName: [String: String] = {
+        var result = [
+            "great britain": "GB", "czech republic": "CZ",
+            normalizedCountryName("Velká Británie"): "GB", normalizedCountryName("Česká republika"): "CZ"
+        ]
+        for locale in [Locale(identifier: "en_US"), Locale(identifier: "cs_CZ")] {
+            for region in Locale.Region.isoRegions {
+                if let name = locale.localizedString(forRegionCode: region.identifier) {
+                    result[normalizedCountryName(name)] = region.identifier
+                }
             }
         }
         return result
@@ -289,9 +293,9 @@ enum AppLanguagePreference {
     /// Retains the earlier app-internal name used by deterministic compatibility tests.
     static var idosLanguage: TransitLanguage { transitLanguage }
 
-    /// Localizes an English country name returned in IDOS metadata through its ISO region code.
-    static func localizedCountryName(fromEnglishName name: String, language: TransitLanguage) -> String? {
-        guard let regionCode = countryCodeByEnglishName[normalizedCountryName(name)] else {
+    /// Localizes a Czech or English country name returned in IDOS metadata through its ISO region code.
+    static func localizedCountryName(fromProviderName name: String, language: TransitLanguage) -> String? {
+        guard let regionCode = countryCodeByName[normalizedCountryName(name)] else {
             return nil
         }
         let locale = switch language {

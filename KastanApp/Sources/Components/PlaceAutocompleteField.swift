@@ -375,11 +375,31 @@ enum PlaceSuggestionKind: Equatable {
     case accessibleEntrance
     case place
 
+    /// Match the same IDOS place type and transport labels for the icon and the visible description.
+    static func metadataKey(_ value: String) -> String {
+        let normalized = value.lowercased()
+        if let position = normalized.range(of: " (") {
+            return metadataKey(String(normalized[..<position.lowerBound])) + normalized[position.lowerBound...]
+        }
+        return switch normalized {
+        case "stanice": "station"
+        case "zastávka": "stop"
+        case "vlaky": "trains"
+        case "autobusy": "buses"
+        case "obec": "municipality"
+        case "část obce", "městská část": "borough"
+        case "adresa": "address"
+        case "bezbariérový vstup": "access for disabled"
+        case "mhd": "pt"
+        default: normalized
+        }
+    }
+
     init(description: String?) {
         let description = description ?? ""
         let metadata = description
             .split(separator: ",")
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+            .map { Self.metadataKey($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
 
         if metadata.contains("municipality") || metadata.contains("city") {
             self = .municipality
@@ -387,7 +407,7 @@ enum PlaceSuggestionKind: Equatable {
             self = .borough
         } else if metadata.contains("address") {
             self = .address
-        } else if metadata.contains("access for disabled") || metadata.contains("bezbariérový vstup") {
+        } else if metadata.contains("access for disabled") {
             self = .accessibleEntrance
         } else if metadata.contains("trains") || description.localizedCaseInsensitiveContains("railway") {
             self = .train
@@ -526,7 +546,7 @@ struct PlaceFieldSelection: Equatable {
         let name = placeSelection.text
         guard placeSelection.dataSourceID == .idos, let separator = name.range(of: "; ", options: .backwards),
               let country = AppLanguagePreference.localizedCountryName(
-                fromEnglishName: String(name[separator.upperBound...]), language: language
+                fromProviderName: String(name[separator.upperBound...]), language: language
               ) else { return name }
         return name[..<separator.upperBound] + country
     }
@@ -625,7 +645,7 @@ struct PlaceSuggestionPresentation: Equatable {
         countryLanguage: TransitLanguage
     ) -> String {
         let trimmed = component.trimmingCharacters(in: .whitespacesAndNewlines)
-        let value = trimmed.lowercased()
+        let value = PlaceSuggestionKind.metadataKey(trimmed)
 
         switch value {
         case "station":
@@ -642,22 +662,22 @@ struct PlaceSuggestionPresentation: Equatable {
             return AppLocalization.string("borough")
         case "address":
             return AppLocalization.string("address")
-        case "access for disabled", "bezbariérový vstup":
+        case "access for disabled":
             return AppLocalization.string("access for disabled")
         case "pt", "urban public transport":
             return AppLocalization.string("public transport")
         default:
-            if value.hasPrefix("district ") {
-                return AppLocalization.string("district %@", String(trimmed.dropFirst("district ".count)))
+            if let prefix = ["district ", "okres "].first(where: { value.hasPrefix($0) }) {
+                return AppLocalization.string("district %@", String(trimmed.dropFirst(prefix.count)))
             }
             if value.hasPrefix("stop (") {
-                return "\(AppLocalization.string("stop"))\(trimmed.dropFirst("stop".count))"
+                return AppLocalization.string("stop") + trimmed.drop(while: { $0 != " " })
             }
             if value.hasPrefix("station (") {
-                return "\(AppLocalization.string("station"))\(trimmed.dropFirst("station".count))"
+                return AppLocalization.string("station") + trimmed.drop(while: { $0 != " " })
             }
             if let country = AppLanguagePreference.localizedCountryName(
-                fromEnglishName: trimmed,
+                fromProviderName: trimmed,
                 language: countryLanguage
             ) {
                 return country

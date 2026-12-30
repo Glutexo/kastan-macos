@@ -2839,15 +2839,15 @@ final class KastanAppTests: XCTestCase {
 
     func testEnglishCountryNamesFollowTheAppLanguage() {
         XCTAssertEqual(
-            AppLanguagePreference.localizedCountryName(fromEnglishName: "Romania", language: .czech),
+            AppLanguagePreference.localizedCountryName(fromProviderName: "Romania", language: .czech),
             "Rumunsko"
         )
         XCTAssertEqual(
-            AppLanguagePreference.localizedCountryName(fromEnglishName: "Romania", language: .english),
+            AppLanguagePreference.localizedCountryName(fromProviderName: "Romania", language: .english),
             "Romania"
         )
         XCTAssertNil(
-            AppLanguagePreference.localizedCountryName(fromEnglishName: "okres Vsetín", language: .czech)
+            AppLanguagePreference.localizedCountryName(fromProviderName: "okres Vsetín", language: .czech)
         )
     }
 
@@ -9651,7 +9651,13 @@ final class KastanAppTests: XCTestCase {
         )))
         XCTAssertEqual(selection.displayName(language: .czech), "Wien; Rakousko")
         XCTAssertEqual(selection.placeSelection.text, "Wien; Austria")
-        XCTAssertEqual(AppLanguagePreference.localizedCountryName(fromEnglishName: "Great Britain", language: .czech), "Spojené království")
+        XCTAssertEqual(AppLanguagePreference.localizedCountryName(fromProviderName: "Great Britain", language: .czech), "Spojené království")
+        let stop = PlaceSuggestionPresentation(
+            suggestion: TransitSuggestion(text: "Wien", description: "zastávka (U1), autobusy, Rakousko"),
+            countryLanguage: .english
+        )
+        XCTAssertEqual(stop.kind, .bus)
+        XCTAssertEqual(stop.detail, "\(AppLocalization.string("stop")) (U1) · \(AppLocalization.string("buses")) · Austria")
         let entrance = PlaceSuggestionPresentation(suggestion: TransitSuggestion(text: "Praha", description: "access for disabled"))
         XCTAssertEqual(entrance.kind, .accessibleEntrance)
         XCTAssertEqual(entrance.detail, AppLocalization.string("access for disabled"))

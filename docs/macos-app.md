@@ -30,7 +30,7 @@ one ordinary provider is registered.
 ## Features
 
 - Connection searches with full-row selectable place suggestions whose icons distinguish municipalities from
-  stations and stops. Suggestion metadata, including foreign country names, follows the app language.
+  stations and stops. Suggestion metadata and country names in selected places follow the app language.
   In **Settings → Suggestions** or **View → Place suggestions**, choose **All types** (default),
   **Only selected types**, or **Exclude selected types**. Select addresses, boroughs, municipalities,
   railway stations, stops, or accessible entrances independently. The six types follow IDOS's place
@@ -236,7 +236,7 @@ one ordinary provider is registered.
   marker. Expanded stop-note text shares the leading edge of the stop name and optional metadata. Common stop
   properties appear directly after the stop name as semantic emoji: request
   stops use 🔔, wheelchair accessibility uses ♿, rail stations use 🚉, Metro transfers use 🚇, and traffic
-  restrictions use 🚧. Hovering a symbol reveals the original IDOS note, VoiceOver reads that note, and unrecognized
+  restrictions use 🚧. Hovering a symbol or using VoiceOver reveals the localized note. Unrecognized
   operational notes retain their complete text. The compact **Date** control edits the service day.
   The closed button shows **Today** for the current local day and the full date for any other day.
   At midnight the label updates while the selected service day stays the same.
@@ -400,7 +400,8 @@ one ordinary provider is registered.
   In result rows with Show item details off, nonzero offsets appear beside the service name, for example
   `+23 m` for a delay or `−3 m` for an early service. Hovering the value and VoiceOver reveal the full localized
   status. With Show item details on, a full badge shows the localized status, including when the service is currently
-  on time. The badge, compact offset and estimated times share a color. Green covers on-time services, early
+  on time. A neutral “Delay is not expected” badge indicates a forecast and leaves the scheduled times unchanged.
+  For live reports the badge, compact offset and estimated times share a color. Green covers on-time services, early
   running and delays up to five minutes. Delays of 6–15 minutes are yellow, 16–30 minutes orange and longer
   delays red. A nonzero offset also adds a smaller estimate next to each scheduled departure or arrival time
   for that service. Connection summaries use the offset of the service at each endpoint, and the time range stays
@@ -431,12 +432,16 @@ one ordinary provider is registered.
   Clicking or Force Clicking a result's restriction notice opens the service detail scrolled to Traffic restrictions
   when the provider supplies that section.
   Service symbols use semantic emoji by default and expose the complete wording to VoiceOver and on hover.
+  Kaštan translates familiar IDOS messages between Czech and English in service and stop notes, timetable
+  legends, position reports and shared text. This includes accessibility, reservations, accepted tickets and
+  transfers. Weekdays and common network errors also follow the app language. Names, links and unrecognized
+  notices retain their original content. Symbol selection and service calendars use the original IDOS data.
   Option-clicking an emoji opens a selectable popover with the exact phrase, regular-expression, or structural
   classifier rule that matched the IDOS wording. The popover neither repeats that wording nor substitutes the
   resulting category name or emoji for the rule. Low-floor vehicle
   notices use ♿, the same marker as other accessibility wording, instead of the generic ℹ️ marker. The global, persistent Replace symbols with text
   setting replaces those service symbols and recognized
-  stop-note emoji with the complete wording supplied by IDOS; the setting is off initially. It applies equally to
+  stop-note emoji with localized descriptions. The setting is off initially. It applies equally to
   connection results, station boards, station timetables, complete result windows, and Force Click previews. Station
   timetables, complete service windows, and previews continue to show tariff zones, platforms, tracks, and distances
   beside concrete stops. With item details enabled and symbols retained, zones and stop positions move directly after
@@ -444,7 +449,7 @@ one ordinary provider is registered.
   to localized wording such
   as two individually listed zones or `platform 2, track 3`. Replacing symbols with text instead keeps that expanded
   wording below the stop name, while distances remain below it in either form. Hovering a
-  compact stop-note emoji shows the original IDOS note. Option-clicking that emoji opens a selectable popover with
+  compact stop-note emoji shows the localized note. Option-clicking that emoji opens a selectable popover with
   only the exact phrase-matching rule that selected the emoji, without repeating the note.
   Complete-route markers remain centered beside each stop title whether optional metadata is visible or hidden.
   Stop-note meaning remains visible independently of the item-details choice and the selected symbol-or-text form.
@@ -513,7 +518,7 @@ one ordinary provider is registered.
   applies.
 - A service window or Force Click preview shows the replacement bus notice above the route when IDOS supplies it.
   A bus symbol also marks each stop that IDOS explicitly labels as served by the replacement bus. The notice and stop
-  symbols expose their original wording on hover, and Replace symbols with text displays that wording directly.
+  symbols expose their localized wording on hover, and Replace symbols with text displays that wording directly.
 - Complete service information starts collapsed in a disclosure card below the route, styled like Fare. Expanding it
   reveals selectable text whose visibly separated rows use semantic emoji for replacement buses,
   onboard amenities, sleeping and couchette cars, through coaches, on-route train-designation changes,

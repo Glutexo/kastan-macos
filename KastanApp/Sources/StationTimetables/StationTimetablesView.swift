@@ -616,7 +616,7 @@ struct StationTimetablesView: View {
                         }
 
                         if !notePresentation.textNotes.isEmpty {
-                            NoteText(notePresentation.textNotes.joined(separator: " · "))
+                            NoteText(notePresentation.textNotes.map { IDOSText.notice($0) }.joined(separator: " · "))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                                 .padding(

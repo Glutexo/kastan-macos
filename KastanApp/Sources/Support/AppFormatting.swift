@@ -175,11 +175,25 @@ enum AppDatePresentation {
         Int(value) ?? romanMonths.firstIndex(of: value).map { $0 + 1 }
     }
 
+    /// A timetable label may contain a weekday in the other supported language.
+    private static let weekdayIndices: [String: Int] = {
+        var indices: [String: Int] = [:]
+        for language in ["en", "cs"] {
+            let formatter = formatter(locale: Locale(identifier: language), calendar: civilCalendar)
+            for symbols in [formatter.weekdaySymbols, formatter.shortWeekdaySymbols] {
+                for (index, name) in (symbols ?? []).enumerated() {
+                    indices[name.trimmingCharacters(in: .punctuationCharacters).lowercased()] = index
+                }
+            }
+        }
+        return indices
+    }()
+
     private static func weekdayIndex(_ value: String, formatter: DateFormatter) -> Int? {
         let normalized = value.trimmingCharacters(in: .punctuationCharacters).lowercased()
         return [formatter.weekdaySymbols, formatter.shortWeekdaySymbols].lazy.compactMap { symbols in
             symbols?.firstIndex { $0.trimmingCharacters(in: .punctuationCharacters).lowercased() == normalized }
-        }.first
+        }.first ?? weekdayIndices[normalized]
     }
 
     private static var civilCalendar: Calendar {
@@ -259,7 +273,7 @@ struct SearchSummaryPresentation: Equatable {
 enum AppLanguagePreference {
     private static let countryCodeByEnglishName: [String: String] = {
         let english = Locale(identifier: "en_US")
-        var result: [String: String] = [:]
+        var result = ["great britain": "GB", "czech republic": "CZ"]
         for region in Locale.Region.isoRegions {
             if let name = english.localizedString(forRegionCode: region.identifier) {
                 result[normalizedCountryName(name)] = region.identifier
@@ -342,8 +356,8 @@ enum AppLanguagePreference {
 
 /// Resolves runtime-generated text through the same bundle localization SwiftUI uses for static labels.
 enum AppLocalization {
-    static func string(_ key: String, _ arguments: CVarArg...) -> String {
-        let format = Bundle.main.localizedString(forKey: key, value: key, table: nil)
+    static func string(_ key: String, _ arguments: CVarArg..., bundle: Bundle = .main) -> String {
+        let format = bundle.localizedString(forKey: key, value: key, table: nil)
         return String(format: format, locale: .current, arguments: arguments)
     }
 
@@ -382,15 +396,45 @@ enum AppLocalization {
 
 /// Converts library failures into app-localized, actionable messages without hiding platform detail.
 enum AppErrorPresentation {
+    /// The IDOS client can return a platform diagnostic as plain text, without a URL error code.
+    static func detail(_ value: String, bundle: Bundle = .main) -> String {
+        let detail = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        let network: [(URLError.Code, String)] = [
+            (.timedOut, "The request timed out."),
+            (.notConnectedToInternet, "The Internet connection appears to be offline."),
+            (.networkConnectionLost, "The network connection was lost."),
+            (.cannotConnectToHost, "Could not connect to the server."),
+            (.cannotFindHost, "A server with the specified hostname could not be found."),
+        ]
+        let known = network.first { detail == $0.1 || detail == URLError($0.0).localizedDescription }?.1
+        guard let key = known ?? ["The connection was reset.", "Enter an email address."].first(where: { $0 == detail })
+        else { return detail }
+        return bundle.localizedString(forKey: key, value: key, table: nil)
+    }
+
     static func message(for error: Error) -> String {
         switch error as? TransitDataSourceError {
+        case .unsupported(_, let source):
+            return AppLocalization.string("%@ does not support this operation.", source.displayName)
+        case .invalidTimetable(let value, _):
+            return AppLocalization.string("Invalid timetable: %@.", value)
+        case .invalidStationTimetableMunicipality(let value, let source):
+            return AppLocalization.string("Invalid municipality for %@: %@.", source.displayName, value)
+        case .invalidDataSourceValue(let source):
+            return AppLocalization.string("Invalid identifier for %@.", source.displayName)
+        case .valueBelongsToDifferentSource(let expected, let actual), .pageBelongsToDifferentSource(let expected, let actual):
+            return AppLocalization.string("The data belongs to %@. Selected source: %@.", actual.rawValue, expected.rawValue)
+        case .valueBelongsToDifferentTimetable(let expected, let actual, let source):
+            return AppLocalization.string(
+                "The data belongs to timetable %@ in %@. Selected timetable: %@.", actual, source.rawValue, expected
+            )
         case .unsupportedConnectionOption, .unsupportedConnectionTransportMode:
             return AppLocalization.string("A journey option is no longer available for this timetable. Review the journey options and try again.")
         default:
             break
         }
         guard let error = error as? IDOSError else {
-            return error.localizedDescription
+            return Self.detail(error.localizedDescription)
         }
 
         switch error {
@@ -419,14 +463,14 @@ enum AppErrorPresentation {
                 available
             )
         case .networkUnavailable(let detail):
-            let detail = detail.trimmingCharacters(in: .whitespacesAndNewlines)
+            let detail = Self.detail(detail)
             return detail.isEmpty
                 ? AppLocalization.string("Network request failed. Check your internet connection.")
                 : AppLocalization.string("Network request failed. Check your internet connection. %@", detail)
         case .emailUnavailable:
             return AppLocalization.string("IDOS did not provide email data for this connection.")
         case .emailSendingFailed(let detail):
-            let detail = detail.trimmingCharacters(in: .whitespacesAndNewlines)
+            let detail = Self.detail(detail)
             return detail.isEmpty
                 ? AppLocalization.string("IDOS could not send the connection by email.")
                 : AppLocalization.string("IDOS could not send the connection by email. %@", detail)
@@ -443,7 +487,7 @@ enum AppErrorPresentation {
         case .invalidServiceIdentifier(let value):
             return AppLocalization.string("Invalid service ID: %@.", value)
         case .serviceDetailUnavailable(let detail):
-            let detail = detail.trimmingCharacters(in: .whitespacesAndNewlines)
+            let detail = Self.detail(detail)
             return detail.isEmpty
                 ? AppLocalization.string("IDOS could not load this service detail.")
                 : AppLocalization.string("IDOS could not load this service detail. %@", detail)
@@ -1171,15 +1215,15 @@ struct ServiceInformationPresentation: Equatable {
     }
 
     var text: String {
-        values.map(\.text).joined(separator: " · ")
+        values.map { IDOSText.notice($0.text) }.joined(separator: " · ")
     }
 
     var accessibilityLabel: String {
-        values.map(\.text).joined(separator: ". ")
+        values.map { IDOSText.notice($0.text) }.joined(separator: ". ")
     }
 
     var helpText: String {
-        values.map(\.text).joined(separator: "\n")
+        values.map { IDOSText.notice($0.text) }.joined(separator: "\n")
     }
 
     func content(showsText: Bool) -> String {
@@ -1302,7 +1346,7 @@ struct ServiceInformationSummary: View {
                 ForEach(Array(values.enumerated()), id: \.offset) { _, information in
                     InspectableSemanticSymbol(
                         symbol: information.symbol,
-                        helpText: information.text,
+                        helpText: IDOSText.notice(information.text),
                         ruleExplanation: ServiceInformationRulePresentation(
                             information: information
                         ).explanation()
@@ -1424,7 +1468,7 @@ struct StopNotePresentation: Equatable {
     }
 }
 
-/// Exposes the original IDOS wording to VoiceOver and on hover without taking the compact symbol
+/// Exposes the localized IDOS wording to VoiceOver and on hover without taking the compact symbol
 /// away from the stop title.
 struct StopNoteSymbols: View {
     let values: [StopNotePresentation.Symbol]
@@ -1443,7 +1487,7 @@ struct StopNoteSymbol: View {
     var body: some View {
         InspectableSemanticSymbol(
             symbol: value.emoji,
-            helpText: value.note,
+            helpText: IDOSText.notice(value.note),
             ruleExplanation: value.ruleExplanation()
         )
     }
@@ -1756,7 +1800,7 @@ struct DelayBadge: View {
     var suppressesPrimaryAction: Binding<Bool>?
 
     var body: some View {
-        if showsLiveDelays, let punctuality, punctuality.isLive || (includesHistory && punctuality.isHistorical) {
+        if showsLiveDelays, let punctuality, punctuality.isCurrentOrForecast || (includesHistory && punctuality.isHistorical) {
             let color = punctuality.tint(for: colorScheme)
             ServicePositionLink(
                 position: position,
@@ -1844,6 +1888,7 @@ enum ResultMetadata {
         enum Status: Equatable {
             case offset(minutes: Int)
             case onTime
+            case forecast
             case historical(isDelayed: Bool)
             case other
         }
@@ -1856,7 +1901,7 @@ enum ResultMetadata {
             if case .historical = status { return true }
             return false
         }
-        var isLive: Bool { status != .other && !isHistorical }
+        var isCurrentOrForecast: Bool { status != .other && !isHistorical }
 
         var compactDelay: String? {
             guard case .offset(let minutes) = status else { return nil }
@@ -1886,15 +1931,15 @@ enum ResultMetadata {
                 return colorScheme == .dark ? .yellow : Color(red: 0.43, green: 0.33, blue: 0)
             case .offset, .onTime, .historical(isDelayed: false):
                 return colorScheme == .dark ? .green : Color(red: 0.12, green: 0.38, blue: 0.20)
-            case .other:
+            case .forecast, .other:
                 return .secondary
             }
         }
     }
 
     private static let currentDelayExpressions = [
-        #"^Current\s+delay\s+of\s+([+−-]?)([0-9]+)\s+minutes?$"#,
-        #"^Aktuální\s+zpoždění\s+([+−-]?)([0-9]+)\s+minut(?:a|y)?$"#,
+        #"^Current\s+delay\s+of\s+([+−-]?)([0-9]+)\s+(?:minutes?|min)$"#,
+        #"^Aktuální\s+zpoždění\s+([+−-]?)([0-9]+)\s+min(?:ut[ay]?)?$"#,
     ].compactMap {
         try? NSRegularExpression(pattern: $0, options: [.caseInsensitive])
     }
@@ -2186,6 +2231,8 @@ enum ResultMetadata {
 
         let knownStates: [(key: String, czech: String, status: Punctuality.Status)] = [
             ("Currently no delay", "Aktuálně bez zpoždění", .onTime),
+            ("Delay is not expected", "Zpoždění se neočekává", .forecast),
+            ("Delay is not expected", "Nepředpokládá se zpoždění", .forecast),
             ("Departure tends to be on time", "Odjezd bývá včas", .historical(isDelayed: false)),
             ("Arrival tends to be on time", "Příjezd bývá včas", .historical(isDelayed: false)),
             ("Departure tends to be delayed", "Odjezd bývá zpožděn", .historical(isDelayed: true)),
@@ -2233,7 +2280,7 @@ struct NoteText: View {
     }
 
     var body: some View {
-        Text(Self.linkedContent(AppDatePresentation.providerLabel(value, inProse: true)))
+        Text(Self.linkedContent(AppDatePresentation.providerLabel(IDOSText.notice(value), inProse: true)))
     }
 
     /// Keeps detected telephone numbers live while applying the provider's explicit links in source order.
@@ -2241,11 +2288,11 @@ struct NoteText: View {
         var result = AttributedString()
         for (index, item) in information.enumerated() {
             if index > 0 { result += AttributedString("\n") }
-            let displayedText = AppDatePresentation.providerLabel(item.text, inProse: true)
+            let displayedText = AppDatePresentation.providerLabel(IDOSText.notice(item.text), inProse: true)
             var row = linkedContent(displayedText)
             var searchStart = displayedText.startIndex
             for link in item.links {
-                guard let range = displayedText.range(of: AppDatePresentation.providerLabel(link.label, inProse: true), range: searchStart..<displayedText.endIndex),
+                guard let range = displayedText.range(of: AppDatePresentation.providerLabel(IDOSText.notice(link.label), inProse: true), range: searchStart..<displayedText.endIndex),
                       let attributedRange = Range(range, in: row)
                 else { continue }
                 row[attributedRange].link = link.url

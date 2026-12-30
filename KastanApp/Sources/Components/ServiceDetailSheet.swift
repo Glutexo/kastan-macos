@@ -967,7 +967,7 @@ struct ServiceDetailView: View {
     private var livePunctuality: ResultMetadata.Punctuality? {
         guard showsLiveDelays else { return nil }
         let value = ResultMetadata.punctuality(refreshedDelay) ?? selection.punctuality
-        return value?.isLive == true ? value : nil
+        return value?.isCurrentOrForecast == true ? value : nil
     }
     private var showsPunctualityHeader: Bool {
         showsLiveDelays && (livePunctuality != nil || selection.punctuality?.isHistorical == true)

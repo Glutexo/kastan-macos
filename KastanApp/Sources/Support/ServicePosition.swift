@@ -459,7 +459,7 @@ private struct ServicePositionPopover: View {
                     Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 8) {
                         ForEach(Array(report.fields.enumerated()), id: \.offset) { _, field in
                             GridRow(alignment: .firstTextBaseline) {
-                                Text(verbatim: field.label)
+                                Text(verbatim: IDOSText.label(field.label))
                                     .foregroundStyle(.secondary)
                                 Text(verbatim: AppDatePresentation.providerLabel(field.value))
                             }

@@ -964,7 +964,7 @@ struct ServiceNotesView: View {
         for group in TransitServiceInformation.groups(in: rows) {
             indented.insert(integersIn: group.dropFirst().indices)
             for index in group.indices {
-                let note = notes[index]
+                let note = IDOSText.notice(notes[index])
                 var row = AttributedString(rows[index].symbol)
                 row.link = ServiceInformationRuleLink.destination(for: index)
                 row += AttributedString(" ")
@@ -1304,7 +1304,7 @@ enum ServiceCalendarLink {
         destination: URL
     ) -> AttributedString {
         guard serviceCalendar.rule.subject == .noteApplicability else {
-            var result = AttributedString(AppDatePresentation.providerLabel(serviceCalendar.note, inProse: true))
+            var result = AttributedString(AppDatePresentation.providerLabel(IDOSText.notice(serviceCalendar.note), inProse: true))
             result.link = destination
             return result
         }
@@ -1341,7 +1341,7 @@ private struct StationTimetableServiceCalendarView: View {
         VStack(alignment: .leading, spacing: 14) {
             Text(calendarTitle)
                 .font(.headline)
-            Text(serviceCalendar.note)
+            Text(verbatim: IDOSText.notice(serviceCalendar.note))
                 .font(.subheadline)
             Text(validityDescription)
                 .font(.caption)

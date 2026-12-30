@@ -47,7 +47,7 @@ struct CLIPlainTextPresentation {
     private func connectionSchedule(_ connection: TransitConnection) -> String {
         var summary = "🕒 \(connection.departureTime) \(connection.departureStation) → \(connection.arrivalTime) \(connection.arrivalStation)"
         if !connection.duration.isEmpty {
-            summary += " (\(connection.duration))"
+            summary += " (\(IDOSText.duration(connection.duration, bundle: bundle)))"
         }
 
         if !connection.legs.isEmpty {
@@ -92,7 +92,7 @@ struct CLIPlainTextPresentation {
             .map { "<div class=\"introduction\">\($0)</div>\n<hr>" }
             ?? ""
         let duration = connection.duration.isEmpty ? "" : """
-        <p>⏱️ <strong>\(PortableHTML.escape(text("Duration"))):</strong> \(PortableHTML.escape(connection.duration))</p>
+        <p>⏱️ <strong>\(PortableHTML.escape(text("Duration"))):</strong> \(PortableHTML.escape(IDOSText.duration(connection.duration, bundle: bundle)))</p>
         """
 
         return PortableHTML.document(
@@ -170,7 +170,7 @@ struct CLIPlainTextPresentation {
                 for (index, note) in group.enumerated() {
                     let indent = index == 0 ? "   " : "      "
                     lines.append(indent + AppDatePresentation.providerLabel(
-                        note.displayText, locale: AppLocalization.locale(for: bundle), inProse: true
+                        "\(note.symbol) \(IDOSText.notice(note.text, bundle: bundle))", locale: AppLocalization.locale(for: bundle), inProse: true
                     ))
                 }
             }
@@ -258,7 +258,7 @@ struct CLIPlainTextPresentation {
             symbol = "ℹ️"
         }
 
-        return "\(symbol) \(AppDatePresentation.providerLabel(note, locale: AppLocalization.locale(for: bundle), inProse: true))"
+        return "\(symbol) \(AppDatePresentation.providerLabel(IDOSText.notice(note, bundle: bundle), locale: AppLocalization.locale(for: bundle), inProse: true))"
     }
 
     private func text(_ key: String, _ arguments: CVarArg...) -> String {

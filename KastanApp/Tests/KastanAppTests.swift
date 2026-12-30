@@ -1667,12 +1667,13 @@ final class KastanAppTests: XCTestCase {
         let heading = "TARIFNÍ OPATŘENÍ:"
         let zones = "Mezi zastávkami Ostrava,Hrabůvka,Benzina a Frýdek-Místek,Místek,Anenská se nacházejí tarifní zóny 1-2 (5 km), tarifní zóny 2-18-51 (2 km), tarifní zóna 51 (3 km), tarifní zóny 50-51 (2 km) a tarifní zóna 50 (1 km)."
         let next = "linka 985 [ODIS]"
+        let line = AppLocalization.string("line %@", "985 [ODIS]")
         let service = TransitServiceDetail(
             id: "odis:15-1993-14.12.2026 12:29:00", name: "Bus 985", stops: [], information: [heading, zones, next]
         )
         let view = ServiceNotesView(notes: service.information, serviceInformation: service.serviceInformation)
         let content = try XCTUnwrap(ServiceNotesView.nativeContent(view.renderedNotes))
-        XCTAssertEqual(content.string, "🎫 \(heading)\n🗺️ \(zones)\n🛤️ \(next)")
+        XCTAssertEqual(content.string, "🎫 \(heading)\n🗺️ \(zones)\n🛤️ \(line)")
         for (index, symbol) in ["🎫", "🗺️", "🛤️"].enumerated() {
             let offset = (content.string as NSString).range(of: symbol).location
             let link = content.attribute(.link, at: offset, effectiveRange: nil) as? URL
@@ -1682,7 +1683,7 @@ final class KastanAppTests: XCTestCase {
             XCTAssertEqual(style.headIndent, style.firstLineHeadIndent)
         }
         let shared = CLIPlainTextPresentation().service(service)
-        XCTAssertTrue(shared.hasSuffix("   🎫 \(heading)\n      🗺️ \(zones)\n   🛤️ \(next)"))
+        XCTAssertTrue(shared.hasSuffix("   🎫 \(heading)\n      🗺️ \(zones)\n   🛤️ \(line)"))
     }
 
     func testServiceNotesRetainAnExactStructuredProviderCategory() {
@@ -2694,7 +2695,7 @@ final class KastanAppTests: XCTestCase {
             serviceInformation: information,
             showsSymbolsAsText: true
         ).linkedContent
-        XCTAssertNotNil(textual.range(of: information[1].text))
+        XCTAssertNotNil(textual.range(of: AppLocalization.string("border crossing point %@", "[CZ/SK]: Čadca št.hr.")))
         XCTAssertNil(textual.range(of: "🇨🇿 🇸🇰"))
         XCTAssertTrue(textual.runs.allSatisfy { $0.appKit.toolTip == nil })
     }
@@ -6382,6 +6383,9 @@ final class KastanAppTests: XCTestCase {
             IDOSServiceInformation(text: "spoj je obsluhován nízkopodlažním vozidlem"),
         ]
         let presentation = ServiceInformationPresentation(values: information)
+        let labels = ["first-class seating also available", "carriage with Wi-Fi",
+                      "carriage of registered luggage (until full capacity)", "low-floor service"]
+            .map { AppLocalization.string($0) }
 
         XCTAssertEqual(
             presentation.content(showsText: SymbolTextPreference.defaultValue),
@@ -6389,10 +6393,10 @@ final class KastanAppTests: XCTestCase {
         )
         XCTAssertEqual(
             presentation.content(showsText: true),
-            information.map(\.text).joined(separator: " · ")
+            labels.joined(separator: " · ")
         )
-        XCTAssertEqual(presentation.accessibilityLabel, information.map(\.text).joined(separator: ". "))
-        XCTAssertEqual(presentation.helpText, information.map(\.text).joined(separator: "\n"))
+        XCTAssertEqual(presentation.accessibilityLabel, labels.joined(separator: ". "))
+        XCTAssertEqual(presentation.helpText, labels.joined(separator: "\n"))
 
         let compactView = NSHostingView(
             rootView: ServiceInformationSummary(values: information, showsText: false)
@@ -9595,9 +9599,68 @@ final class KastanAppTests: XCTestCase {
         XCTAssertTrue(didSelect)
     }
 
+    func testDelayForecastIsLocalizedWithoutChangingScheduledTimes() throws {
+        let czech = try XCTUnwrap(localizationBundle(languageCode: "cs"))
+        let english = try XCTUnwrap(localizationBundle(languageCode: "en"))
+        let forecast = try XCTUnwrap(ResultMetadata.punctuality("Delay is not expected", bundle: czech))
+        XCTAssertEqual(forecast.text, "Zpoždění se neočekává")
+        XCTAssertEqual(forecast.status, .forecast)
+        XCTAssertNil(forecast.itemDetail)
+        XCTAssertNil(forecast.compactDelay)
+        XCTAssertNil(forecast.adjustedTime("17:28"))
+        XCTAssertEqual(ResultMetadata.punctuality("Nepředpokládá se zpoždění", bundle: english)?.text, "Delay is not expected")
+        XCTAssertEqual(ResultMetadata.punctuality("Aktuální zpoždění 3 min", bundle: english)?.text, "Current delay of 3 minutes")
+    }
+
+    func testServiceNoticesFollowTheLanguageInSummariesAndSharedText() throws {
+        let czech = try XCTUnwrap(localizationBundle(languageCode: "cs"))
+        let english = try XCTUnwrap(localizationBundle(languageCode: "en"))
+        let wifi = "ve vlaku řazen vůz s bezdrátovým připojením k internetu"
+        let tickets = "platí také jízdní doklady IREDO a IDS JMK (Březová n.Svitavou→Letovice)"
+        let original = "Informace dopravce: " + wifi
+        let route = TransitServiceDetail(
+            id: "vlaky:service-1", name: "R19",
+            stops: [.init(name: "Letovice", notes: ["přestup na Metro"])],
+            information: [wifi, "linka R19", tickets, original]
+        )
+        let text = CLIPlainTextPresentation(bundle: english).service(route)
+        XCTAssertTrue(text.contains("carriage with Wi-Fi"))
+        XCTAssertTrue(text.contains("transfer to the underground"))
+        XCTAssertTrue(text.contains("line R19"))
+        XCTAssertTrue(text.contains("also accepts tickets for IREDO and IDS JMK (Březová n.Svitavou→Letovice)"))
+        XCTAssertTrue(text.contains(original))
+        XCTAssertEqual(route.information, [wifi, "linka R19", tickets, original])
+        XCTAssertEqual(IDOSText.notice("Carriage with a wireless internet connection", bundle: czech), wifi)
+        XCTAssertEqual(IDOSText.notice("A: runs only to stop Háje", bundle: czech), "A: jede jen do zastávky Háje")
+        XCTAssertEqual(IDOSText.notice("x: request stop", bundle: czech), "x: na znamení")
+        XCTAssertEqual(IDOSText.notice("platí od 1.7.2026 do 2.7.2026", bundle: english), "valid from 1.7.2026 to 2.7.2026")
+        XCTAssertEqual(IDOSText.label("Scheduled departure:", bundle: czech), "Pravidelný odjezd:")
+        XCTAssertEqual(IDOSText.label("Skutečný příjezd:", bundle: english), "Actual arrival:")
+        XCTAssertEqual(IDOSText.duration("3 hod 40 min", bundle: english), "3 h 40 min")
+    }
+
+    func testMixedProviderDatesCountriesAndDiagnostics() throws {
+        let czech = try XCTUnwrap(localizationBundle(languageCode: "cs"))
+        let locale = Locale(identifier: "cs_CZ")
+        XCTAssertEqual(AppDatePresentation.providerLabel("17.7.2026 Friday", locale: locale), "pátek 17. července 2026")
+        XCTAssertEqual(AppDatePresentation.historyLabel("17.7. Fri", locale: locale), "pátek 17. července")
+        XCTAssertEqual(AppErrorPresentation.detail("The request timed out.", bundle: czech), "Vypršel časový limit požadavku.")
+        XCTAssertEqual(AppErrorPresentation.detail("E-123", bundle: czech), "E-123")
+        let selection = try XCTUnwrap(PlaceFieldSelection(suggestion: TransitSuggestion(
+            selectedText: "Wien; Austria", text: "Wien", description: "municipality, Austria", value: "1", value2: "15997"
+        )))
+        XCTAssertEqual(selection.displayName(language: .czech), "Wien; Rakousko")
+        XCTAssertEqual(selection.placeSelection.text, "Wien; Austria")
+        XCTAssertEqual(AppLanguagePreference.localizedCountryName(fromEnglishName: "Great Britain", language: .czech), "Spojené království")
+        let entrance = PlaceSuggestionPresentation(suggestion: TransitSuggestion(text: "Praha", description: "access for disabled"))
+        XCTAssertEqual(entrance.kind, .accessibleEntrance)
+        XCTAssertEqual(entrance.detail, AppLocalization.string("access for disabled"))
+    }
+
     func testDelayPresentationLocalizesKnownStatesAndLiveMinuteCounts() throws {
         let knownStates: [(key: String, czechSource: String, status: ResultMetadata.Punctuality.Status)] = [
             ("Currently no delay", "Aktuálně bez zpoždění", .onTime),
+            ("Delay is not expected", "Zpoždění se neočekává", .forecast),
             ("Departure tends to be on time", "Odjezd bývá včas", .historical(isDelayed: false)),
             ("Arrival tends to be on time", "Příjezd bývá včas", .historical(isDelayed: false)),
             ("Departure tends to be delayed", "Odjezd bývá zpožděn", .historical(isDelayed: true)),
@@ -9649,6 +9712,7 @@ final class KastanAppTests: XCTestCase {
             knownStates.map { czech.localizedString(forKey: $0.key, value: nil, table: nil) },
             [
                 "Aktuálně bez zpoždění",
+                "Zpoždění se neočekává",
                 "Odjezd bývá včas",
                 "Příjezd bývá včas",
                 "Odjezd bývá zpožděn",
@@ -13811,7 +13875,7 @@ final class KastanAppTests: XCTestCase {
             for: IDOSError.networkUnavailable("The connection was reset.")
         )
 
-        XCTAssertTrue(message.contains("The connection was reset."))
+        XCTAssertTrue(message.contains(AppLocalization.string("The connection was reset.")))
         XCTAssertTrue(AppLocalization.string("Connection %lld", 3).contains("3"))
     }
 

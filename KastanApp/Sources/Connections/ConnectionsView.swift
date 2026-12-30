@@ -2211,7 +2211,7 @@ struct ConnectionCard: View {
 
     @ViewBuilder
     private var summaryMetadata: some View {
-        let details = [connection.duration, ConnectionResultsPresentation.transferSummary(for: connection)]
+        let details = [IDOSText.duration(connection.duration), ConnectionResultsPresentation.transferSummary(for: connection)]
             .compactMap { $0 }
             .filter { !$0.isEmpty }
             .joined(separator: " · ")
@@ -3264,7 +3264,7 @@ private struct ConnectionLegRow: View {
                             .foregroundStyle(.orange)
                             .accessibilityHidden(true)
                     }
-                    Text(verbatim: restriction.text)
+                    Text(verbatim: IDOSText.notice(restriction.text))
                 }
                 .font(.callout.weight(.medium))
                 .padding(.horizontal, 6)

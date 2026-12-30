@@ -517,7 +517,18 @@ struct PlaceFieldSelection: Equatable {
     }
 
     var text: String {
-        isCurrentLocation ? AppLocalization.string("Current location") : placeSelection.text
+        if isCurrentLocation { return AppLocalization.string("Current location") }
+        return displayName(language: AppLanguagePreference.transitLanguage)
+    }
+
+    /// The field may translate an IDOS country suffix. The exact provider selection remains unchanged.
+    func displayName(language: TransitLanguage) -> String {
+        let name = placeSelection.text
+        guard placeSelection.dataSourceID == .idos, let separator = name.range(of: "; ", options: .backwards),
+              let country = AppLanguagePreference.localizedCountryName(
+                fromEnglishName: String(name[separator.upperBound...]), language: language
+              ) else { return name }
+        return name[..<separator.upperBound] + country
     }
 
     var isCurrentLocation: Bool {
@@ -631,7 +642,7 @@ struct PlaceSuggestionPresentation: Equatable {
             return AppLocalization.string("borough")
         case "address":
             return AppLocalization.string("address")
-        case "access for disabled":
+        case "access for disabled", "bezbariérový vstup":
             return AppLocalization.string("access for disabled")
         case "pt", "urban public transport":
             return AppLocalization.string("public transport")
@@ -980,9 +991,9 @@ struct PlaceAutocompleteField: View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(model.suggestions.enumerated()), id: \.offset) { _, suggestion in
                 PlaceSuggestionButton(suggestion: suggestion, scope: suggestionScope) {
-                    let selectedText = suggestion.selectedText ?? suggestion.text
-                    selection?.wrappedValue = PlaceFieldSelection(suggestion: suggestion)
-                    text = selectedText
+                    let selectedPlace = selection == nil ? nil : PlaceFieldSelection(suggestion: suggestion)
+                    selection?.wrappedValue = selectedPlace
+                    text = selectedPlace?.text ?? suggestion.selectedText ?? suggestion.text
                     onSelection?(suggestion)
                     model.selectedSuggestion()
                     isFocused = false

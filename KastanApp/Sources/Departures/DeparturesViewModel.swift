@@ -594,10 +594,10 @@ final class DeparturesViewModel: ObservableObject {
     }
 
     /// Starts a complete query carried by a connection result exactly once.
-    func loadInitialSelectionIfNeeded() async {
+    func loadInitialSelectionIfNeeded(visibility: PlaceSuggestionVisibility) async {
         guard hasPendingInitialSelection else { return }
         hasPendingInitialSelection = false
-        await search()
+        await search(visibility: visibility)
     }
 
     /// Indicates whether a complete transferred query is still waiting for its one automatic search.
@@ -615,7 +615,7 @@ final class DeparturesViewModel: ObservableObject {
         isSearchFormCollapsed = false
     }
 
-    func search() async {
+    func search(visibility: PlaceSuggestionVisibility = .defaultValue) async {
         guard !isSearching, !isLoadingEarlier, !isLoadingLater, !isLocatingStation else { return }
         hasPendingInitialSelection = false
         if canFillCurrentLocation, stationSelection == nil, PlaceFieldSelection.matchesCurrentLocation(station) {
@@ -636,7 +636,21 @@ final class DeparturesViewModel: ObservableObject {
         resultPage = nil
         defer { isSearching = false }
 
-        let selectedStation = stationSelection?.text == station ? stationSelection?.placeSelection : nil
+        let selectedStation: TransitPlaceSelection?
+        let searchTimetable = timetable
+        do {
+            selectedStation = try await visibility.resolve(
+                station, existing: stationSelection?.text == station ? stationSelection?.placeSelection : nil,
+                client: client, timetable: searchTimetable, stationsOnly: true
+            )
+        } catch {
+            departures = []
+            submittedRequest = nil
+            errorMessage = AppErrorPresentation.message(for: error)
+            revealSearchForm()
+            return
+        }
+        guard timetable == searchTimetable else { return }
         let request = TransitDeparturesRequest(
             timetable: timetable,
             station: selectedStation?.text ?? station,

@@ -1470,29 +1470,39 @@ struct AppearanceToggles: View {
     }
 }
 
-/// Shares optional place types between Settings and the View menu. Stops are always suggested.
+/// Shares the IDOS filter between Settings and the View menu.
 struct PlaceSuggestionToggles: View {
-    @Binding var showsAddresses: Bool
-    @Binding var showsBoroughs: Bool
-    @Binding var showsMunicipalities: Bool
+    @Binding var mode: PlaceSuggestionFilterMode
+    @Binding var selectedTypesMask: Int
 
     var body: some View {
-        toggle("Addresses", kind: .address, isOn: $showsAddresses)
-        toggle("Boroughs", kind: .borough, isOn: $showsBoroughs)
-        toggle("Municipalities", kind: .municipality, isOn: $showsMunicipalities)
-    }
-
-    /// Matches the place icons in autocomplete without repeating their names in VoiceOver.
-    private func toggle(_ title: LocalizedStringKey, kind: PlaceSuggestionKind, isOn: Binding<Bool>) -> some View {
-        Toggle(isOn: isOn) {
-            Label {
-                Text(title)
-            } icon: {
-                Text(kind.emoji)
-                    .font(.title3)
-                    .accessibilityHidden(true)
+        Picker("Place type filter", selection: $mode) {
+            ForEach(PlaceSuggestionFilterMode.allCases, id: \.self) { mode in
+                Text(mode.title).tag(mode)
             }
         }
+        ForEach(IDOSPlaceType.allCases, id: \.self) { type in
+            Toggle(isOn: binding(for: type)) {
+                Label {
+                    Text(type.title)
+                } icon: {
+                    Text(type.emoji)
+                        .font(.title3)
+                        .accessibilityHidden(true)
+                }
+            }
+            .disabled(mode == .all)
+        }
+    }
+
+    private func binding(for type: IDOSPlaceType) -> Binding<Bool> {
+        Binding(
+            get: { selectedTypesMask & type.bit != 0 },
+            set: { selected in
+                if selected { selectedTypesMask |= type.bit }
+                else { selectedTypesMask &= ~type.bit }
+            }
+        )
     }
 }
 
@@ -1607,18 +1617,24 @@ struct ConnectionSettingsPreview: View {
     }
 }
 
-/// Demonstrates the place filters below their switches. Stations remain visible with every filter off.
+/// Demonstrates the IDOS place filter without issuing a search.
 struct PlaceSuggestionsPreview: View {
     let visibility: PlaceSuggestionVisibility
 
     static let places = [
         TransitSuggestion(text: "Praha hl. n.", description: "station"),
+        TransitSuggestion(text: "Praha, Florenc", description: "stop, buses"),
+        TransitSuggestion(text: "Praha, metro Muzeum", description: "access for disabled"),
         TransitSuggestion(text: "Praha, Vinohradská 12", description: "address"),
         TransitSuggestion(text: "Praha, Vinohrady", description: "borough"),
         TransitSuggestion(text: "Praha", description: "municipality"),
     ]
 
     var body: some View {
+        if Self.places.filter(visibility.includes).isEmpty {
+            Text("No matching place types")
+                .foregroundStyle(.secondary)
+        }
         ForEach(Self.places.filter(visibility.includes), id: \.text) { place in
             let presentation = PlaceSuggestionPresentation(suggestion: place)
             LabeledContent {
@@ -1723,12 +1739,8 @@ struct KastanApp: App {
     private var showsAlternatingRowBackgrounds = AlternatingRowBackgroundPreference.defaultValue
     @AppStorage(SymbolTextPreference.storageKey)
     private var showsSymbolsAsText = SymbolTextPreference.defaultValue
-    @AppStorage(PlaceSuggestionVisibilityPreference.addressesStorageKey)
-    private var showsAddressSuggestions = PlaceSuggestionVisibilityPreference.defaultValue
-    @AppStorage(PlaceSuggestionVisibilityPreference.boroughsStorageKey)
-    private var showsBoroughSuggestions = PlaceSuggestionVisibilityPreference.defaultValue
-    @AppStorage(PlaceSuggestionVisibilityPreference.municipalitiesStorageKey)
-    private var showsMunicipalitySuggestions = PlaceSuggestionVisibilityPreference.defaultValue
+    @AppStorage private var placeFilterMode: PlaceSuggestionFilterMode
+    @AppStorage private var selectedPlaceTypesMask: Int
     /// Registers concrete providers once and routes restorable results back to the source that issued them.
     private let dataSources = TransitDataSourceRegistry.builtIn
     @StateObject private var lastClosedDataSource = LastClosedMainWindowDataSource()
@@ -1736,6 +1748,16 @@ struct KastanApp: App {
 
     init() {
         SymbolTextPreference.migrateLegacyValues()
+        PlaceSuggestionVisibilityPreference.migrateLegacyValues()
+        // Initialize both bindings from the migrated preferences, not their fallback values.
+        _placeFilterMode = AppStorage(
+            wrappedValue: PlaceSuggestionFilterMode.all,
+            PlaceSuggestionVisibilityPreference.modeStorageKey
+        )
+        _selectedPlaceTypesMask = AppStorage(
+            wrappedValue: 0,
+            PlaceSuggestionVisibilityPreference.selectedTypesStorageKey
+        )
         ApplicationMainMenu.shared.install(
             mockDataSourceDisplayName: dataSources.explicitDataSourceDescriptors
                 .first { $0.id == .mock }?
@@ -1754,19 +1776,11 @@ struct KastanApp: App {
     }
 
     private var placeSuggestionToggles: PlaceSuggestionToggles {
-        PlaceSuggestionToggles(
-            showsAddresses: $showsAddressSuggestions,
-            showsBoroughs: $showsBoroughSuggestions,
-            showsMunicipalities: $showsMunicipalitySuggestions
-        )
+        PlaceSuggestionToggles(mode: $placeFilterMode, selectedTypesMask: $selectedPlaceTypesMask)
     }
 
     private var placeVisibility: PlaceSuggestionVisibility {
-        PlaceSuggestionVisibility(
-            showsAddresses: showsAddressSuggestions,
-            showsBoroughs: showsBoroughSuggestions,
-            showsMunicipalities: showsMunicipalitySuggestions
-        )
+        PlaceSuggestionVisibility(mode: placeFilterMode, mask: selectedPlaceTypesMask)
     }
 
     var body: some Scene {
@@ -1828,12 +1842,12 @@ struct KastanApp: App {
                 }
                 .tag(SettingsTab.results)
 
-                SettingsPane(previewTitle: "Sample suggestions", optionsHeight: 162) {
+                SettingsPane(previewTitle: "Sample suggestions", optionsHeight: 300) {
                     placeSuggestionToggles
                 } preview: {
                     PlaceSuggestionsPreview(visibility: placeVisibility)
                 }
-                .frame(height: 360)
+                .frame(height: 570)
                 .tabItem {
                     Label("Suggestions", systemImage: "text.magnifyingglass")
                 }

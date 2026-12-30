@@ -113,11 +113,9 @@ final class KastanAppTests: XCTestCase {
         let places = PlaceSuggestionsPreview.places
         XCTAssertEqual(
             places.map { PlaceSuggestionKind(description: $0.description) },
-            [.station, .address, .borough, .municipality]
+            [.station, .bus, .accessibleEntrance, .address, .borough, .municipality]
         )
-        let stationsOnly = PlaceSuggestionVisibility(
-            showsAddresses: false, showsBoroughs: false, showsMunicipalities: false
-        )
+        let stationsOnly = PlaceSuggestionVisibility(mode: .only, selectedTypes: [.station])
         XCTAssertEqual(places.filter(stationsOnly.includes), Array(places.prefix(1)))
 
         let preview = NSHostingView(rootView: ConnectionSettingsPreview(
@@ -185,11 +183,6 @@ final class KastanAppTests: XCTestCase {
             ("Show delay information", LiveDelayPreference.storageKey),
             ("Show alternating row backgrounds", AlternatingRowBackgroundPreference.storageKey),
             ("Replace symbols with text", SymbolTextPreference.storageKey),
-        ]
-        let suggestions = [
-            ("Addresses", PlaceSuggestionVisibilityPreference.addressesStorageKey),
-            ("Boroughs", PlaceSuggestionVisibilityPreference.boroughsStorageKey),
-            ("Municipalities", PlaceSuggestionVisibilityPreference.municipalitiesStorageKey),
         ]
         // SwiftUI refreshes each menu's checkmarks when AppKit requests its contents.
         let submenuTitle = AppLocalization.string("Place suggestions")
@@ -266,11 +259,39 @@ final class KastanAppTests: XCTestCase {
         try await waitUntil { timetableRowCount() == allRows }
         XCTAssertEqual(timetableRowCount(), allRows)
 
-        for (pane, options) in [("Results", results), ("Suggestions", suggestions)] {
-            let controls = try await switches(in: pane, count: options.count)
-            for (control, option) in zip(controls, options) {
-                try await check(control, option: option, inSuggestions: pane == "Suggestions")
-            }
+        let controls = try await switches(in: "Results", count: results.count)
+        for (control, option) in zip(controls, results) {
+            try await check(control, option: option, inSuggestions: false)
+        }
+
+        let modeKey = PlaceSuggestionVisibilityPreference.modeStorageKey
+        let maskKey = PlaceSuggestionVisibilityPreference.selectedTypesStorageKey
+        let previousMode = UserDefaults.standard.object(forKey: modeKey)
+        let previousMask = UserDefaults.standard.object(forKey: maskKey)
+        defer {
+            UserDefaults.standard.set(previousMode, forKey: modeKey)
+            UserDefaults.standard.set(previousMask, forKey: maskKey)
+        }
+        UserDefaults.standard.set(PlaceSuggestionFilterMode.only.rawValue, forKey: modeKey)
+        UserDefaults.standard.set(0, forKey: maskKey)
+        let placeControls = try await switches(in: "Suggestions", count: IDOSPlaceType.allCases.count)
+        let labels = ["Addresses", "Boroughs", "Municipalities", "Railway stations", "Stops", "Accessible entrances"]
+        for (control, type) in zip(placeControls, IDOSPlaceType.allCases) {
+            let title = AppLocalization.string(labels[type.rawValue])
+            try await waitUntil { control.isEnabled && control.state == .off }
+            XCTAssertTrue(control.isEnabled, title)
+            XCTAssertTrue(control.visibleRect.contains(control.bounds), title)
+            control.state = .on
+            control.sendAction(control.action, to: control.target)
+            try await waitUntil { viewItem(title, inSuggestions: true)?.state == .on }
+            let item = try XCTUnwrap(viewItem(title, inSuggestions: true), title)
+            XCTAssertEqual(UserDefaults.standard.integer(forKey: maskKey), type.bit, title)
+            XCTAssertEqual(item.state, .on, title)
+            let menu = try XCTUnwrap(item.menu)
+            menu.performActionForItem(at: menu.index(of: item))
+            try await waitUntil { control.state == .off && viewItem(title, inSuggestions: true)?.state == .off }
+            XCTAssertEqual(UserDefaults.standard.integer(forKey: maskKey), 0, title)
+            XCTAssertEqual(control.state, .off, title)
         }
     }
 
@@ -379,47 +400,74 @@ final class KastanAppTests: XCTestCase {
 
     func testViewMenuOffersPersistentPlaceSuggestionSettings() throws {
         let submenuTitle = AppLocalization.string("Place suggestions")
-        let optionKeys = ["Addresses", "Boroughs", "Municipalities"]
-        let optionTitles = optionKeys.map { AppLocalization.string($0) }
+        let optionKeys = ["Addresses", "Boroughs", "Municipalities", "Railway stations", "Stops", "Accessible entrances"]
         let menuItems = try XCTUnwrap(NSApplication.shared.mainMenu).items
             .compactMap(\.submenu)
             .flatMap(\.items)
         let submenuItem = try XCTUnwrap(menuItems.first { $0.title == submenuTitle })
         let submenu = try XCTUnwrap(submenuItem.submenu)
-        let storageKeys = [
-            PlaceSuggestionVisibilityPreference.addressesStorageKey,
-            PlaceSuggestionVisibilityPreference.boroughsStorageKey,
-            PlaceSuggestionVisibilityPreference.municipalitiesStorageKey,
-        ]
-
         XCTAssertNotNil(submenuItem.image)
-        XCTAssertEqual(submenu.items.map(\.title), optionTitles)
-        for (title, storageKey) in zip(optionTitles, storageKeys) {
-            let item = try XCTUnwrap(submenu.items.first { $0.title == title })
-            let storedValue = UserDefaults.standard.object(forKey: storageKey) as? Bool
-            XCTAssertEqual(
-                item.state,
-                (storedValue ?? PlaceSuggestionVisibilityPreference.defaultValue)
-                    ? NSControl.StateValue.on
-                    : NSControl.StateValue.off
-            )
+        for key in optionKeys {
+            XCTAssertNotNil(submenu.item(withTitle: AppLocalization.string(key)), key)
         }
-        XCTAssertTrue(PlaceSuggestionVisibilityPreference.defaultValue)
 
         let czech = try XCTUnwrap(localizationBundle(languageCode: "cs"))
         let english = try XCTUnwrap(localizationBundle(languageCode: "en"))
+        let keys = ["Suggestions", "Place suggestions", "All types", "Only selected types", "Exclude selected types"]
+            + optionKeys
         XCTAssertEqual(
-            (["Suggestions", "Place suggestions"] + optionKeys).map {
-                czech.localizedString(forKey: $0, value: nil, table: nil)
-            },
-            ["Našeptávání", "Našeptávání míst", "Adresy", "Čtvrti", "Obce"]
+            keys.map { czech.localizedString(forKey: $0, value: nil, table: nil) },
+            ["Našeptávání", "Našeptávání míst", "Všechny typy", "Pouze vybrané typy",
+             "Vyloučit vybrané typy", "Adresy", "Čtvrti", "Obce", "Železniční stanice", "Zastávky", "Bezbariérové vstupy"]
         )
-        XCTAssertEqual(
-            (["Suggestions", "Place suggestions"] + optionKeys).map {
-                english.localizedString(forKey: $0, value: nil, table: nil)
-            },
-            ["Suggestions", "Place suggestions", "Addresses", "Boroughs", "Municipalities"]
-        )
+        XCTAssertEqual(keys.map { english.localizedString(forKey: $0, value: nil, table: nil) }, keys)
+    }
+
+    func testPlaceTypeFilterMigratesLegacyExclusionsOnlyOnce() throws {
+        let suiteName = "KastanAppTests.PlaceTypeFilter.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let modeKey = PlaceSuggestionVisibilityPreference.modeStorageKey
+        let maskKey = PlaceSuggestionVisibilityPreference.selectedTypesStorageKey
+        defaults.register(defaults: [modeKey: PlaceSuggestionFilterMode.all.rawValue, maskKey: 0])
+        defaults.set(false, forKey: "showsMunicipalitySuggestions")
+        defaults.set(false, forKey: "showsAddressSuggestions")
+        defaults.set(true, forKey: "showsBoroughSuggestions")
+
+        // The registration domain supplies a value even though the new preference is not saved.
+        XCTAssertEqual(defaults.string(forKey: modeKey), PlaceSuggestionFilterMode.all.rawValue)
+        XCTAssertNil(defaults.persistentDomain(forName: suiteName)?[modeKey])
+        PlaceSuggestionVisibilityPreference.migrateLegacyValues(defaults: defaults, domainName: suiteName)
+        let mode = AppStorage(wrappedValue: PlaceSuggestionFilterMode.all, modeKey, store: defaults)
+        let mask = AppStorage(wrappedValue: 0, maskKey, store: defaults)
+        XCTAssertEqual(mode.wrappedValue, .exclude)
+        XCTAssertEqual(mask.wrappedValue, IDOSPlaceType.municipality.bit | IDOSPlaceType.address.bit)
+
+        // Even explicitly choosing the default mode must take precedence over the old exclusions.
+        defaults.set(PlaceSuggestionFilterMode.all.rawValue, forKey: modeKey)
+        defaults.set(0, forKey: maskKey)
+        PlaceSuggestionVisibilityPreference.migrateLegacyValues(defaults: defaults, domainName: suiteName)
+        XCTAssertEqual(defaults.string(forKey: modeKey), PlaceSuggestionFilterMode.all.rawValue)
+        XCTAssertEqual(defaults.integer(forKey: maskKey), 0)
+
+        defaults.set(PlaceSuggestionFilterMode.only.rawValue, forKey: modeKey)
+        defaults.set(IDOSPlaceType.station.bit, forKey: maskKey)
+        PlaceSuggestionVisibilityPreference.migrateLegacyValues(defaults: defaults, domainName: suiteName)
+        XCTAssertEqual(defaults.string(forKey: modeKey), PlaceSuggestionFilterMode.only.rawValue)
+        XCTAssertEqual(defaults.integer(forKey: maskKey), IDOSPlaceType.station.bit)
+    }
+
+    func testPlaceTypeFilterMigrationDefaultsToAllTypesWithoutLegacyExclusions() throws {
+        let suiteName = "KastanAppTests.PlaceTypeFilter.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let modeKey = PlaceSuggestionVisibilityPreference.modeStorageKey
+        let maskKey = PlaceSuggestionVisibilityPreference.selectedTypesStorageKey
+        defaults.register(defaults: [modeKey: PlaceSuggestionFilterMode.all.rawValue, maskKey: 0])
+        PlaceSuggestionVisibilityPreference.migrateLegacyValues(defaults: defaults, domainName: suiteName)
+        XCTAssertEqual(defaults.persistentDomain(forName: suiteName)?[modeKey] as? String,
+                       PlaceSuggestionFilterMode.all.rawValue)
+        XCTAssertEqual(defaults.integer(forKey: maskKey), 0)
     }
 
     func testSymbolTextPreferenceMigratesEitherLegacyChoiceWithoutOverwritingTheNewValue() throws {
@@ -8877,11 +8925,7 @@ final class KastanAppTests: XCTestCase {
             IDOSSuggestion(text: "Praha hl.n.", description: "station, district Praha, trains"),
             IDOSSuggestion(text: "Praha,,Anděl", description: "stop, district Praha, buses, PT"),
         ]
-        let hidden = PlaceSuggestionVisibility(
-            showsAddresses: false,
-            showsBoroughs: false,
-            showsMunicipalities: false
-        )
+        let hidden = PlaceSuggestionVisibility(mode: .exclude, selectedTypes: [.address, .borough, .municipality])
 
         XCTAssertEqual(
             suggestions.filter(PlaceSuggestionVisibility.defaultValue.includes).map(\.text),
@@ -8891,6 +8935,198 @@ final class KastanAppTests: XCTestCase {
             suggestions.filter(hidden.includes).map(\.text),
             ["Praha hl.n.", "Praha,,Anděl"]
         )
+    }
+
+    func testPlaceTypeFilterUsesIDOSKindInsteadOfTransportMetadata() {
+        let station = IDOSSuggestion(text: "Frýdek-Místek", description: "station, district Frýdek-Místek, trains")
+        let stop = IDOSSuggestion(text: "Frýdek-Místek", description: "stop, district Frýdek-Místek, trains, buses")
+        let municipality = IDOSSuggestion(text: "Frýdek-Místek", description: "obec, okres Frýdek-Místek")
+        let entrance = IDOSSuggestion(text: "Muzeum", description: "access for disabled, PT")
+        let unknown = IDOSSuggestion(text: "Unknown", description: "unrecognized, trains")
+        let otherProvider = TransitSuggestion(dataSourceID: .mock, text: "Mock", description: "municipality")
+        let candidates = [station, stop, municipality, entrance, unknown, otherProvider]
+        XCTAssertEqual(candidates.filter(PlaceSuggestionVisibility.defaultValue.includes), candidates)
+        XCTAssertEqual(
+            candidates.filter(PlaceSuggestionVisibility(mode: .only, selectedTypes: [.station]).includes),
+            [station, otherProvider]
+        )
+        XCTAssertEqual(
+            candidates.filter(PlaceSuggestionVisibility(mode: .exclude, selectedTypes: [.station, .stop]).includes),
+            [municipality, entrance, unknown, otherProvider]
+        )
+        XCTAssertEqual(IDOSPlaceType(suggestion: IDOSSuggestion(text: "X", description: "ZASTÁVKA (MHD), okres Praha")), .stop)
+        XCTAssertEqual(
+            candidates.filter(PlaceSuggestionVisibility(mode: .only, selectedTypes: [.accessibleEntrance]).includes),
+            [entrance, otherProvider]
+        )
+    }
+
+    func testStationAutocompleteUsesTheSameFilter() async throws {
+        let client = MockIDOSClient()
+        let station = IDOSSuggestion(text: "Frýdek-Místek", description: "station, trains")
+        let stop = IDOSSuggestion(text: "Frýdek-Místek", description: "stop, buses")
+        await client.configureSuggestions([stop, station])
+        let model = PlaceSuggestionsModel(client: client, scope: .stations)
+        model.update(
+            query: "Frýdek-Místek", timetable: .defaultTimetable,
+            visibility: PlaceSuggestionVisibility(mode: .only, selectedTypes: [.station])
+        )
+        try await Task.sleep(nanoseconds: 350_000_000)
+        XCTAssertEqual(model.suggestions, [station])
+        model.updateVisibility(PlaceSuggestionVisibility(mode: .only, selectedTypes: [.stop]))
+        XCTAssertEqual(model.suggestions, [stop])
+    }
+
+    func testFilteredDepartureSearchResolvesTheStationInsteadOfAnUnfilteredName() async throws {
+        let client = MockIDOSClient()
+        let station = IDOSSuggestion(text: "Frýdek-Místek", description: "station, trains", value: "100003", value2: "10357")
+        let stop = IDOSSuggestion(text: "Frýdek-Místek", description: "stop, buses", value: "100004", value2: "999")
+        await client.configureSuggestions([stop, station])
+        let model = DeparturesViewModel(client: client)
+        model.station = "Frýdek-Místek"
+        let filter = PlaceSuggestionVisibility(mode: .only, selectedTypes: [.station])
+        await model.search(visibility: filter)
+        let request = await client.lastDeparturesRequest
+        XCTAssertEqual(request?.stationSelection, TransitPlaceSelection(suggestion: station))
+
+        // Explicit choices retain their exact identity even after a filter change.
+        model.stationSelection = try XCTUnwrap(PlaceFieldSelection(suggestion: stop))
+        await model.search(visibility: filter)
+        let explicit = await client.lastDeparturesRequest
+        XCTAssertEqual(explicit?.stationSelection, TransitPlaceSelection(suggestion: stop))
+    }
+
+    func testFilteredConnectionSearchResolvesUntypedEndpointAndRetainsExplicitChoice() async throws {
+        let client = MockIDOSClient()
+        let station = IDOSSuggestion(text: "Frýdek-Místek", description: "station, trains", value: "100003", value2: "10357")
+        let municipality = IDOSSuggestion(text: "Frýdek-Místek", description: "municipality", value: "100004", value2: "999")
+        let arrival = IDOSSuggestion(text: "Ostrava", description: "municipality", value: "100004", value2: "123")
+        await client.configureSuggestions([municipality, station])
+        let model = ConnectionsViewModel(client: client)
+        model.from = "Frýdek-Místek"
+        model.to = "Ostrava"
+        model.toSelection = try XCTUnwrap(PlaceFieldSelection(suggestion: arrival))
+        let filter = PlaceSuggestionVisibility(mode: .only, selectedTypes: [.station])
+        await model.search(visibility: filter)
+        let request = await client.lastConnectionRequest
+        XCTAssertEqual(request?.fromSelection, TransitPlaceSelection(suggestion: station))
+        XCTAssertEqual(request?.toSelection, TransitPlaceSelection(suggestion: arrival))
+    }
+
+    func testTransferredStationBoardSearchUsesActivePlaceFilter() async throws {
+        let client = MockIDOSClient()
+        let station = IDOSSuggestion(text: "Frýdek-Místek", description: "station, trains", value: "100003", value2: "10357")
+        let stop = IDOSSuggestion(text: "Frýdek-Místek", description: "stop, buses", value: "100004", value2: "999")
+        await client.configureSuggestions([stop, station])
+        let filter = PlaceSuggestionVisibility(mode: .only, selectedTypes: [.station])
+
+        for isArrival in [false, true] {
+            let workspace = AppDataSourceWorkspace(
+                client: client,
+                initialDepartureSelection: DepartureSearchSelection(
+                    timetable: .defaultTimetable,
+                    station: "Frýdek-Místek",
+                    serviceDate: TransitDate(year: 2026, month: 9, day: 13),
+                    serviceTime: TransitTime(hour: 17, minute: 30),
+                    isArrival: isArrival
+                )
+            )
+            let model = workspace.departuresModel
+            XCTAssertTrue(model.startsWithInitialSelection)
+            await model.loadInitialSelectionIfNeeded(visibility: filter)
+            let request = await client.lastDeparturesRequest
+            XCTAssertEqual(request?.stationSelection, TransitPlaceSelection(suggestion: station))
+            XCTAssertEqual(request?.isArrival, isArrival)
+            XCTAssertFalse(model.startsWithInitialSelection)
+
+            let count = await client.departureRequests.count
+            await model.loadInitialSelectionIfNeeded(visibility: .defaultValue)
+            let finalCount = await client.departureRequests.count
+            XCTAssertEqual(count, finalCount)
+        }
+    }
+
+    func testTransferredConnectionSearchUsesActivePlaceFilter() async throws {
+        let client = MockIDOSClient()
+        let departure = IDOSSuggestion(text: "Frýdek-Místek", description: "station, trains", value: "100003", value2: "10357")
+        let arrival = IDOSSuggestion(text: "Ostrava", description: "station, trains", value: "100003", value2: "123")
+        let municipality = IDOSSuggestion(text: "Frýdek-Místek", description: "municipality", value: "100004", value2: "999")
+        await client.configureSuggestions([municipality, departure, arrival])
+        let selection = ConnectionSearchSelection(
+            timetable: .defaultTimetable,
+            from: "Frýdek-Místek",
+            to: "Ostrava",
+            serviceDate: TransitDate(year: 2026, month: 9, day: 13),
+            serviceTime: TransitTime(hour: 17, minute: 30)
+        )
+        let workspace = AppDataSourceWorkspace(client: client, initialConnectionSelection: selection)
+        let model = workspace.connectionsModel
+        XCTAssertTrue(model.startsWithInitialSelection)
+        await model.loadInitialSelectionIfNeeded(
+            visibility: PlaceSuggestionVisibility(mode: .only, selectedTypes: [.station])
+        )
+        let request = await client.lastConnectionRequest
+        XCTAssertEqual(request?.fromSelection, TransitPlaceSelection(suggestion: departure))
+        XCTAssertEqual(request?.toSelection, TransitPlaceSelection(suggestion: arrival))
+        XCTAssertFalse(model.startsWithInitialSelection)
+        XCTAssertNil(model.errorMessage)
+    }
+
+    func testTransferredSearchesDoNotSubmitExcludedNames() async throws {
+        let client = MockIDOSClient()
+        let municipality = IDOSSuggestion(text: "Frýdek-Místek", description: "municipality", value: "100004", value2: "999")
+        await client.configureSuggestions([municipality])
+        let filter = PlaceSuggestionVisibility(mode: .only, selectedTypes: [.station])
+        let date = TransitDate(year: 2026, month: 9, day: 13)
+        let time = TransitTime(hour: 17, minute: 30)
+        let connections = AppDataSourceWorkspace(
+            client: client,
+            initialConnectionSelection: ConnectionSearchSelection(
+                timetable: .defaultTimetable, from: "Frýdek-Místek", to: "Ostrava",
+                serviceDate: date, serviceTime: time
+            )
+        ).connectionsModel
+        let departures = AppDataSourceWorkspace(
+            client: client,
+            initialDepartureSelection: DepartureSearchSelection(
+                timetable: .defaultTimetable, station: "Frýdek-Místek", serviceDate: date, serviceTime: time
+            )
+        ).departuresModel
+
+        await connections.loadInitialSelectionIfNeeded(visibility: filter)
+        await departures.loadInitialSelectionIfNeeded(visibility: filter)
+        let connectionRequest = await client.lastConnectionRequest
+        let departureRequest = await client.lastDeparturesRequest
+        XCTAssertNil(connectionRequest)
+        XCTAssertNil(departureRequest)
+        XCTAssertNotNil(connections.errorMessage)
+        XCTAssertNotNil(departures.errorMessage)
+        XCTAssertFalse(connections.isSearchFormCollapsed)
+        XCTAssertFalse(departures.isSearchFormCollapsed)
+    }
+
+    func testFilteredLookupDoesNotFallBackToExcludedOrAmbiguousNames() async throws {
+        let client = MockIDOSClient()
+        let filter = PlaceSuggestionVisibility(mode: .only, selectedTypes: [.station])
+        let municipality = IDOSSuggestion(text: "Frýdek-Místek", description: "municipality", value: "100004", value2: "999")
+        await client.configureSuggestions([municipality])
+        do {
+            _ = try await filter.resolve("Frýdek-Místek", existing: nil, client: client, timetable: .defaultTimetable)
+            XCTFail("An excluded place must not silently become free text.")
+        } catch FilteredPlaceLookupError.noMatch(let text) {
+            XCTAssertEqual(text, "Frýdek-Místek")
+        }
+        let stations = [
+            IDOSSuggestion(text: "Frýdek-Místek", description: "station", value: "100003", value2: "1"),
+            IDOSSuggestion(text: "Frýdek-Místek", description: "station", value: "100003", value2: "2"),
+        ]
+        await client.configureSuggestions(stations)
+        do {
+            _ = try await filter.resolve("Frýdek-Místek", existing: nil, client: client, timetable: .defaultTimetable)
+            XCTFail("An ambiguous choice must be selected by the user.")
+        } catch FilteredPlaceLookupError.ambiguous(let text) {
+            XCTAssertEqual(text, "Frýdek-Místek")
+        }
     }
 
     func testExactSuggestionSelectionCarriesALocalizedVisibleType() throws {
@@ -12366,11 +12602,7 @@ final class KastanAppTests: XCTestCase {
 
         model.update(query: "Praha", timetable: .defaultTimetable)
         try await Task.sleep(nanoseconds: 350_000_000)
-        model.updateVisibility(PlaceSuggestionVisibility(
-            showsAddresses: false,
-            showsBoroughs: false,
-            showsMunicipalities: false
-        ))
+        model.updateVisibility(PlaceSuggestionVisibility(mode: .only, selectedTypes: [.station]))
 
         XCTAssertEqual(model.suggestions.map(\.text), ["Praha hl.n."])
         let query = await client.lastSuggestionQuery
@@ -12924,7 +13156,7 @@ final class KastanAppTests: XCTestCase {
         XCTAssertTrue(independentWorkspace.departuresModel.startsWithInitialSelection)
         XCTAssertTrue(independentWorkspace.departuresModel.isSearchFormCollapsed)
 
-        await independentWorkspace.departuresModel.loadInitialSelectionIfNeeded()
+        await independentWorkspace.departuresModel.loadInitialSelectionIfNeeded(visibility: .defaultValue)
 
         let capturedRequest = await client.lastDeparturesRequest
         let request = try XCTUnwrap(capturedRequest)
@@ -12942,7 +13174,7 @@ final class KastanAppTests: XCTestCase {
             initialDepartureSelection: serviceArrivalSelection
         )
         XCTAssertTrue(arrivalWorkspace.departuresModel.isArrival)
-        await arrivalWorkspace.departuresModel.loadInitialSelectionIfNeeded()
+        await arrivalWorkspace.departuresModel.loadInitialSelectionIfNeeded(visibility: .defaultValue)
 
         let capturedArrivalRequest = await client.lastDeparturesRequest
         let arrivalRequest = try XCTUnwrap(capturedArrivalRequest)
@@ -13264,7 +13496,7 @@ final class KastanAppTests: XCTestCase {
         XCTAssertTrue(independentWorkspace.connectionsModel.startsWithInitialSelection)
         XCTAssertTrue(independentWorkspace.connectionsModel.isSearchFormCollapsed)
 
-        await independentWorkspace.connectionsModel.loadInitialSelectionIfNeeded()
+        await independentWorkspace.connectionsModel.loadInitialSelectionIfNeeded(visibility: .defaultValue)
 
         let request = await client.lastConnectionRequest
         XCTAssertEqual(request?.timetable.identifier, "pid")
@@ -14432,7 +14664,7 @@ private actor MockIDOSClient: IDOSClienting {
     }
 
     func searchStations(prefix: String, limit: Int, timetable: IDOSTimetable) async throws -> [IDOSSuggestion] {
-        [IDOSSuggestion(text: "Ostrava-Svinov")]
+        configuredSuggestions ?? [IDOSSuggestion(text: "Ostrava-Svinov")]
     }
 
     func searchStationTimetableLines(

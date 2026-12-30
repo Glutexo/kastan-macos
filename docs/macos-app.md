@@ -31,10 +31,19 @@ one ordinary provider is registered.
 
 - Connection searches with full-row selectable place suggestions whose icons distinguish municipalities from
   stations and stops. Suggestion metadata, including foreign country names, follows the app language.
-  In **Settings → Suggestions** or **View → Place suggestions**, you can independently
-  include or exclude addresses, boroughs, and municipalities. The switches in Settings use the same icons as
-  the suggestions themselves (📍 addresses, 🏙️ boroughs, 🏘️ municipalities). All three are included by default.
-  Stations and stops always remain available.
+  In **Settings → Suggestions** or **View → Place suggestions**, choose **All types** (default),
+  **Only selected types**, or **Exclude selected types**. Select addresses, boroughs, municipalities,
+  railway stations, stops, or accessible entrances independently. The six types follow IDOS's place
+  descriptions, not its transport-mode labels. For example, a stop served by trains is still a stop.
+  The filter applies before the visible autocomplete limit in connection and departure/arrival station fields,
+  including Via. In a restricted mode, submitting an unselected name resolves it against the filtered catalog
+  before requesting a journey or board. The same filter applies to name-based queries transferred from
+  another search mode, including those opened in another window or tab. Choose a suggestion explicitly
+  if several places match; if no allowed place matches, the app asks you to revise the input rather than
+  searching an excluded place.
+  Exact selections, current locations and already resolved departure boards retain their identity;
+  other providers and station-timetable line and direction catalogs are unaffected. Previously hidden
+  addresses, boroughs, or municipalities migrate to the corresponding exclusions.
   Choosing a suggestion also preserves its exact IDOS identity, so a station is not broadened to a same-named
   municipality. The selected field marks that identity with a subdued localized type such as municipality,
   train, or bus, clipped to the input when space is limited; editing the field removes the marker and returns it
@@ -367,8 +376,8 @@ one ordinary provider is registered.
 - Choose **Kaštan → Settings…** (Command-Comma) to open **Results**, **Suggestions**, or
   **Favorites**. **Results** controls
   connection badges, item details, delay information, alternating row backgrounds, and replacing symbols with
-  text. **Suggestions** controls which types of places appear as you type. These two panes share their
-  settings with the View menu. Changes apply immediately to all windows and persist across launches.
+  text. **Suggestions** controls which IDOS place types appear as you type and how unselected names are
+  resolved. These two panes share their settings with the View menu. Changes apply immediately to all windows and persist across launches.
   Below the switches, a heading sits just above the recessed box with the live, read-only preview.
   A sample journey with a transfer shows the
   shortest-journey badge, carrier names, a delay, alternating rows, and an accessibility symbol or its text.

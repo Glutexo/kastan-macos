@@ -389,3 +389,14 @@
 "Replacement tram" = "náhradní doprava – tramvaj";
 "Regional night bus" = "regionální noční autobus";
 "Demand-responsive transport" = "poptávková doprava";
+
+"Place type filter" = "Filtr typů míst";
+"All types" = "Všechny typy";
+"Only selected types" = "Pouze vybrané typy";
+"Exclude selected types" = "Vyloučit vybrané typy";
+"Railway stations" = "Železniční stanice";
+"Accessible entrances" = "Bezbariérové vstupy";
+"access for disabled" = "bezbariérový vstup";
+"No matching place types" = "Žádné odpovídající typy míst";
+"No place matching the selected types: %@." = "Výběru typů míst neodpovídá žádné místo: %@.";
+"Select a matching place from the suggestions for %@." = "Vyberte odpovídající místo z našeptávače pro %@.";

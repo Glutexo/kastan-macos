@@ -130,7 +130,7 @@ final class PlaceSuggestionsModel: ObservableObject {
                 case .stations:
                     try await self.client.searchStations(
                         prefix: query,
-                        limit: Self.visibleSuggestionLimit,
+                        limit: Self.placeSuggestionRequestLimit,
                         timetable: timetable
                     )
                 case .stationTimetableLines:
@@ -186,43 +186,166 @@ final class PlaceSuggestionsModel: ObservableObject {
     }
 
     private func publishVisibleSuggestions() {
-        let visible = scope == .places
+        let visible = scope == .places || scope == .stations
             ? fetchedSuggestions.filter(visibility.includes)
             : fetchedSuggestions
         suggestions = Array(visible.prefix(Self.visibleSuggestionLimit))
     }
 }
 
-/// Defines the persisted choices that can hide non-station place types from connection suggestions.
-enum PlaceSuggestionVisibilityPreference {
-    static let addressesStorageKey = "showsAddressSuggestions"
-    static let boroughsStorageKey = "showsBoroughSuggestions"
-    static let municipalitiesStorageKey = "showsMunicipalitySuggestions"
-    static let defaultValue = true
+/// IDOS distinguishes the actual place type from the transport modes in its description.
+enum IDOSPlaceType: Int, CaseIterable {
+    case address, borough, municipality, station, stop, accessibleEntrance
+
+    var bit: Int { 1 << rawValue }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .address: "Addresses"
+        case .borough: "Boroughs"
+        case .municipality: "Municipalities"
+        case .station: "Railway stations"
+        case .stop: "Stops"
+        case .accessibleEntrance: "Accessible entrances"
+        }
+    }
+
+    var emoji: String {
+        switch self {
+        case .address: "📍"
+        case .borough: "🏙️"
+        case .municipality: "🏘️"
+        case .station: "🚉"
+        case .stop: "🚏"
+        case .accessibleEntrance: "♿"
+        }
+    }
+
+    init?(suggestion: TransitSuggestion) {
+        guard suggestion.dataSourceID == .idos,
+              let component = suggestion.description?.components(separatedBy: ",").first else {
+            return nil
+        }
+        let label = component.components(separatedBy: " (").first ?? component
+        switch label.trimmingCharacters(in: .whitespacesAndNewlines)
+            .folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "cs_CZ")) {
+        case "address", "adresa": self = .address
+        case "borough", "cast obce": self = .borough
+        case "municipality", "obec": self = .municipality
+        case "station", "stanice": self = .station
+        case "stop", "zastavka": self = .stop
+        case "access for disabled", "bezbarierovy vstup": self = .accessibleEntrance
+        default: return nil
+        }
+    }
 }
 
-/// Filters only the explicitly configurable IDOS place types while retaining every station and stop.
-struct PlaceSuggestionVisibility: Equatable {
-    var showsAddresses: Bool
-    var showsBoroughs: Bool
-    var showsMunicipalities: Bool
+enum PlaceSuggestionFilterMode: String, CaseIterable {
+    case all, only, exclude
 
-    static let defaultValue = Self(
-        showsAddresses: PlaceSuggestionVisibilityPreference.defaultValue,
-        showsBoroughs: PlaceSuggestionVisibilityPreference.defaultValue,
-        showsMunicipalities: PlaceSuggestionVisibilityPreference.defaultValue
-    )
+    var title: LocalizedStringKey {
+        switch self {
+        case .all: "All types"
+        case .only: "Only selected types"
+        case .exclude: "Exclude selected types"
+        }
+    }
+}
+
+/// Preserves existing exclusions when upgrading to the full IDOS filter.
+enum PlaceSuggestionVisibilityPreference {
+    static let modeStorageKey = "placeSuggestionFilterMode"
+    static let selectedTypesStorageKey = "placeSuggestionSelectedTypes"
+
+    static func migrateLegacyValues(
+        defaults: UserDefaults = .standard,
+        domainName: String = Bundle.main.bundleIdentifier ?? ProcessInfo.processInfo.processName
+    ) {
+        // Registered AppStorage defaults are not saved user preferences.
+        let persisted = defaults.persistentDomain(forName: domainName) ?? [:]
+        guard persisted[modeStorageKey] == nil else { return }
+        let legacy: [(String, IDOSPlaceType)] = [
+            ("showsAddressSuggestions", .address),
+            ("showsBoroughSuggestions", .borough),
+            ("showsMunicipalitySuggestions", .municipality),
+        ]
+        let mask = legacy.reduce(0) { mask, pair in
+            persisted[pair.0] as? Bool == false ? mask | pair.1.bit : mask
+        }
+        defaults.set(mask, forKey: selectedTypesStorageKey)
+        defaults.set((mask == 0 ? PlaceSuggestionFilterMode.all : .exclude).rawValue, forKey: modeStorageKey)
+    }
+}
+
+/// Matches CLI only/exclude semantics, without imposing IDOS types on other providers.
+struct PlaceSuggestionVisibility: Equatable {
+    var mode: PlaceSuggestionFilterMode = .all
+    var selectedTypes: Set<IDOSPlaceType> = []
+
+    static let defaultValue = Self()
+
+    init(mode: PlaceSuggestionFilterMode = .all, selectedTypes: Set<IDOSPlaceType> = []) {
+        self.mode = mode
+        self.selectedTypes = selectedTypes
+    }
+
+    init(mode: PlaceSuggestionFilterMode, mask: Int) {
+        self.init(mode: mode, selectedTypes: Set(IDOSPlaceType.allCases.filter { mask & $0.bit != 0 }))
+    }
+
+    var isRestricted: Bool { mode == .only || (mode == .exclude && !selectedTypes.isEmpty) }
 
     func includes(_ suggestion: TransitSuggestion) -> Bool {
-        switch PlaceSuggestionKind(description: suggestion.description) {
-        case .address:
-            showsAddresses
-        case .borough:
-            showsBoroughs
-        case .municipality:
-            showsMunicipalities
-        case .train, .bus, .publicTransport, .stop, .station, .place:
-            true
+        guard suggestion.dataSourceID == .idos, mode != .all else { return true }
+        let matches = IDOSPlaceType(suggestion: suggestion).map(selectedTypes.contains) ?? false
+        return mode == .only ? matches : !matches
+    }
+
+    /// Resolves unselected input against the same filter as autocomplete. Never broadens
+    /// an explicitly selected place, or silently sends an excluded free-text result to IDOS.
+    func resolve(
+        _ text: String, existing: TransitPlaceSelection?, client: any TransitDataSource,
+        timetable: TransitTimetable, stationsOnly: Bool = false
+    ) async throws -> TransitPlaceSelection? {
+        guard existing == nil, isRestricted, client.descriptor.id == .idos else { return existing }
+        let candidates = if stationsOnly {
+            try await client.searchStations(prefix: text, limit: 30, timetable: timetable)
+        } else {
+            try await client.suggest(prefix: text, limit: 30, timetable: timetable)
+        }
+        func normalized(_ value: String) -> String {
+            value.trimmingCharacters(in: .whitespacesAndNewlines)
+                .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
+                .folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "cs_CZ"))
+        }
+        let expected = normalized(text)
+        let matching = candidates.filter(includes)
+        let exact = matching.filter {
+            normalized($0.text) == expected || $0.selectedText.map(normalized) == expected
+        }
+        let best = exact.isEmpty ? matching : exact
+        var selections: [TransitPlaceSelection] = []
+        for candidate in best {
+            if let selection = TransitPlaceSelection(suggestion: candidate), !selections.contains(selection) {
+                selections.append(selection)
+            }
+        }
+        guard !selections.isEmpty else { throw FilteredPlaceLookupError.noMatch(text) }
+        guard selections.count == 1 else { throw FilteredPlaceLookupError.ambiguous(text) }
+        return selections[0]
+    }
+}
+
+enum FilteredPlaceLookupError: LocalizedError {
+    case noMatch(String)
+    case ambiguous(String)
+
+    var errorDescription: String? {
+        switch self {
+        case .noMatch(let text):
+            AppLocalization.string("No place matching the selected types: %@.", text)
+        case .ambiguous(let text):
+            AppLocalization.string("Select a matching place from the suggestions for %@.", text)
         }
     }
 }
@@ -232,7 +355,7 @@ private struct PlaceSuggestionVisibilityEnvironmentKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
-    /// Propagates the application-wide place-suggestion menu choices to connection inputs.
+    /// Propagates the application-wide place-type filter to journey and station searches.
     var placeSuggestionVisibility: PlaceSuggestionVisibility {
         get { self[PlaceSuggestionVisibilityEnvironmentKey.self] }
         set { self[PlaceSuggestionVisibilityEnvironmentKey.self] = newValue }
@@ -249,6 +372,7 @@ enum PlaceSuggestionKind: Equatable {
     case stop
     case address
     case station
+    case accessibleEntrance
     case place
 
     init(description: String?) {
@@ -263,6 +387,8 @@ enum PlaceSuggestionKind: Equatable {
             self = .borough
         } else if metadata.contains("address") {
             self = .address
+        } else if metadata.contains("access for disabled") || metadata.contains("bezbariérový vstup") {
+            self = .accessibleEntrance
         } else if metadata.contains("trains") || description.localizedCaseInsensitiveContains("railway") {
             self = .train
         } else if metadata.contains("buses") || metadata.contains("bus") {
@@ -302,6 +428,8 @@ enum PlaceSuggestionKind: Equatable {
             "🚏"
         case .station:
             "🚉"
+        case .accessibleEntrance:
+            "♿"
         case .address, .place:
             "📍"
         }
@@ -325,6 +453,8 @@ enum PlaceSuggestionKind: Equatable {
             "address"
         case .station:
             "station"
+        case .accessibleEntrance:
+            "access for disabled"
         case .place:
             "place"
         }
@@ -501,6 +631,8 @@ struct PlaceSuggestionPresentation: Equatable {
             return AppLocalization.string("borough")
         case "address":
             return AppLocalization.string("address")
+        case "access for disabled":
+            return AppLocalization.string("access for disabled")
         case "pt", "urban public transport":
             return AppLocalization.string("public transport")
         default:
